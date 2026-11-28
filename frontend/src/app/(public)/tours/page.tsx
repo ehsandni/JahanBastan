@@ -191,7 +191,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
     && Number.isInteger(partySize) && partySize >= 1 && partySize <= 20) {
     if (typeof onlyTour.id === "string") {
       const exact = departures.find(tour => tour.id === onlyTour.id
-        && tour.startsOn.slice(0, 10) === departureFrom && tour.endsOn.slice(0, 10) === departureTo
+        && tour.startsOn?.slice(0, 10) === departureFrom && tour.endsOn?.slice(0, 10) === departureTo
         && !tour.previewOnly && !tour.salesStopped
         && (tour.remainingCapacity === null || tour.remainingCapacity >= partySize));
       if (exact) redirect(`/tours/departures/${encodeURIComponent(exact.id)}/`);
