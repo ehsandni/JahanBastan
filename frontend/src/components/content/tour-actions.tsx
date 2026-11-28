@@ -2,19 +2,22 @@
 
 import { useState } from "react";
 
+import { useTourPackageHref } from "./use-tour-package-href";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 
 export function TourActions({
+  initialDepartureId,
   showBookingAction,
   slug,
   title,
 }: {
+  initialDepartureId?: number;
   showBookingAction: boolean;
   slug: string;
   title: string;
 }) {
   const [message, setMessage] = useState("");
-  const packageUrl = `${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(slug)}/package.pdf`;
+  const packageUrl = useTourPackageHref(`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(slug)}/package.pdf`, initialDepartureId);
 
   async function share() {
     const data = { title, text: `مشاهده ${title}`, url: window.location.href };

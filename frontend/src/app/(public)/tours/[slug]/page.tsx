@@ -315,6 +315,11 @@ export default async function TourPage({ params, searchParams }: Props) {
     departure.departureDate && isTourDepartureBookable(departure) && departure.hotelPrices.some(hasAvailableHotelRoom));
   const tabDepartures = hasCombinedHotels || !hasStandaloneHotels ? item.departures : standaloneDates;
   const tabDepartureId = initialDepartureId ?? (hasStandaloneHotels && !hasCombinedHotels ? standaloneDates[0]?.id : undefined);
+  const packageDates = [...tabDepartures].filter(departure => departure.departureDate)
+    .sort((a, b) => (a.departureDate ?? "").localeCompare(b.departureDate ?? ""));
+  const packageDepartureId = tabDepartureId || packageDates.find(departure =>
+    item.combinedPackages?.some(item => item.departurePrices?.some(price => price.departureId === departure.id)))?.id
+    || packageDates[0]?.id;
   const hasHotels = hasStandaloneHotels || hasCombinedHotels;
   const hasDocuments = Boolean(
     item.requiredDocuments ||
@@ -475,7 +480,7 @@ export default async function TourPage({ params, searchParams }: Props) {
                   <span className="text-white/70">از {item.ratingCount.toLocaleString("fa-IR")} نظر</span>
                 </p>
               ) : null}
-        actions={<TourActions showBookingAction={hasHotels} slug={item.slug} title={item.title} />} />
+        actions={<TourActions key={packageDepartureId} initialDepartureId={packageDepartureId} showBookingAction={hasHotels} slug={item.slug} title={item.title} />} />
 
       <Container className={`-mt-4 relative z-10 pb-14 ${tourStyles.profileContent}`} data-scroll-reveal-skip>
         <TourProfileFacts facts={facts} />
@@ -484,6 +489,8 @@ export default async function TourPage({ params, searchParams }: Props) {
           sections={tourSections}
           sticky
           departure={tabDepartures.some(item => item.departureDate) ? <TourDepartureSelect key={tabDepartureId} departures={tabDepartures} packages={item.combinedPackages ?? []} initialDepartureId={tabDepartureId} /> : undefined}
+          key={packageDepartureId}
+          initialDepartureId={packageDepartureId}
           downloadHref={`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(item.slug)}/package.pdf`}
         />
         {hasDates || flightDepartures.length ? (

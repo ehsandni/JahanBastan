@@ -2,6 +2,8 @@
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import { useTourPackageHref } from "./use-tour-package-href";
+
 export type TourSection = "overview" | "dates" | "hotels" | "documents";
 
 const items: Array<{ id: TourSection; label: string; hash: string }> = [
@@ -19,7 +21,8 @@ function sectionFromHash(
   return visibleItems.find((item) => item.hash === value)?.id ?? null;
 }
 
-export function TourDetailTabs({ sections, sticky = false, departure, downloadHref }: { sections: TourSection[]; sticky?: boolean; departure?: ReactNode; downloadHref?: string }) {
+export function TourDetailTabs({ sections, sticky = false, departure, downloadHref, initialDepartureId }: { sections: TourSection[]; sticky?: boolean; departure?: ReactNode; downloadHref?: string; initialDepartureId?: number }) {
+  const packageHref = useTourPackageHref(downloadHref, initialDepartureId);
   const visibleItems = useMemo(
     () => items.filter((item) => sections.includes(item.id)),
     [sections],
@@ -98,7 +101,7 @@ export function TourDetailTabs({ sections, sticky = false, departure, downloadHr
               </div>
             )}
             {downloadHref && (
-              <a aria-label="دانلود PDF پکیج" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border px-2 text-xs font-bold text-brand hover:bg-brand-soft" href={downloadHref}>
+              <a aria-label="دانلود PDF پکیج" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border px-2 text-xs font-bold text-brand hover:bg-brand-soft" href={packageHref}>
                 <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" /></svg>
                 <span className="hidden sm:inline">دانلود PDF</span>
               </a>
