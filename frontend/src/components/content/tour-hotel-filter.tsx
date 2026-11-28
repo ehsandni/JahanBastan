@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 
-import { DeparturePicker } from "./departure-picker";
 
 import { TourHotelPresentation } from "./tour-hotel-presentation";
 import hotelStyles from "./tour-hotel-presentation.module.css";
@@ -18,7 +17,7 @@ import { formatCurrency } from "@/lib/currency";
 import { TourPriceBreakdown } from "./tour-price-breakdown";
 import { summarizeTourPrice, toToman, type ExchangeRates } from "@/lib/currency-conversion";
 import { isFinalLocalTourPrice } from "@/lib/tour-price-currency";
-import { hasAvailableHotelRoom, isTourDepartureBookable, setTourDepartureUrl, tourReturnDate, type TourDepartureAvailability } from "@/lib/tour-departure-availability";
+import { hasAvailableHotelRoom, isTourDepartureBookable, tourReturnDate, type TourDepartureAvailability } from "@/lib/tour-departure-availability";
 
 type RoomSelection = {
   double: number;
@@ -268,14 +267,7 @@ export function TourHotelFilter({
     <section className="scroll-mt-24 space-y-5" id="tour-booking">
       <div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <aside aria-label="فیلترهای هتل" className="h-fit min-w-0 bg-surface p-2 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
-          <section aria-labelledby="tour-departure-filter" className="mb-2 border-b border-border pb-2">
-            <h2 id="tour-departure-filter" className="text-xs font-black text-brand">روزهای برگزاری تور</h2>
-            {!selectedDeparture && <p role="status" className="mb-2 text-sm text-muted">برای تاریخ انتخاب‌شده هتل قابل رزروی موجود نیست. یک تاریخ دیگر انتخاب کنید.</p>}
-            <DeparturePicker sidebar options={availableDates} selected={selectedDeparture} available={isTourDepartureBookable} onSelect={(id) => {
-              setTourDepartureUrl(id);
-              window.dispatchEvent(new CustomEvent("tour-hotels-duration-selected", { detail: { departureId: id } }));
-            }} />
-          </section>
+          {!selectedDeparture && <p role="status" className="mb-2 text-sm text-muted">برای تاریخ انتخاب‌شده هتل قابل رزروی موجود نیست. از نوار بالا تاریخ دیگری انتخاب کنید.</p>}
           <div className="flex items-center justify-between border-b border-border pb-1.5"><h2 className="flex items-center gap-1.5 text-[.78rem] font-black text-brand">فیلترها</h2><button className="rounded-lg bg-surface-muted px-2 py-1 text-xs font-bold text-brand" onClick={() => { setRegionFilter("all"); setStars("all"); setMinimumTotal(""); setMaximumTotal(""); }} type="button">پاک کردن</button></div>
           <div className="mt-2 grid gap-1 text-xs font-bold text-brand"><span>منطقه هتل</span><SiteSelect className="min-h-8! rounded-lg! text-xs!" compactMenu ariaLabel="منطقه هتل" id="tour-region-filter" onValueChange={setRegionFilter} options={[{ label: "همه مناطق", value: "all" }, ...regions.map((region) => ({ label: region, value: region }))]} value={regionFilter} /></div>
           <fieldset className="mt-2.5 border-t border-border pt-1.5">

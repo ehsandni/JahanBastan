@@ -1,7 +1,7 @@
 import { TourProfileFacts } from "@/components/content/tour-profile-facts";
-import { hasBookableTourPackage } from "@/lib/tour-departure-availability";
+import { hasAvailableHotelRoom, hasBookableTourPackage, isTourDepartureBookable } from "@/lib/tour-departure-availability";
 import { TourProfileHero } from "@/components/content/tour-profile-hero";
-import { CombinedDepartureSelect, DatedCombinedPackages } from "@/components/content/dated-combined-packages";
+import { TourDepartureSelect, DatedCombinedPackages } from "@/components/content/dated-combined-packages";
 import type { PublicCombinedPackage } from "@/types/combined-pricing";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -22,7 +22,6 @@ import { currencyLabel } from "@/lib/currency";
 import { findCountryImageId } from "@/lib/country-name";
 import { formatPersianDate, isoToJalaliInput } from "@/lib/persian-date";
 import { absoluteSiteUrl } from "@/lib/site-url";
-import { isTourDepartureBookable } from "@/lib/tour-departure-availability";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -312,6 +311,10 @@ export default async function TourPage({ params, searchParams }: Props) {
     departure.hotelPrices.some((offer) => offer.isAvailable !== false),
   );
   const hasCombinedHotels = Boolean(item.combinedPackages?.length);
+  const standaloneDates = item.departures.filter(departure =>
+    departure.departureDate && isTourDepartureBookable(departure) && departure.hotelPrices.some(hasAvailableHotelRoom));
+  const tabDepartures = hasCombinedHotels || !hasStandaloneHotels ? item.departures : standaloneDates;
+  const tabDepartureId = initialDepartureId ?? (hasStandaloneHotels && !hasCombinedHotels ? standaloneDates[0]?.id : undefined);
   const hasHotels = hasStandaloneHotels || hasCombinedHotels;
   const hasDocuments = Boolean(
     item.requiredDocuments ||
@@ -480,8 +483,8 @@ export default async function TourPage({ params, searchParams }: Props) {
         <TourDetailTabs
           sections={tourSections}
           sticky
-          departure={hasCombinedHotels ? <CombinedDepartureSelect key={initialDepartureId} departures={item.departures} packages={item.combinedPackages ?? []} initialDepartureId={initialDepartureId} /> : undefined}
-          downloadHref={hasCombinedHotels ? `${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(item.slug)}/package.pdf` : undefined}
+          departure={tabDepartures.some(item => item.departureDate) ? <TourDepartureSelect key={tabDepartureId} departures={tabDepartures} packages={item.combinedPackages ?? []} initialDepartureId={tabDepartureId} /> : undefined}
+          downloadHref={`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(item.slug)}/package.pdf`}
         />
         {hasDates || flightDepartures.length ? (
           <div className="tour-tab-panel mt-8" data-tour-section="dates">

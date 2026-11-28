@@ -56,6 +56,16 @@ export function TourDetailTabs({ sections, sticky = false, departure, downloadHr
     return () => window.cancelAnimationFrame(frame);
   }, [defaultSection]);
 
+  useEffect(() => {
+    const nav = tabsRef.current?.querySelector("nav");
+    const tab = nav?.querySelector('[aria-selected="true"]');
+    if (!nav || !tab) return;
+    const viewport = nav.getBoundingClientRect();
+    const selected = tab.getBoundingClientRect();
+    if (selected.left < viewport.left) nav.scrollBy({ left: selected.left - viewport.left });
+    else if (selected.right > viewport.right) nav.scrollBy({ left: selected.right - viewport.right });
+  }, [active]);
+
   function select(section: TourSection, hash: string) {
     setActive(section);
     window.history.replaceState(null, "", `#${hash}`);
@@ -63,13 +73,13 @@ export function TourDetailTabs({ sections, sticky = false, departure, downloadHr
 
   return (
     <>
-      <div ref={tabsRef} data-inline-tour-hotels={active === "dates" && showHotelsUnderDates ? "true" : undefined} className={`mt-6 grid scroll-mt-24 gap-1.5 rounded-xl border border-border bg-surface p-1.5 shadow-sm ${sticky ? "sticky top-[calc(5rem+env(safe-area-inset-top,0px)+5px)] z-30 lg:top-2" : ""}`}>
-        <nav aria-label="بخش‌های تور" className="flex min-w-0 gap-1 overflow-x-auto" role="tablist">
+      <div ref={tabsRef} data-inline-tour-hotels={active === "dates" && showHotelsUnderDates ? "true" : undefined} className={`mt-6 flex min-w-0 items-center scroll-mt-24 gap-1.5 rounded-xl border border-border bg-surface p-1.5 shadow-sm ${sticky ? "sticky top-[calc(5rem+env(safe-area-inset-top,0px)+5px)] z-30 lg:top-2" : ""}`}>
+        <nav aria-label="بخش‌های تور" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist">
         {visibleItems.map((item) => (
           <button
             aria-controls={item.hash}
             aria-selected={active === item.id}
-            className={`shrink-0 rounded-lg px-3 py-2 text-xs sm:text-sm font-black transition ${active === item.id ? "bg-brand text-white" : "text-brand hover:bg-brand hover:text-white"}`}
+            className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-xs sm:px-3 sm:text-sm font-black transition ${active === item.id ? "bg-brand text-white" : "text-brand hover:bg-brand hover:text-white"}`}
             key={item.id}
             onClick={() => select(item.id, item.hash)}
             role="tab"
@@ -80,9 +90,19 @@ export function TourDetailTabs({ sections, sticky = false, departure, downloadHr
         ))}
         </nav>
         {(departure || downloadHref) && (
-          <div className="flex flex-wrap items-end gap-2 border-t border-border pt-1.5">
-            {departure && <div className="min-w-0 max-w-sm flex-1">{departure}</div>}
-            {downloadHref && <a className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-border px-2.5 text-xs font-bold text-brand hover:bg-brand-soft" href={downloadHref}>دانلود PDF پکیج</a>}
+          <div className="flex shrink-0 items-center gap-1 border-s border-border ps-1.5 sm:gap-2">
+            {departure && (
+              <div className="flex items-center gap-1.5">
+                <span className="hidden whitespace-nowrap text-xs font-bold text-brand xl:inline">تاریخ برگزاری</span>
+                <div className="w-[clamp(6.75rem,27vw,17rem)]">{departure}</div>
+              </div>
+            )}
+            {downloadHref && (
+              <a aria-label="دانلود PDF پکیج" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border px-2 text-xs font-bold text-brand hover:bg-brand-soft" href={downloadHref}>
+                <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" /></svg>
+                <span className="hidden sm:inline">دانلود PDF</span>
+              </a>
+            )}
           </div>
         )}
       </div>

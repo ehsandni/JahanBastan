@@ -31,21 +31,20 @@ function useCombinedDeparture(departures: Departure[], packages: PublicCombinedP
   return { dates, selected, hasDatedPrices };
 }
 
-export function CombinedDepartureSelect({ departures, packages, initialDepartureId }: {
+export function TourDepartureSelect({ departures, packages, initialDepartureId }: {
   departures: Departure[];
   packages: PublicCombinedPackage[];
   initialDepartureId?: number;
 }) {
   const { dates, selected } = useCombinedDeparture(departures, packages, initialDepartureId);
   return (
-    dates.length ? <div className="grid min-w-0 gap-0.5">
-        <p className="text-xs font-bold text-brand">تاریخ برگزاری</p>
+    dates.length ? (
         <SiteSelect
           ariaLabel="تاریخ برگزاری"
           cardOptions
           compactMenu
           className="min-h-9! rounded-lg! text-xs!"
-          id="combined-tour-departure"
+          id="tour-departure-select"
           onValueChange={(value) => {
             const departureId = Number(value);
             setTourDepartureUrl(departureId);
@@ -59,10 +58,10 @@ export function CombinedDepartureSelect({ departures, packages, initialDeparture
             const status = isTourDepartureBookable(item) ? "قابل رزرو" : tourDepartureUnavailableLabel(item);
             return { label, description: [nights, status].filter(Boolean).join(" · "), value: String(item.id) };
           })}
-          placeholder="تاریخ انتخاب‌شده موجود نیست"
+          placeholder="تاریخ برگزاری"
           value={selected ? String(selected.id) : ""}
         />
-      </div> : null
+      ) : null
   );
 }
 
