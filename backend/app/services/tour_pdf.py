@@ -15,13 +15,14 @@ import arabic_reshaper
 from anyio import to_thread
 from bidi.algorithm import get_display
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import CondPageBreak, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.tour_stage_types import normalize_tour_stage_type
@@ -35,9 +36,11 @@ _FONT_NAME = "Samim"
 _BOLD_FONT_NAME = "Samim-Bold"
 _MUTED = colors.HexColor("#5B6B84")
 _NAVY = colors.HexColor("#102644")
+_TABLE_BLUE = colors.HexColor("#1E357E")
+_PALE_CYAN = colors.HexColor("#EAFBFC")
 _ACCENT = colors.HexColor("#DE4E8D")
-_LIGHT_BLUE = colors.HexColor("#F7FAFF")
-_BORDER = colors.HexColor("#C9D9F0")
+_LIGHT_BLUE = colors.HexColor("#EEF4FF")
+_BORDER = colors.HexColor("#D9E3F5")
 _TEHRAN_TIMEZONE = ZoneInfo("Asia/Tehran")
 
 
@@ -264,34 +267,37 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
         "TourPackageHeading",
         parent=body,
         fontName=_BOLD_FONT_NAME,
-        fontSize=13.5,
-        leading=22,
-        spaceBefore=14,
+        fontSize=12,
+        leading=18,
+        spaceBefore=11,
         spaceAfter=6,
-        keepWithNext=True,
-        textColor=_NAVY,
+        textColor=_TABLE_BLUE,
     )
     table_header = ParagraphStyle(
         "TourPackageTableHeader",
         parent=body,
         fontName=_BOLD_FONT_NAME,
-        fontSize=8.75,
-        leading=13,
+        fontSize=7.5,
+        leading=12,
+        alignment=TA_CENTER,
         textColor=colors.white,
     )
     table_cell = ParagraphStyle(
         "TourPackageTableCell",
         parent=body,
-        fontSize=8.4,
-        leading=13.5,
+        fontSize=7.5,
+        leading=12,
+        textColor=colors.HexColor("#44516A"),
     )
     muted = ParagraphStyle(
         "TourPackageMuted",
         parent=body,
-        fontSize=8.5,
-        leading=14,
+        fontSize=7,
+        leading=11,
         textColor=_MUTED,
     )
+    centered = ParagraphStyle("PackageCentered", parent=table_cell, alignment=TA_CENTER)
+    fact_value = ParagraphStyle("PackageFact", parent=body, fontName=_BOLD_FONT_NAME, fontSize=10, leading=16, textColor=_TABLE_BLUE)
     story: list[object] = []
 
     def paragraph(value: object | None, style: ParagraphStyle = body) -> Paragraph:
@@ -302,16 +308,17 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
         headers: list[str],
         rows: list[list[object | None]],
         widths: list[float],
+        text_columns: int = 0,
     ) -> None:
         if not rows:
             return
-        story.append(paragraph(section_title, heading))
+        story.extend([CondPageBreak(72), paragraph(section_title, heading)])
         headers, rows, widths = _right_to_left_table(headers, rows, widths)
         data = [[paragraph(header, table_header) for header in headers]]
         data.extend(
             [
-                paragraph(value if value not in (None, "") else "-", table_cell)
-                for value in row
+                paragraph(value if value not in (None, "") else "-", table_cell if index >= len(row) - text_columns else centered)
+                for index, value in enumerate(row)
             ]
             for row in rows
         )
@@ -320,14 +327,13 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
         rendered.setStyle(
             TableStyle(
                 [
-                    ("BACKGROUND", (0, 0), (-1, 0), _NAVY),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [_LIGHT_BLUE, colors.white]),
-                    ("BOX", (0, 0), (-1, -1), 0.7, _BORDER),
-                    ("INNERGRID", (0, 0), (-1, -1), 0.35, _BORDER),
+                    ("BACKGROUND", (0, 0), (-1, 0), _TABLE_BLUE),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _LIGHT_BLUE]),
+                    ("GRID", (0, 0), (-1, -1), 0.55, _BORDER),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                     ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
-                    ("TOPPADDING", (0, 0), (-1, -1), 6),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                    ("TOPPADDING", (0, 0), (-1, -1), 7),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
                     ("RIGHTPADDING", (0, 0), (-1, -1), 6),
                     ("LEFTPADDING", (0, 0), (-1, -1), 6),
                 ]
@@ -335,23 +341,35 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
         )
         story.append(rendered)
 
-    brand_title = ParagraphStyle("PackageBrand", parent=title, textColor=colors.white)
-    brand_subtitle = ParagraphStyle("PackageBrandSubtitle", parent=muted, textColor=colors.HexColor("#D5E3F4"))
+    content_width = document.width - 12
+    brand_name = ParagraphStyle("PackageBrand", parent=body, fontName=_BOLD_FONT_NAME, fontSize=15, leading=21, textColor=_NAVY)
+    page_title = ParagraphStyle("PackageTourTitle", parent=title, fontSize=19, leading=27)
+    brand_logo = Path(__file__).resolve().parents[1] / "assets" / "tour-pdf-logo.png"
+    logo_cell = ""
+    if brand_logo.is_file():
+        pixels_wide, pixels_high = ImageReader(str(brand_logo)).getSize()
+        logo_height = 1.25 * cm
+        logo_cell = Image(str(brand_logo), width=logo_height * pixels_wide / pixels_high, height=logo_height, mask="auto")
+    brand = Table(
+        [[[paragraph("جهان باستان", brand_name), paragraph("آژانس گردشگری", muted)], logo_cell]],
+        colWidths=[4.15 * cm, 1.65 * cm],
+    )
+    brand.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
     banner = Table(
-        [[paragraph("آژانس مسافرتی", brand_subtitle), paragraph("جهان باستان", brand_title)],
-         [paragraph("اطلاعات و قیمت پکیج تور", brand_subtitle), paragraph(tour.title, brand_title)]],
-        colWidths=[5.6 * cm, 12.6 * cm], hAlign="RIGHT",
+        [[[paragraph("پکیج تور", muted), paragraph(tour.title, page_title)], brand]],
+        colWidths=[content_width - 6.5 * cm, 6.5 * cm],
+        hAlign="RIGHT",
     )
     banner.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), _NAVY),
-        ("LINEBELOW", (0, -1), (-1, -1), 3, _ACCENT),
+        ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+        ("LINEBELOW", (0, 0), (-1, -1), 2.3, _NAVY),
+        ("LINEBELOW", (1, 0), (1, -1), 2.3, _ACCENT),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 13),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 13),
-        ("TOPPADDING", (0, 0), (-1, 0), 8),
-        ("BOTTOMPADDING", (0, -1), (-1, -1), 10),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 13),
     ]))
-    story.extend([banner, Spacer(1, 0.1 * cm)])
+    story.extend([banner, Spacer(1, 0.42 * cm)])
 
     selected_nights = selected.nights if selected and selected.nights is not None else tour.stay_nights
     duration = selected_nights + 1 if selected and selected.nights is not None else tour.duration_days
@@ -362,29 +380,45 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
         ("حمل و نقل", tour.transportation or ("هواپیما" if tour.airline_name else None)),
         ("ایرلاین", (selected.outbound_airline_name if selected else None) or tour.airline_name),
         ("امتیاز", f"{tour.rating_score} از ۵" if tour.rating_score is not None else None),
-        ("نوع تور", tour.tour_type),
-        ("قیمت پایه", _price(tour.price_amount, tour.currency) if not selected and tour.price_amount else None),
-        ("پرواز در پکیج", "بله" if tour.flight_included else "خیر"),
-        ("ترانسفر فرودگاهی", "بله" if tour.airport_transfer_included else "خیر"),
-        ("مدت اقامت", f"{selected_nights} شب" if selected_nights is not None else None),
-        ("هزینهٔ جداگانهٔ پرواز", _price(tour.flight_price_amount, tour.flight_price_currency) if tour.flight_price_amount else None),
     ]
-    cells = [[paragraph(label, muted), paragraph(value)] for label, value in facts if value]
-    if cells:
-        cells += [""] * (-len(cells) % 3)
-        facts_grid = Table(
-            [list(reversed(cells[i:i + 3])) for i in range(0, len(cells), 3)],
-            colWidths=[(document.width - 12) / 3] * 3,
-            hAlign="RIGHT",
-        )
-        facts_grid.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), _LIGHT_BLUE),
-            ("GRID", (0, 0), (-1, -1), 0.5, _BORDER),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    if include_internal_note:
+        facts.extend([
+            ("نوع تور", tour.tour_type),
+            ("قیمت پایه", _price(tour.price_amount, tour.currency) if tour.price_amount else None),
+            ("پرواز در پکیج", "بله" if tour.flight_included else "خیر"),
+            ("ترانسفر فرودگاهی", "بله" if tour.airport_transfer_included else "خیر"),
+        ])
+    cells = [[paragraph(label, muted), paragraph(value, fact_value)] for label, value in facts]
+    cells += [""] * (-len(cells) % 3)
+    facts_grid = Table(
+        [list(reversed(cells[i:i + 3])) for i in range(0, len(cells), 3)],
+        colWidths=[content_width / 3] * 3,
+        hAlign="RIGHT",
+    )
+    facts_grid.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), _LIGHT_BLUE),
+        ("GRID", (0, 0), (-1, -1), 0.55, _BORDER),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+    story.append(facts_grid)
+
+    def add_detail_row(label: str, value: str) -> None:
+        row = Table([[paragraph(value, fact_value), paragraph(label, muted)]],
+                    colWidths=[content_width * 0.58, content_width * 0.42], hAlign="RIGHT")
+        row.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), _PALE_CYAN),
+            ("BOX", (0, 0), (-1, -1), 0.55, _BORDER),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
         ]))
-        story.extend([paragraph("مشخصات تور", heading), facts_grid])
+        story.extend([Spacer(1, 0.38 * cm), row])
+
+    add_detail_row("تاریخ و ساعت تهیه فایل", _generated_at_jalali())
+    if tour.flight_price_amount:
+        add_detail_row("هزینه جداگانه پرواز", _price(tour.flight_price_amount, tour.flight_price_currency))
 
     flight_rows: list[list[object | None]] = []
     if any(
@@ -437,7 +471,7 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
         status_labels = {"open": "قابل رزرو", "sold_out": "تکمیل ظرفیت", "closed": "بسته", "cancelled": "لغوشده"}
         add_table(
             "بازه انتخاب‌شده و اطلاعات مسیر" if selected else "تاریخ‌های برگزاری و اطلاعات مسیر",
-            ["تاریخ رفت", "تاریخ برگشت", "ظرفیت", "وضعیت", "مسیر رفت", "مسیر برگشت"],
+            ["تاریخ حرکت", "تاریخ پایان", "ظرفیت", "وضعیت", "مسیر رفت", "مسیر برگشت"],
             [
                 [
                     _date_label(departure.departure_date),
@@ -473,23 +507,24 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
         add_table(
             "جدول قیمت هتل‌ها",
             [
-                "تاریخ و هتل",
+                "نام هتل" if selected else "تاریخ و هتل",
                 "اتاق / خدمات",
                 "دو تخته",
                 "یک تخته",
                 "کودک با تخت",
-                "کودک بدون تخت",
+                "کودک\nبدون تخت",
                 "نوزاد",
             ],
             departure_hotel_rows,
-            [4.0 * cm, 2.8 * cm, 2.3 * cm, 2.3 * cm, 2.3 * cm, 2.3 * cm, 2.2 * cm],
+            [4.6 * cm, 4.0 * cm, 1.8 * cm, 1.8 * cm, 2.1 * cm, 2.1 * cm, 1.7 * cm],
+            text_columns=2,
         )
 
     combined_packages = combined_pdf_variants(tour, departure_id)
     if combined_packages:
         add_table(
             "پکیج های اقامت ترکیبی",
-            ["هتل‌ها و خدمات", "دو تخته", "یک تخته", "کودک با تخت", "کودک بدون تخت", "نوزاد"],
+            ["هتل‌ها و خدمات", "دو تخته", "یک تخته", "کودک با تخت", "کودک\nبدون تخت", "نوزاد"],
             [
                 [
                     "\n".join(
@@ -513,6 +548,7 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
                 for package in combined_packages
             ],
             [6.45 * cm, 2.35 * cm, 2.35 * cm, 2.35 * cm, 2.35 * cm, 2.35 * cm],
+            text_columns=1,
         )
         add_table(
             "هزینه پرواز پکیج های ترکیبی",
@@ -591,7 +627,7 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
     if tour.hotel_packages:
         add_table(
             "پکیج های اقامت",
-            ["هتل", "اقامت", "دو تخته", "یک تخته", "کودک با تخت", "کودک بدون تخت", "نوزاد"],
+            ["هتل", "اقامت", "دو تخته", "یک تخته", "کودک با تخت", "کودک\nبدون تخت", "نوزاد"],
             [
                 [
                     f"{package.hotel.name} | {package.hotel.star_rating or '-'} ستاره",
@@ -673,28 +709,30 @@ def render_tour_package_pdf(tour: Tour, include_internal_note: bool, departure_i
             [2.4 * cm, 2.6 * cm, 3.5 * cm, 3.5 * cm, 3.15 * cm, 3.15 * cm],
         )
 
+    if tour.required_documents:
+        lines = [line.strip() for line in _plain_text(tour.required_documents).splitlines() if line.strip()]
+        add_table("مدارک لازم", ["ردیف", "مدرک"], [[index, line] for index, line in enumerate(lines, 1)],
+                  [1.3 * cm, 16.8 * cm], text_columns=2)
+
     for section_title, column_title, value in [
-        ("مدارک لازم", "مدرک", tour.required_documents),
         ("خدمات تور", "خدمات", tour.included_services),
         ("شرایط اقساط", "شرایط", tour.installment_terms),
         ("قوانین لغو و استرداد", "قوانین", tour.refund_policy),
         ("توضیحات تکمیلی", "توضیحات", tour.tour_notes),
     ]:
-        if value:
-            add_table(section_title, [column_title], [[value]], [18.3 * cm])
+        if include_internal_note and value:
+            add_table(section_title, [column_title], [[value]], [18.3 * cm], text_columns=1)
     if include_internal_note and tour.internal_note:
         add_table(
             "یادداشت داخلی مدیران", ["یادداشت"], [[tour.internal_note]], [18.3 * cm]
         )
-
-    generated_at = _generated_at_jalali()
 
     def page_frame(canvas: object, doc: object) -> None:
         canvas.saveState()  # type: ignore[attr-defined]
         canvas.setFont(_BOLD_FONT_NAME, 9)  # type: ignore[attr-defined]
         canvas.setFillColor(_NAVY)  # type: ignore[attr-defined]
         canvas.drawRightString(
-            19.5 * cm, 28.75 * cm, _rtl(f"زمان تهیه فایل {generated_at}")
+            19.5 * cm, 28.75 * cm, _rtl("جهان باستان | اطلاعات پکیج")
         )  # type: ignore[attr-defined]
         canvas.setStrokeColor(_BORDER)  # type: ignore[attr-defined]
         canvas.setLineWidth(0.5)  # type: ignore[attr-defined]
