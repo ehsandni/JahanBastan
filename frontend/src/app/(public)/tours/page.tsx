@@ -3,6 +3,7 @@ import { getDepartures, hotelImages } from "./departures/catalog";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { TourResultRow } from "@/components/content/tour-result-row";
 import { TourSortSelect } from "@/components/content/tour-sort-select";
@@ -17,6 +18,8 @@ import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { formatCurrency } from "@/lib/currency";
 import { createCountryImageMap, normalizeCountryName } from "@/lib/country-name";
 import { formatPersianDate } from "@/lib/persian-date";
+import { hasBookableTourPackage, tourReturnDate } from "@/lib/tour-departure-availability";
+import type { PublicCombinedPackage } from "@/types/combined-pricing";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -51,6 +54,11 @@ type ApiTour = {
   isDirectFlight: boolean;
   isLastMinute: boolean;
   badgeLabel: string | null;
+};
+
+type ExactTourDeparture = Parameters<typeof hasBookableTourPackage>[0] & {
+  returnDate: string | null;
+  nights?: number | null;
 };
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -177,6 +185,29 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
     const rows = [...native,...external].sort((a,b) => rank(a)-rank(b));
     payload = {items:rows.slice(offset-from,offset-from+PAGE_SIZE),total};
   }
+  const partySize = passengerCount ? Number(passengerCount) : 1;
+  const onlyTour = payload.total === 1 ? payload.items[0] : undefined;
+  if (onlyTour && departure && destination && departureFrom && departureTo && requestedPage === 1
+    && Number.isInteger(partySize) && partySize >= 1 && partySize <= 20) {
+    if (typeof onlyTour.id === "string") {
+      const exact = departures.find(tour => tour.id === onlyTour.id
+        && tour.startsOn.slice(0, 10) === departureFrom && tour.endsOn.slice(0, 10) === departureTo
+        && !tour.previewOnly && !tour.salesStopped
+        && (tour.remainingCapacity === null || tour.remainingCapacity >= partySize));
+      if (exact) redirect(`/tours/departures/${encodeURIComponent(exact.id)}/`);
+    } else {
+      const slug = encodeURIComponent(onlyTour.slug);
+      const details = await apiGet<{ departures: ExactTourDeparture[]; combinedPackages?: PublicCombinedPackage[] }>(
+        `/tours/${slug}`, { cache: "no-store" },
+      ).catch(() => null);
+      const exact = details?.departures.find(item => item.departureDate === departureFrom
+        && tourReturnDate(departureFrom, item.returnDate, item.nights) === departureTo
+        && (item.capacityRemaining === null || item.capacityRemaining >= partySize)
+        && hasBookableTourPackage(item, details.combinedPackages));
+      if (exact) redirect(`/tours/${slug}/?departureId=${exact.id}#tour-booking`);
+    }
+  }
+
   const countryFlagIds = createCountryImageMap(countries.items);
   const current = new URLSearchParams();
   for (const [key, value] of Object.entries({ country, search, destination, departure, departureFrom, departureTo, passengerCount, sort })) {
