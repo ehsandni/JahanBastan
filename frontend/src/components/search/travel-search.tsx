@@ -340,9 +340,9 @@ export function TravelSearch({
           {serviceType === "hotel" ? (
             <div className={styles.field} data-country-field>
               <LocationIcon className={styles.fieldIcon} />
-              <input aria-label="نام شهر، هتل یا منطقه" name="hotelQuery" maxLength={180}
-                placeholder="نام شهر، هتل یا منطقه" type="search"
-                className="w-full min-h-10 min-w-0 rounded-xl border border-border bg-white ps-8 pe-3 text-sm text-brand placeholder:text-muted" />
+              <label htmlFor="hotel-query">نام شهر، هتل یا منطقه</label>
+              <input id="hotel-query" name="hotelQuery" maxLength={180} placeholder=" " type="search"
+                className={styles.hotelQuery} />
             </div>
           ) : serviceType === "visa" ? (
             <div className={styles.field} data-country-field>
@@ -386,7 +386,7 @@ export function TravelSearch({
                 : { departure: "تاریخ رفت", return: "تاریخ برگشت", field: "تاریخ سفر" }} />}
           <div className={styles.field} data-guests-field>
             <UsersIcon className={styles.fieldIcon} />
-            <PassengerSelector tourAgeGroups={serviceType === "tour" || serviceType === "hotel"} label={serviceType === "visa" ? "تعداد متقاضیان" : "مسافران"} required={serviceType === "flight"} />
+            <PassengerSelector labelUntilSelection={serviceType !== "flight"} tourAgeGroups={serviceType === "tour" || serviceType === "hotel"} label={serviceType === "visa" ? "تعداد متقاضیان" : "مسافران"} required={serviceType === "flight"} />
           </div>
           <div className={styles.submit}>
             <Button type="submit" loading={searching} className="search-action w-full">

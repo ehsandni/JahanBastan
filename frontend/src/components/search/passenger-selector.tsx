@@ -9,6 +9,7 @@ type PassengerSelectorProps = {
   name?: string;
   required?: boolean;
   tourAgeGroups?: boolean;
+  labelUntilSelection?: boolean;
 };
 
 type PassengerKind = "adults" | "children" | "olderChildren" | "infants";
@@ -34,6 +35,7 @@ export function PassengerSelector({
   name = "passengerCount",
   required = false,
   tourAgeGroups = false,
+  labelUntilSelection = false,
 }: PassengerSelectorProps) {
   const [counts, setCounts] = useState<Record<PassengerKind, number>>({
     adults: 1,
@@ -41,6 +43,7 @@ export function PassengerSelector({
     olderChildren: 0,
     infants: 0,
   });
+  const [hasSelection, setHasSelection] = useState(false);
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -73,28 +76,32 @@ export function PassengerSelector({
     .join("، ");
 
   const update = (key: PassengerKind, delta: number, minimum: number) => {
+    setHasSelection(true);
     setCounts((current) => {
       if (tourAgeGroups && delta > 0 && Object.values(current).reduce((sum, count) => sum + count, 0) >= 20) return current;
       return { ...current, [key]: Math.max(minimum, Math.min(20, current[key] + delta)) };
     });
   };
 
+  const showLabel = labelUntilSelection && !hasSelection;
+
   return (
     <div className={`relative grid h-full min-w-0 gap-1 ${className}`} data-passenger-selector ref={wrapperRef}>
-      <span className="text-[10px] font-bold sm:text-xs">{label}</span>
+      {!showLabel && <span className="text-[10px] font-bold sm:text-xs">{label}</span>}
       <input name={name} required={required} type="hidden" value={total} />
       <input name="adultCount" type="hidden" value={counts.adults} />
       <input name="childCount" type="hidden" value={childCount} />
       <input name="infantCount" type="hidden" value={counts.infants} />
       <div className="relative">
         <button
+          aria-label={showLabel ? label : `${label}: ${summary}`}
           aria-expanded={open}
           aria-haspopup="dialog"
           className="flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-xl border border-brand/25 bg-white/75 px-3 text-xs font-bold text-brand shadow-sm transition hover:border-accent-strong hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent sm:min-h-10 xl:min-h-9"
           onClick={() => setOpen((current) => !current)}
           type="button"
         >
-          <span className="min-w-0 flex-1 truncate">{summary}</span>
+          <span className="min-w-0 flex-1 truncate">{showLabel ? label : summary}</span>
           <span aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}>
             <ChevronDownIcon className="size-4" />
           </span>
