@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 import arabic_reshaper
 from anyio import to_thread
 from bidi.algorithm import get_display
+from PIL import Image as PILImage
 from reportlab.graphics.shapes import Drawing, Polygon
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
@@ -47,9 +48,10 @@ _LIGHT_BLUE = colors.HexColor("#EEF4FF")
 _BORDER = colors.HexColor("#D9E3F5")
 _TEHRAN_TIMEZONE = ZoneInfo("Asia/Tehran")
 _PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
-_PUBLIC_HEADER = colors.HexColor("#DDEAF4")
-_PUBLIC_STRIPE = colors.HexColor("#46759B")
-_PUBLIC_AIRLINE_BAND = colors.HexColor("#C8DCEC")
+_PUBLIC_HEADER = colors.HexColor("#EEF4FA")
+_PUBLIC_STRIPE = colors.HexColor("#315B80")
+_PUBLIC_AIRLINE_BAND = colors.HexColor("#DCE8F3")
+_PUBLIC_ROUTE = colors.HexColor("#7395B4")
 _PUBLIC_COLUMN_HEADER = colors.HexColor("#EAF1F5")
 _PUBLIC_ROW = colors.HexColor("#F2F5F8")
 _PUBLIC_STARS = colors.HexColor("#E49B09")
@@ -293,9 +295,12 @@ def _hotel_stars(rating: int) -> Drawing:
 def _package_logo(path: Path | None) -> ImageReader | None:
     if path is not None and path.is_file():
         try:
-            asset = ImageReader(str(path))
-            asset.getSize()
-            return asset
+            with PILImage.open(path) as source:
+                logo = source.convert("RGBA")
+            # Airline uploads can have large transparent margins around the mark.
+            bounds = logo.getchannel("A").point(lambda opacity: 255 if opacity > 24 else 0).getbbox()
+            if bounds:
+                return ImageReader(logo.crop(bounds))
         except (OSError, ValueError):
             pass
     return None
@@ -334,10 +339,29 @@ def _public_page_frame(
     canvas.setFillColor(_PUBLIC_HEADER)
     canvas.rect(0, band_bottom, page_width, 120, fill=1, stroke=0)
     canvas.setFillColor(_PUBLIC_STRIPE)
-    canvas.rect(0, band_bottom - 2.25, page_width, 2.25, fill=1, stroke=0)
+    canvas.rect(0, band_bottom - 2, page_width, 2, fill=1, stroke=0)
+
+    # Short dotted arcs frame the carrier name without crossing the date or duration.
+    if airline:
+        for direction in (-1, 1):
+            end_x = center + direction * 151
+            route = canvas.beginPath()
+            route.moveTo(center + direction * 104, band_bottom + 25)
+            route.curveTo(
+                center + direction * 122, band_bottom + 25,
+                center + direction * 136, band_bottom + 44,
+                end_x, band_bottom + 44,
+            )
+            canvas.setStrokeColor(_PUBLIC_ROUTE)
+            canvas.setLineWidth(0.8)
+            canvas.setDash(2, 2.6)
+            canvas.drawPath(route)
+            canvas.setDash()
+            canvas.circle(end_x, band_bottom + 44, 2.1, stroke=1, fill=0)
+
     brand_center = page_width - margin - 44
     if brand_logo:
-        logo(brand_logo, brand_center, page_height - 39, 76, 46)
+        logo(brand_logo, brand_center, page_height - 36, 87, 49)
     else:
         text("جهان باستان", brand_center, page_height - 39, size=14, bold=True)
     stay = " و ".join(part for part in (f"{nights} شب" if nights else "", f"{days} روز" if days else "") if part)
@@ -347,7 +371,7 @@ def _public_page_frame(
 
     airline_center = margin + 44
     if airline_logo:
-        logo(airline_logo, airline_center, page_height - 41.5, 52, 44)
+        logo(airline_logo, airline_center, page_height - 36, 87, 53)
     elif airline:
         text(airline, airline_center, page_height - 43, size=9, bold=True)
     if start or end:
