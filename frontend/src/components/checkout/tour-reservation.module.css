@@ -3,7 +3,7 @@
   padding-block: clamp(1rem, 3vw, 2rem) 3rem;
   background: linear-gradient(180deg, #f0f5fb 0, #f7f9fc 25rem);
 }
-.container { --container-max: 75rem; }
+.container { --container-max: 62rem; }
 
 .heading {
   display: flex;
@@ -121,7 +121,22 @@
   .reviewList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 63.99rem) {
-  .summaryDetails { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+  .page { padding-block-start: .75rem; }
+  .heading { margin-block-end: .7rem; }
+  .checkout { gap: .75rem; }
+  .checkout > ol > li { min-block-size: 2.55rem; padding-block: .25rem; }
+  .columns { gap: .75rem; }
+  .summaryHeading { padding: .55rem .7rem; font-size: .82rem; }
+  .summaryDetails { gap: .32rem; padding: .55rem .7rem; }
+  .summaryDetails > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: baseline; gap: .4rem; }
+  .summaryDetails dd { margin: 0; }
+  .summaryPrice {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    padding: .55rem .7rem;
+  }
+  .summaryPrice > strong { text-align: end; font-size: .95rem; }
+  .breakdown { grid-column: 1 / -1; margin-block-start: 0; }
 }
 @media (min-width: 64rem) {
   .columns { grid-template-columns: minmax(0, 1fr) minmax(15.5rem, 18.5rem); }
