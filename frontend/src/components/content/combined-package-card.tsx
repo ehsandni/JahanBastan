@@ -135,10 +135,10 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
         {availablePrices.map(([key, label, price, currency, addFlight, flightPrice, flightCurrency]) => (
           <CombinedPackagePrice key={key} addFlight={addFlight} currency={currency} flightCurrency={flightCurrency}
             flightPrice={flightPrice} label={label} price={price ?? ""}>
-            {canPurchase ? <div className="mx-auto mt-auto flex w-full max-w-28 items-center overflow-hidden rounded-md border border-border bg-surface-muted">
-              <button aria-label={`کم کردن ${label}`} className="grid h-8 min-w-0 flex-1 place-items-center font-bold text-brand disabled:opacity-35" disabled={selection[key] === 0} onClick={() => updateSelection(key, -1)} type="button">−</button>
-              <output className="grid h-8 w-8 place-items-center border-x border-border text-xs font-bold text-brand">{(key === "double" ? selection[key] * 2 : selection[key]).toLocaleString("fa-IR")}</output>
+            {canPurchase ? <div className="mx-auto mt-auto flex w-full max-w-28 items-center overflow-hidden rounded-md border border-border bg-surface-muted" dir="rtl">
               <button aria-label={`افزودن ${label}`} className="grid h-8 min-w-0 flex-1 place-items-center font-bold text-brand disabled:opacity-35" disabled={passengerCount + (key === "double" ? 2 : 1) > 20} onClick={() => updateSelection(key, 1)} type="button">+</button>
+              <output className="grid h-8 w-8 place-items-center border-x border-border text-xs font-bold text-brand">{(key === "double" ? selection[key] * 2 : selection[key]).toLocaleString("fa-IR")}</output>
+              <button aria-label={`کم کردن ${label}`} className="grid h-8 min-w-0 flex-1 place-items-center font-bold text-brand disabled:opacity-35" disabled={selection[key] === 0} onClick={() => updateSelection(key, -1)} type="button">−</button>
             </div> : null}
           </CombinedPackagePrice>
         ))}

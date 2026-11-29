@@ -339,10 +339,10 @@ export function TourHotelFilter({
                             {available ? <RoomPrice offer={offer} room={room} /> : <span className="font-bold text-muted">ناموجود</span>}
                           </div>
                           {available && canSelectRoom ? (
-                            <div className={hotelStyles.rateControl}>
-                              <button aria-label={double ? "کم کردن یک اتاق دوتخته" : `کم کردن ${room.label}`} className="hover:bg-surface-muted disabled:opacity-35" disabled={!quantity} onClick={() => updateQuantity(offer, room, -1)} type="button">−</button>
-                              <output aria-label={double ? "تعداد مسافر اتاق دوتخته" : `تعداد ${room.label}`}>{(double ? quantity * 2 : quantity).toLocaleString("fa-IR")}</output>
+                            <div className={hotelStyles.rateControl} dir="rtl">
                               <button aria-label={double ? "افزودن یک اتاق دوتخته" : `افزودن ${room.label}`} className="hover:bg-surface-muted disabled:opacity-35" disabled={quantity >= roomQuantityLimit(selection, room.key, offer.capacityRemaining)} onClick={() => updateQuantity(offer, room, 1)} type="button">+</button>
+                              <output aria-label={double ? "تعداد مسافر اتاق دوتخته" : `تعداد ${room.label}`}>{(double ? quantity * 2 : quantity).toLocaleString("fa-IR")}</output>
+                              <button aria-label={double ? "کم کردن یک اتاق دوتخته" : `کم کردن ${room.label}`} className="hover:bg-surface-muted disabled:opacity-35" disabled={!quantity} onClick={() => updateQuantity(offer, room, -1)} type="button">−</button>
                             </div>
                           ) : null}
                         </div>
