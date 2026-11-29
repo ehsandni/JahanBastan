@@ -1,6 +1,5 @@
 import { TourProfileFacts } from "@/components/content/tour-profile-facts";
 import { hasAvailableHotelRoom, hasBookableTourPackage, isTourDepartureBookable } from "@/lib/tour-departure-availability";
-import { TourProfileHero } from "@/components/content/tour-profile-hero";
 import { TourDepartureSelect, DatedCombinedPackages } from "@/components/content/dated-combined-packages";
 import type { PublicCombinedPackage } from "@/types/combined-pricing";
 import type { Metadata } from "next";
@@ -460,34 +459,17 @@ export default async function TourPage({ params, searchParams }: Props) {
         }}
         type="application/ld+json"
       />
-      <TourProfileHero title={item.title} summary={item.summary ?? "برای دریافت اطلاعات کامل با کارشناسان ما تماس بگیرید."}
-        image={item.imageId ? (
-          <Image
-            alt={item.imageAltText?.trim() || item.title}
-            className={`object-cover ${tourStyles.heroImage}`}
-            fill
-            priority
-            sizes="100vw"
-            src={`${PUBLIC_API_BASE_URL}/media/${item.imageId}`}
-          />
-        ) : null}
-        destination={item.destination ? <><span aria-hidden="true"> ← </span><Link href={`/destinations/${item.destination.slug}/`}>{item.destination.title}</Link></> : null}
-        badges={<div className="flex flex-wrap items-center gap-2">{tourCountry ? <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-black text-white"><CountryFlag country={tourCountry} imageId={countryFlagImageId} />{tourCountry}</span> : null}<p className="text-sm font-bold text-white">{item.tourType ?? "تور جهان باستان"}</p>{item.isDirectFlight ? <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-black text-white">پرواز مستقیم</span> : null}{item.isLastMinute ? <span className="rounded-full bg-accent-strong px-3 py-1 text-xs font-black text-white">لحظه‌آخری</span> : null}{item.badgeLabel ? <span className="rounded-full bg-accent-strong px-3 py-1 text-xs font-black text-white">{item.badgeLabel}</span> : null}{item.isInstallmentAvailable ? <Link className="rounded-full bg-white px-3 py-1 text-xs font-black text-brand" href="/installments/">قابل خرید اقساطی</Link> : null}</div>}
-        rating={item.ratingScore ? (
-                <p className="mt-4 flex items-center gap-2 text-sm">
-                  <span aria-label={`امتیاز ${item.ratingScore} از ۵`} className="text-lg text-amber-300">★★★★★</span>
-                  <strong>{Number(item.ratingScore).toLocaleString("fa-IR")}</strong>
-                  <span className="text-white/70">از {item.ratingCount.toLocaleString("fa-IR")} نظر</span>
-                </p>
-              ) : null}
-        actions={<TourActions key={packageDepartureId} initialDepartureId={packageDepartureId} showBookingAction={hasHotels} slug={item.slug} title={item.title} />} />
-
-      <Container className={`-mt-4 relative z-10 pb-14 ${tourStyles.profileContent}`} data-scroll-reveal-skip>
-        <TourProfileFacts facts={facts} />
+      <Container className={`relative z-10 pb-14 ${tourStyles.profileContent}`} data-scroll-reveal-skip>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3">
+          <h1 className="text-xl font-black text-brand sm:text-2xl">{item.title}</h1>
+          {tourCountry && <CountryFlag country={tourCountry} imageId={countryFlagImageId} />}
+          {item.isInstallmentAvailable && <Link className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand" href="/installments/">قابل خرید اقساطی</Link>}
+        </div>
 
         <TourDetailTabs
           sections={tourSections}
           sticky
+          compact
           departure={tabDepartures.some(item => item.departureDate) ? <TourDepartureSelect key={tabDepartureId} departures={tabDepartures} packages={item.combinedPackages ?? []} initialDepartureId={tabDepartureId} /> : undefined}
           key={packageDepartureId}
           initialDepartureId={packageDepartureId}
@@ -530,13 +512,17 @@ export default async function TourPage({ params, searchParams }: Props) {
 
         <div className="tour-tab-layout mt-8">
           <main className="space-y-6">
-            <div className="tour-tab-panel" data-tour-section="overview">
+            <div className="tour-tab-panel space-y-4" data-tour-section="overview">
+              <TourProfileFacts facts={facts} />
               <article className={`${tourStyles.overviewCard} ${tourStyles.compactOverview}`} id="tour-overview">
                 <header className={tourStyles.overviewHeader}>
                   <span aria-hidden="true" className={tourStyles.overviewIcon}>✦</span>
                   <div><p>شروع یک تجربه تازه</p><h2>معرفی تور</h2></div>
                 </header>
                 <RichText className={tourStyles.overviewCopy} content={item.description || item.summary || ""} />
+                <div className="mt-4">
+                  <TourActions key={packageDepartureId} initialDepartureId={packageDepartureId} showBookingAction={hasHotels} slug={item.slug} title={item.title} />
+                </div>
               </article>
             </div>
             {hasDocuments ? (

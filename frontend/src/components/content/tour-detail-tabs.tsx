@@ -21,7 +21,7 @@ function sectionFromHash(
   return visibleItems.find((item) => item.hash === value)?.id ?? null;
 }
 
-export function TourDetailTabs({ sections, sticky = false, departure, downloadHref, initialDepartureId }: { sections: TourSection[]; sticky?: boolean; departure?: ReactNode; downloadHref?: string; initialDepartureId?: number }) {
+export function TourDetailTabs({ sections, sticky = false, compact = false, departure, downloadHref, initialDepartureId }: { sections: TourSection[]; sticky?: boolean; compact?: boolean; departure?: ReactNode; downloadHref?: string; initialDepartureId?: number }) {
   const packageHref = useTourPackageHref(downloadHref, initialDepartureId);
   const visibleItems = useMemo(
     () => items.filter((item) => sections.includes(item.id)),
@@ -52,12 +52,12 @@ export function TourDetailTabs({ sections, sticky = false, departure, downloadHr
   }, [defaultSection, sections, visibleItems]);
 
   useEffect(() => {
-    if (defaultSection !== "hotels" || window.location.hash) return;
+    if (compact || defaultSection !== "hotels" || window.location.hash) return;
     const frame = window.requestAnimationFrame(() => {
       tabsRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [defaultSection]);
+  }, [compact, defaultSection]);
 
   useEffect(() => {
     const nav = tabsRef.current?.querySelector("nav");
@@ -76,7 +76,7 @@ export function TourDetailTabs({ sections, sticky = false, departure, downloadHr
 
   return (
     <>
-      <div ref={tabsRef} data-inline-tour-hotels={active === "dates" && showHotelsUnderDates ? "true" : undefined} className={`mt-6 flex min-w-0 items-center scroll-mt-24 gap-1.5 rounded-xl border border-border bg-surface p-1.5 shadow-sm ${sticky ? "sticky top-[calc(5rem+env(safe-area-inset-top,0px)+5px)] z-30 lg:top-2" : ""}`}>
+      <div ref={tabsRef} data-inline-tour-hotels={active === "dates" && showHotelsUnderDates ? "true" : undefined} className={`${compact ? "mt-3" : "mt-6"} flex min-w-0 items-center scroll-mt-24 gap-1.5 rounded-xl border border-border bg-surface p-1.5 shadow-sm ${sticky ? "sticky top-[calc(5rem+env(safe-area-inset-top,0px)+5px)] z-30 lg:top-2" : ""}`}>
         <nav aria-label="بخش‌های تور" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist">
         {visibleItems.map((item) => (
           <button
