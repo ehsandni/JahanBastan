@@ -47,8 +47,9 @@ _LIGHT_BLUE = colors.HexColor("#EEF4FF")
 _BORDER = colors.HexColor("#D9E3F5")
 _TEHRAN_TIMEZONE = ZoneInfo("Asia/Tehran")
 _PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
-_PUBLIC_HEADER = colors.HexColor("#102644")
-_PUBLIC_STRIPE = colors.HexColor("#5C87B6")
+_PUBLIC_HEADER = colors.HexColor("#DDEAF4")
+_PUBLIC_STRIPE = colors.HexColor("#46759B")
+_PUBLIC_AIRLINE_BAND = colors.HexColor("#C8DCEC")
 _PUBLIC_COLUMN_HEADER = colors.HexColor("#EAF1F5")
 _PUBLIC_ROW = colors.HexColor("#F2F5F8")
 _PUBLIC_STARS = colors.HexColor("#E49B09")
@@ -314,7 +315,7 @@ def _public_page_frame(
     nights = departure.nights if departure and departure.nights is not None else tour.stay_nights
     days = nights + 1 if departure and nights is not None else tour.duration_days
 
-    def text(value, x, y, *, size=9, color=colors.white, bold=False, align="center"):
+    def text(value, x, y, *, size=9, color=_NAVY, bold=False, align="center"):
         canvas.setFont(_BOLD_FONT_NAME if bold else _FONT_NAME, size)
         canvas.setFillColor(color)
         rendered = get_display(arabic_reshaper.reshape(str(value).translate(_PERSIAN_DIGITS)))
@@ -336,21 +337,17 @@ def _public_page_frame(
     canvas.rect(0, band_bottom - 2.25, page_width, 2.25, fill=1, stroke=0)
     brand_center = page_width - margin - 44
     if brand_logo:
-        canvas.setFillColor(colors.white)
-        canvas.roundRect(brand_center - 43, page_height - 64, 86, 50, 8, fill=1, stroke=0)
-        logo(brand_logo, brand_center, page_height - 39, 72, 40)
+        logo(brand_logo, brand_center, page_height - 39, 76, 46)
     else:
         text("جهان باستان", brand_center, page_height - 39, size=14, bold=True)
     stay = " و ".join(part for part in (f"{nights} شب" if nights else "", f"{days} روز" if days else "") if part)
     if stay:
-        text("مدت اقامت", brand_center, band_bottom + 37, color=colors.HexColor("#BECEE2"))
+        text("مدت اقامت", brand_center, band_bottom + 37, color=_MUTED)
         text(stay, brand_center, band_bottom + 18, size=11, bold=True)
 
     airline_center = margin + 44
     if airline_logo:
-        canvas.setFillColor(colors.white)
-        canvas.roundRect(airline_center - 28, page_height - 65, 56, 47, 7, fill=1, stroke=0)
-        logo(airline_logo, airline_center, page_height - 41.5, 47, 38)
+        logo(airline_logo, airline_center, page_height - 41.5, 52, 44)
     elif airline:
         text(airline, airline_center, page_height - 43, size=9, bold=True)
     if start or end:
@@ -368,7 +365,7 @@ def _public_page_frame(
             line = line.rstrip() + "…"
         text(line, center, page_height - (44 if len(title_lines) == 1 else 37) - index * 20, size=17, bold=True)
     if airline:
-        canvas.setFillColor(colors.HexColor("#243F60"))
+        canvas.setFillColor(_PUBLIC_AIRLINE_BAND)
         canvas.roundRect(center - 96, band_bottom + 14, 192, 24, 5, fill=1, stroke=0)
         text(airline, center, band_bottom + 22, size=9)
 
@@ -376,9 +373,9 @@ def _public_page_frame(
     canvas.setLineWidth(0.55)
     canvas.line(margin, 40, page_width - margin, 40)
     text("جهان باستان" + (f"  -  \u202a{phone}\u202c" if phone else ""), page_width - margin, 25,
-         color=_PUBLIC_HEADER, align="right", size=8)
+         color=_NAVY, align="right", size=8)
     canvas.setFont(_FONT_NAME, 8)
-    canvas.setFillColor(_PUBLIC_HEADER)
+    canvas.setFillColor(_NAVY)
     canvas.drawString(margin, 25, get_display(arabic_reshaper.reshape(f"صفحه {doc.page}".translate(_PERSIAN_DIGITS))))
     canvas.drawCentredString(center, 25, "jahanbastan.ir")
     canvas.linkURL("https://jahanbastan.ir/", (center - 45, 21, center + 45, 36), relative=0)
