@@ -455,7 +455,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
         title={country ? `پروازهای ${country}` : "پرواز بر اساس کشور"}
       />}
       <section className={shouldShowResults ? "pt-2 pb-5 sm:pt-3" : "py-8 sm:py-12"}>
-        <Container className={shouldShowResults ? `${catalogStyles.catalogContainer} ${catalogStyles.flightResultsContainer}` : catalogStyles.catalogContainer}>
+        <Container className={catalogStyles.catalogContainer}>
           <Breadcrumb items={[{ label: "خانه", href: "/" }, { label: "خدمات سفر", href: "/services/" }, { label: "پرواز" }]} />
 
           {shouldShowResults ? (

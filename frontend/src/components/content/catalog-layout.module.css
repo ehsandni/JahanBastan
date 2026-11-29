@@ -6,9 +6,9 @@
 .sidebar form{display:grid;gap:18px;margin-top:20px}
 .sidebar label,.field{display:grid;gap:8px;font-size:13px;font-weight:700}
 .sidebar button[type=submit]{width:100%;min-height:44px;border-radius:10px;background:var(--brand);color:#fff;font-weight:800}
-.sidebar.flightSidebar { padding: 10px; border-radius: 12px; background: var(--surface); }
-.flightSidebar summary { padding: 2px 0 7px; font-size: 14px; }
-.flightSidebar .flightFilters { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 0; }
+.sidebar.flightSidebar { padding: 14px; border-radius: 14px; background: var(--surface); }
+.flightSidebar summary { padding: 2px 0 10px; font-size: 16px; }
+.flightSidebar .flightFilters { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 0; }
 .flightFilterGroup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; min-width: 0; }
 .flightFilters fieldset + fieldset { border-block-start: 1px solid var(--border); padding-block-start: 5px; }
 .flightFilters fieldset legend { padding-inline-end: 5px; font-size: 12px; line-height: 1.4; font-weight: 750; }
@@ -39,21 +39,20 @@
 @media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}.sidebar{position:static;padding:16px}.row{grid-template-columns:minmax(0,1fr) 220px}.heading h1{font-size:24px}}
 @media(max-width:540px){.row{grid-template-columns:minmax(0,1fr)}.rowMedia{grid-row:1}.facts{margin-top:14px}.heading h1{font-size:22px}.sort form{width:100%;flex-wrap:wrap}}
 
-.catalogContainer.catalogContainer.flightResultsContainer{max-width:1040px}
-.flightLayout { grid-template-columns: 218px minmax(0, 1fr); gap: 14px; }
-.flightSidebar .flightFilters label { gap: 3px; font-size: 12px; }
+.flightLayout { grid-template-columns: clamp(224px, 22vw, 264px) minmax(0, 1fr); gap: clamp(14px, 2vw, 24px); }
+.flightSidebar .flightFilters label { gap: 4px; font-size: 13px; }
 .flightSidebar .flightFilters :is([role=combobox], select, input[type=search]) {
-  min-height: 38px;
-  padding-inline: 7px;
+  min-height: 42px;
+  padding-inline: 10px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
-  font-size: 12px;
+  font-size: 13px;
 }
 .flightSidebar .flightFilters :is([role=combobox], select, input[type=search]):not(:focus-visible) { box-shadow: none; }
 .flightSidebar .flightFilters [data-date-controls] { gap: 4px; }
 .flightSidebar .flightFilters :is([data-trip-type], [data-date-values]) {
-  min-height: 38px;
+  min-height: 42px;
   margin: 0;
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -61,13 +60,13 @@
 }
 .flightSidebar .flightFilters [data-trip-type] { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px; }
 .flightSidebar .flightFilters [data-trip-type] button {
-  min-height: 32px;
+  min-height: 36px;
   padding-inline: 2px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .flightSidebar .flightFilters [data-trip-type] button[aria-pressed=true] { box-shadow: none; }
-.flightSidebar .flightFilters [data-date-values] button { min-height: 36px; gap: 4px; padding: 3px 7px; font-size: 12px; }
+.flightSidebar .flightFilters [data-date-values] button { min-height: 40px; gap: 4px; padding: 3px 7px; font-size: 12px; }
 .flightSidebar .flightFilters [data-date-values] :is(small, strong) { font-size: 12px; }
 .flightSidebar .flightFilters [data-date-values]:has(> button + button) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .flightSidebar .flightFilters [data-date-values]:has(> button + button) button { flex-direction: column; align-items: flex-start; gap: 0; }
