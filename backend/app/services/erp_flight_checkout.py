@@ -257,7 +257,7 @@ class ErpFlightCheckoutService:
                 if invalid:
                     raise HTTPException(
                         422,
-                        "مشخصات هویتی این مسافران در آوینا نیاز به بررسی دارد: "
+                        "لطفاً اطلاعات مسافر را با مدرک شناسایی تطبیق دهید و دوباره تلاش کنید. شمارهٔ مسافر در فرم: "
                         + ", ".join(invalid),
                     )
             quote = await self.erp.quote(flight.product_ids, dates)
