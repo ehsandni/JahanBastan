@@ -29,7 +29,7 @@ function HotelRates({ rates, hotelName }: { rates: Departure["rates"]; hotelName
   const choices = rates.map((rate, index) => {
     const count = counts[index] || 0;
     const double = rate.kind === "double";
-    const room = double ? "اتاق دوتخته (۲ نفر)" : rate.kind === "single" ? "اتاق یک‌تخته" : labels[rate.kind] || rate.kind;
+    const room = double ? "اتاق دوتخته" : rate.kind === "single" ? "اتاق یک‌تخته" : labels[rate.kind] || rate.kind;
     const priced = rate.total.length > 0 && rate.total.every(part => Number.isFinite(Number(part.amount)));
     return { rate, index, count, double, room, priced };
   });

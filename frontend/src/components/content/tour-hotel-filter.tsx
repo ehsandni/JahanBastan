@@ -334,7 +334,7 @@ export function TourHotelFilter({
                       const double = room.key === "double";
                       return (
                         <div className={hotelStyles.rateTile} data-room-kind={room.key} data-primary={double && available} data-active={quantity > 0} data-unavailable={!available} key={room.key}>
-                          <p className={hotelStyles.rateLabel}>{room.label}{double ? " (۲ نفر)" : ""}</p>
+                          <p className={hotelStyles.rateLabel}>{room.label}</p>
                           <div className={hotelStyles.ratePrice}>
                             {available ? <RoomPrice offer={offer} room={room} /> : <span className="font-bold text-muted">ناموجود</span>}
                           </div>
