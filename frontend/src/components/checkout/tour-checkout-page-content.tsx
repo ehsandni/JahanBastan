@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeftIcon } from "@/components/layout/site-icons";
+import styles from "./tour-reservation.module.css";
 import { useEffect, useState } from "react";
 import { CombinedTourCheckout, type TourCheckoutSelection } from "./combined-tour-checkout";
 
@@ -22,19 +24,27 @@ export function TourCheckoutPageContent({ selectionId }: { selectionId: string |
     setSaved(stored?.selection?.tourId ? stored : null);
   }, [selectionId]);
 
-  if (saved === undefined) return <p role="status">در حال آماده‌سازی رزرو…</p>;
-
   const returnHref = saved?.returnHref && /^\/tours\/[^/\\?#]+\/?(?:\?[^#]*)?#tour-booking$/.test(saved.returnHref)
     ? saved.returnHref
     : "/tours/";
 
   return (
     <>
-      <Link href={returnHref} className="justify-self-start text-sm font-bold text-brand underline underline-offset-4">
-        {returnHref === "/tours/" ? "بازگشت به فهرست تورها" : "بازگشت به هتل‌ها و قیمت‌ها"}
-      </Link>
-      {saved ? <CombinedTourCheckout {...saved.selection} /> : (
-        <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">برای ادامه، تور و اتاق موردنظر را دوباره انتخاب کنید.</p>
+      <header className={styles.heading}>
+        <h1>رزرو تور</h1>
+        {saved !== undefined && (
+          <Link href={returnHref} className={styles.back}>
+            <ArrowLeftIcon aria-hidden="true" className="size-4 rotate-180" />
+            {returnHref === "/tours/" ? "بازگشت به فهرست تورها" : "بازگشت به هتل‌ها و قیمت‌ها"}
+          </Link>
+        )}
+      </header>
+      {saved === undefined ? (
+        <p className={styles.status} role="status">در حال آماده‌سازی رزرو…</p>
+      ) : saved ? (
+        <CombinedTourCheckout {...saved.selection} />
+      ) : (
+        <p className={styles.status}>برای ادامه، تور و اتاق موردنظر را دوباره انتخاب کنید.</p>
       )}
     </>
   );

@@ -72,7 +72,7 @@ export function BackNavigation({ variant = "public" }: BackNavigationProps) {
     writeHistory(historyKey, nextHistory);
   }, [historyKey, pathname]);
 
-  if (variant === "public" && pathname === "/") return null;
+  if (variant === "public" && (pathname === "/" || /^\/tours\/reservation\/?$/.test(pathname))) return null;
 
   const goBack = () => {
     const current = currentRelativeUrl();

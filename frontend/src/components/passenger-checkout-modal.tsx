@@ -168,6 +168,7 @@ type PassengerCheckoutModalProps = {
   saveBuyerContact?: () => Promise<void>;
   checkFlightCapacity?: (birthDates: string[]) => Promise<void>;
   inline?: boolean;
+  reservationLayout?: boolean;
   open: boolean;
   onClose: () => void;
   onComplete: (passengers: PassengerCheckoutData[]) => void;
@@ -189,6 +190,7 @@ function passengerKinds(counts: PassengerCounts): PassengerKind[] {
 export function PassengerCheckoutModal({
   initialPassengers,
   inline = false,
+  reservationLayout = false,
   open,
   onClose,
   onComplete,
@@ -502,6 +504,7 @@ const subscribeToHydration = () => () => undefined;
       <section
         ref={dialogRef}
         aria-labelledby="passenger-checkout-title"
+        data-passenger-checkout-form={(inline && reservationLayout) || undefined}
         aria-modal={inline ? undefined : true}
         className={inline ? "w-full rounded-xl border border-border bg-background" : "my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-x-hidden overflow-y-auto rounded-[2rem] border-2 border-white/80 bg-background shadow-[0_32px_100px_rgba(1,37,105,0.42)] sm:max-h-[calc(100dvh-3rem)]"}
         role={inline ? undefined : "dialog"}
@@ -560,7 +563,7 @@ const subscribeToHydration = () => () => undefined;
                 </label>
               )}
               {buyerContact && onBuyerContactChange && (
-                <fieldset className={`grid min-w-0 border border-border bg-white ${inline ? "gap-2.5 rounded-xl p-3 sm:grid-cols-3" : "grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4 rounded-2xl p-4"}`}>
+                <fieldset data-checkout-buyer className={`grid min-w-0 border border-border bg-white ${inline ? "gap-2.5 rounded-xl p-3 sm:grid-cols-3" : "grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4 rounded-2xl p-4"}`}>
                   <legend className={`px-2 font-black text-brand ${inline ? "text-sm" : ""}`}>اطلاعات خریدار</legend>
                   {([
                     ["fullName", "نام کامل خریدار", "text", 120, true],
@@ -581,7 +584,7 @@ const subscribeToHydration = () => () => undefined;
                 </fieldset>
               )}
               {hasFixedPassengerCounts && context !== "flight" ? (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-7 text-emerald-950">
+                <div data-checkout-guest-count className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-7 text-emerald-950">
                   تعداد مسافران از انتخاب اتاق‌های تور ثبت شده است و نیازی به انتخاب دوباره ندارد:
                   <strong className="mr-1">
                     {fixedAdults.toLocaleString("fa-IR")} بزرگسال
@@ -596,7 +599,7 @@ const subscribeToHydration = () => () => undefined;
               </div>}
               <div className={inline ? "space-y-3" : "space-y-4"}>
                 {passengers.map((passenger, index) => (
-                  <article className={`border border-border bg-white ${inline ? "rounded-xl p-3" : "rounded-2xl p-4 sm:p-5"}`} key={index}>
+                  <article data-checkout-traveler className={`border border-border bg-white ${inline ? "rounded-xl p-3" : "rounded-2xl p-4 sm:p-5"}`} key={index}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h3 className="font-black text-brand">مسافر {index + 1} · {passengerTypeLabel(passenger.passengerType)}</h3>
                       {context === "flight" && <button type="button" disabled={busy || (passenger.passengerType === "adult" && (counts.adults <= 1 || counts.adults <= counts.infants))}
@@ -607,7 +610,7 @@ const subscribeToHydration = () => () => undefined;
                           setErrors({});
                         }}>حذف مسافر</button>}
                       {historyLoading ? <span className="text-xs text-muted">در حال دریافت مسافران ثبت‌شده…</span> : history.length ? (
-                        <fieldset className="w-full">
+                        <fieldset data-checkout-saved-travelers className="w-full">
                           <legend className="sr-only">انتخاب از مسافران ثبت‌شده</legend>
                           <div className="max-h-48 w-full space-y-2 overflow-y-auto rounded-xl border border-brand/15 bg-surface-muted p-2" role="group" aria-label={`انتخاب مسافر ثبت‌شده برای مسافر ${index + 1}`}>
                             {history.map((item) => {
@@ -733,7 +736,7 @@ const subscribeToHydration = () => () => undefined;
                 ))}
               </div>
               {notice ? <p className="rounded-xl bg-brand/10 px-4 py-3 text-sm font-bold text-brand" role="status" aria-live="polite" aria-atomic="true">{notice}</p> : null}
-              <div className={`flex flex-wrap items-center gap-3 ${hasFixedPassengerCounts ? "justify-end" : "justify-between"}`}>
+              <div data-checkout-form-actions className={`flex flex-wrap items-center gap-3 ${hasFixedPassengerCounts ? "justify-end" : "justify-between"}`}>
                 {context === "flight" && <div className="flex flex-wrap gap-2" role="group" aria-label="افزودن مسافر">
                   {([["adult", "adults"], ["child", "children"], ["infant", "infants"]] as const).map(([kind, group]) => (
                     <button key={kind} className="min-h-11 rounded-xl border border-brand/30 px-3 font-bold text-brand disabled:opacity-50" type="button"
@@ -745,7 +748,7 @@ const subscribeToHydration = () => () => undefined;
                   ))}
                 </div>}
                 {!hasFixedPassengerCounts ? <button className="min-h-11 rounded-xl border border-border px-5 text-sm font-black text-brand hover:bg-surface-muted" onClick={() => setStep("count")} type="button">بازگشت به تعداد مسافران</button> : null}
-                <button className="min-h-11 rounded-xl bg-brand px-6 text-sm font-black text-white hover:bg-brand/90 disabled:opacity-60" disabled={busy || tooManySeats} onClick={() => void saveAndContinue()} type="button">{busy ? "در حال ذخیره اطلاعات…" : inline ? "ذخیره اطلاعات مسافران" : "ثبت اطلاعات و ادامه خرید"}</button>
+                <button className="min-h-11 rounded-xl bg-brand px-6 text-sm font-black text-white hover:bg-brand/90 disabled:opacity-60" disabled={busy || tooManySeats} onClick={() => void saveAndContinue()} type="button">{busy ? "در حال ذخیره اطلاعات…" : (inline && reservationLayout) ? "ادامه به بازبینی" : inline ? "ذخیره اطلاعات مسافران" : "ثبت اطلاعات و ادامه خرید"}</button>
               </div>
             </>
           )}

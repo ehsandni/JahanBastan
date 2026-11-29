@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TourCheckoutPageContent } from "@/components/checkout/tour-checkout-page-content";
 import { Container } from "@/components/ui/container";
+import styles from "@/components/checkout/tour-reservation.module.css";
 
 export const metadata: Metadata = {
   title: "رزرو تور",
@@ -14,9 +15,10 @@ export default async function TourCheckoutPage({ searchParams }: {
   const selectionId = typeof selection === "string" && /^[0-9a-f-]{36}$/.test(selection) ? selection : null;
 
   return (
-    <Container className="grid gap-4 py-5 [--container-max:60rem] sm:py-6" dir="rtl">
-      <h1 className="text-xl font-black text-brand sm:text-2xl">رزرو تور</h1>
-      <TourCheckoutPageContent selectionId={selectionId} />
-    </Container>
+    <section className={styles.page} dir="rtl">
+      <Container className={styles.container}>
+        <TourCheckoutPageContent selectionId={selectionId} />
+      </Container>
+    </section>
   );
 }

@@ -17,6 +17,8 @@ import { FlightCheckoutSteps } from "@/components/content/flight-checkout-steps"
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { readCustomerSession } from "@/lib/customer-session";
 import { getTourPassengerCounts } from "@/lib/tour-passenger-counts";
+import { CalendarIcon, HotelIcon, SuitcaseIcon, UsersIcon } from "@/components/layout/site-icons";
+import styles from "./tour-reservation.module.css";
 
 export type TourCheckoutSelection = {
   hotelSummary?: string;
@@ -133,11 +135,22 @@ export function CombinedTourCheckout({ hotelSummary, departureDate, country, las
     }
   }
 
+  const guests = counts && [
+    counts.adults && `${counts.adults.toLocaleString("fa-IR")} بزرگسال`,
+    counts.children && `${counts.children.toLocaleString("fa-IR")} کودک`,
+    counts.infants && `${counts.infants.toLocaleString("fa-IR")} نوزاد`,
+  ].filter(Boolean).join("، ");
+  const travelDates = departureDate
+    ? [formatPersianDate(departureDate), lastTravelDay && lastTravelDay !== departureDate ? formatPersianDate(lastTravelDay) : null].filter(Boolean).join(" تا ")
+    : null;
+  const total = payable;
+  const reviewOpen = passengers.length > 0 && !editing;
+
   return (
-    <div className="grid gap-4">
+    <div className={styles.checkout}>
       <FlightCheckoutSteps current={bookingNumber || cartItem ? 2 : passengers.length && !editing ? 1 : 0} label="مراحل رزرو تور" />
       {bookingNumber ? (
-        <div className="space-y-3 text-sm">
+        <div className={styles.status}>
           <p>شمارهٔ پیگیری <bdi>{bookingNumber}</bdi></p>
           <Link className="font-bold text-brand underline" href={`/payment/waiting/?booking=${bookingId}`}>وضعیت همین سفارش و پرداخت</Link>
         </div>
@@ -153,50 +166,83 @@ export function CombinedTourCheckout({ hotelSummary, departureDate, country, las
           <AccountForm compact refreshAfterAuthentication={false} onAuthenticated={checkSession} />
         </Suspense>
       ) : cartItem ? <TravelCheckout selection={{itemId: cartItem, passengers}} /> : (
-        <div className="space-y-3">
-          <PassengerCheckoutModal inline lastTravelDay={lastTravelDay} requiresPassport={!!country?.trim() && !/^(ایران|ايران|iran|irn|ir)$/i.test(country.trim())} fixedPassengerCounts={counts} initialPassengers={passengers} open={editing || !passengers.length}
-            onClose={() => undefined} onComplete={value => { setPassengers(value); setEditing(false); setConfirmedAmount(null); }} />
-          {passengers.length && !editing ? (
-            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-              <h2 className="text-lg font-black text-brand sm:col-span-2">بازبینی مسافران و مبلغ</h2>
-              <section className="min-w-0 space-y-2 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sky-950 shadow-sm">
-                <h3 className="text-sm font-bold">اقامت و تاریخ سفر</h3>
-                {hotelSummary && <p className="break-words font-bold"><bdi>{hotelSummary}</bdi></p>}
-                {departureDate && <p className="text-sm">{formatPersianDate(departureDate)}{lastTravelDay && lastTravelDay !== departureDate && ` تا ${formatPersianDate(lastTravelDay)}`}</p>}
-              </section>
-              <section className="min-w-0 space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 shadow-sm">
-                <h3 className="text-sm font-bold">خلاصهٔ هزینه</h3>
-                {revisedPrice ? <p className="font-black">مبلغ نهایی به‌روز‌شده {formatCurrency(payable, "IRT")}</p> : <TourPriceBreakdown summary={priceSummary} />}
-              </section>
-              <section className="rounded-2xl border border-violet-200 bg-violet-50 p-4 shadow-sm sm:col-span-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold text-violet-950">مسافران ({passengers.length.toLocaleString("fa-IR")})</h3>
-                  <button type="button" className="min-h-10 text-sm font-bold text-brand underline" disabled={busy || addingToCart} onClick={() => {
-                    setEditing(true);
-                    setConfirmedAmount(null);
-                    setNotice("");
-                  }}>ویرایش اطلاعات مسافران</button>
-                </div>
-                <ul className="mt-2 grid gap-2 sm:grid-cols-2">{passengers.map((person, i) => (
-                  <li className="grid min-w-0 gap-1 rounded-xl border border-violet-100 bg-white p-3" key={i}>
-                    <strong className="break-words text-sm text-brand"><bdi>{person.firstNameEn || person.firstName} {person.lastNameEn || person.lastName}</bdi></strong>
-                    <span className="text-xs text-muted">{person.passportNumber ? "گذرنامه" : "کد ملی"} · <bdi>{person.passportNumber || person.nationalCode}</bdi></span>
-                  </li>
-                ))}</ul>
-              </section>
-              <CartAddButton className="sm:col-span-2" itemType="tour" tourId={tourId} tourDepartureId={departureId} tourHotelPriceId={tourHotelPriceId}
-                combinedDeparturePriceId={combinedDeparturePriceId} roomSelection={roomSelection} disabled={busy}
-                onPendingChange={setAddingToCart} onAdded={setCartItem} idleLabel="انتخاب اقساط، اعتبار آژانس یا کد تخفیف" />
-              <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                <input type="checkbox" disabled={busy} checked={termsAccepted} onChange={(event) => setConfirmedAmount(event.target.checked ? payable : null)} />
-                <span><Link href="/terms/" target="_blank" className="font-bold underline">شرایط خرید و استرداد</Link> و مبلغ {formatCurrency(payable, "IRT")} را تأیید می‌کنم.</span>
-              </label>
-              <button type="button" disabled={busy || addingToCart || !termsAccepted} className="account-primary min-h-11 rounded-xl bg-brand px-4 py-2 sm:col-span-2 text-sm text-white disabled:opacity-50" onClick={() => void submit()}>
-                {busy ? "در حال ثبت…" : "ثبت درخواست رزرو"}
-              </button>
+        <div className={styles.columns}>
+          <aside className={styles.summary} aria-labelledby="tour-reservation-summary">
+            <div className={styles.summaryHeading}>
+              <SuitcaseIcon className="size-5" aria-hidden="true" />
+              <h2 id="tour-reservation-summary">خلاصهٔ رزرو</h2>
             </div>
-          ) : null}
-          {notice ? <p role="alert" className="text-sm text-red-700">{notice}</p> : null}
+            {(hotelSummary || travelDates || guests) && (
+              <dl className={styles.summaryDetails}>
+                {hotelSummary && (
+                  <div>
+                    <dt><HotelIcon aria-hidden="true" /> اقامت</dt>
+                    <dd><bdi>{hotelSummary}</bdi></dd>
+                  </div>
+                )}
+                {travelDates && (
+                  <div>
+                    <dt><CalendarIcon aria-hidden="true" /> تاریخ سفر</dt>
+                    <dd>{travelDates}</dd>
+                  </div>
+                )}
+                {guests && (
+                  <div>
+                    <dt><UsersIcon aria-hidden="true" /> مسافران</dt>
+                    <dd>{guests}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            <div className={styles.summaryPrice}>
+              <span>مبلغ نهایی رزرو</span>
+              <strong>{total === null ? "نیاز به استعلام" : <bdi>{formatCurrency(total, "IRT")}</bdi>}</strong>
+              {!revisedPrice && priceSummary.foreign.length > 0 && (
+                <details className={styles.breakdown}>
+                  <summary>ریز محاسبهٔ قیمت</summary>
+                  <TourPriceBreakdown summary={priceSummary} />
+                </details>
+              )}
+            </div>
+          </aside>
+          <div className={styles.formColumn}>
+            <PassengerCheckoutModal inline reservationLayout lastTravelDay={lastTravelDay} requiresPassport={!!country?.trim() && !/^(ایران|ايران|iran|irn|ir)$/i.test(country.trim())} fixedPassengerCounts={counts} initialPassengers={passengers} open={editing || !passengers.length}
+              onClose={() => undefined} onComplete={value => { setPassengers(value); setEditing(false); setConfirmedAmount(null); }} />
+            {reviewOpen ? (
+              <section className={styles.review} aria-labelledby="tour-review-heading">
+                <h2 id="tour-review-heading">بازبینی و تأیید رزرو</h2>
+                <div className={styles.reviewPassengers}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold text-brand">مسافران ({passengers.length.toLocaleString("fa-IR")})</h3>
+                    <button type="button" className="min-h-10 text-sm font-bold text-brand underline" disabled={busy || addingToCart} onClick={() => {
+                      setEditing(true);
+                      setConfirmedAmount(null);
+                      setNotice("");
+                    }}>ویرایش اطلاعات مسافران</button>
+                  </div>
+                  <ul className={styles.reviewList}>{passengers.map((person, i) => (
+                    <li className="grid min-w-0 gap-1" key={i}>
+                      <strong className="break-words text-sm text-brand"><bdi>{person.firstNameEn || person.firstName} {person.lastNameEn || person.lastName}</bdi></strong>
+                      <span className="text-xs text-muted">{person.passportNumber ? "گذرنامه" : "کد ملی"} · <bdi>{person.passportNumber || person.nationalCode}</bdi></span>
+                    </li>
+                  ))}</ul>
+                </div>
+                <div className={styles.reviewActions}>
+                  <CartAddButton buttonClassName={styles.alternativePayment} itemType="tour" tourId={tourId} tourDepartureId={departureId} tourHotelPriceId={tourHotelPriceId}
+                    combinedDeparturePriceId={combinedDeparturePriceId} roomSelection={roomSelection} disabled={busy}
+                    onPendingChange={setAddingToCart} onAdded={setCartItem} idleLabel="انتخاب اقساط، اعتبار آژانس یا کد تخفیف" />
+                  <label className={styles.terms}>
+                    <input type="checkbox" disabled={busy} checked={termsAccepted} onChange={(event) => setConfirmedAmount(event.target.checked ? payable : null)} />
+                    <span><Link href="/terms/" target="_blank" className="font-bold underline">شرایط خرید و استرداد</Link> و مبلغ {formatCurrency(payable, "IRT")} را تأیید می‌کنم.</span>
+                  </label>
+                  <button type="button" disabled={busy || addingToCart || !termsAccepted} className={styles.confirm} onClick={() => void submit()}>
+                    {busy ? "در حال ثبت…" : "ثبت درخواست رزرو"}
+                  </button>
+                </div>
+              </section>
+            ) : null}
+            {notice ? <p role="alert" className={styles.alert}>{notice}</p> : null}
+          </div>
         </div>
       )}
     </div>
