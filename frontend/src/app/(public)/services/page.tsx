@@ -20,7 +20,6 @@ import { BusIcon, TrainIcon } from "@/components/layout/site-icons";
 import { JalaliDateRangeInput } from "@/components/search/jalali-date-range-input";
 import { PriceRangeFilter } from "@/components/search/price-range-filter";
 import { SearchableRouteSelect } from "@/components/search/searchable-route-select";
-import { Card } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SiteSelect } from "@/components/ui/site-select";
@@ -483,24 +482,24 @@ export default async function ServicesPage({
               </form></aside>
               <div className={catalogStyles.content}><h2 className="mb-5 text-2xl font-black text-brand">{isVisa ? "ویزاهای" : "خدمات"} {params.country || "همه کشورها"}</h2>
             {payload.items.length ? (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3">
               {payload.items.map((service) => (
-                <Card as="article" className={`${catalogStyles.catalogCard} overflow-hidden p-0`} key={service.id}>
-                  <Link className="group block" href={`/services/${service.slug}/`}>
+                <article className={`${catalogStyles.catalogCard} flex min-w-0 flex-col overflow-hidden`} key={service.id}>
+                  <Link className="group flex flex-1 flex-col" href={`/services/${service.slug}/`}>
                     {service.imageId || service.isFeatured ? (
-                    <div className="relative aspect-[16/9] overflow-hidden bg-surface-muted">{service.isFeatured ? <span className="absolute right-3 top-3 z-10 rounded-full bg-accent-strong px-3 py-1 text-xs font-black text-white">پرفروش</span> : null}
-                      {service.imageId ? <Image alt={service.title} className="object-cover transition duration-500 group-hover:scale-105" fill sizes="(max-width: 640px) 100vw, 33vw" src={`${PUBLIC_API_BASE_URL}/media/${service.imageId}`} /> : null}
+                    <div className="relative aspect-[2/1] overflow-hidden bg-surface-muted">{service.isFeatured ? <span className="absolute right-3 top-3 z-10 rounded-full bg-accent-strong px-3 py-1 text-xs font-black text-white">پرفروش</span> : null}
+                      {service.imageId ? <Image alt={service.title} className="object-cover transition duration-500 group-hover:scale-105" fill sizes="(max-width: 520px) 100vw, (max-width: 800px) 48vw, (max-width: 1150px) 33vw, 300px" src={`${PUBLIC_API_BASE_URL}/media/${service.imageId}`} /> : null}
                     </div>
                     ) : null}
-                    <div className="p-4">
-                      <p className="inline-flex items-center gap-2 text-xs font-bold text-brand"><CountryFlag country={service.country ?? ""} imageId={service.country ? countryFlagImageIds.get(normalizeCountryName(service.country)) ?? null : null} />{serviceLabels[service.serviceType] ?? service.serviceType}{service.country ? ` · ${service.country}` : ""}</p>
-                      <h2 className="mt-2 text-xl font-black text-brand">{service.title}</h2>
-                      <p className="mt-3 line-clamp-2 text-sm leading-7 text-muted">{service.summary}</p>
-                      <p className="mt-4 font-black text-brand">{service.basePrice ? formatCurrency(service.basePrice, service.currency) : "استعلام قیمت"}</p>
+                    <div className="flex flex-1 flex-col gap-1.5 px-3 py-2.5">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-bold text-brand"><CountryFlag country={service.country ?? ""} imageId={service.country ? countryFlagImageIds.get(normalizeCountryName(service.country)) ?? null : null} />{serviceLabels[service.serviceType] ?? service.serviceType}{service.country ? ` · ${service.country}` : ""}</p>
+                      <h3 className="break-words text-base font-black text-brand">{service.title}</h3>
+                      <p className="line-clamp-2 text-xs leading-relaxed text-muted">{service.summary}</p>
+                      <p className="mt-auto pt-1 text-sm font-black text-brand">{service.basePrice ? formatCurrency(service.basePrice, service.currency) : "استعلام قیمت"}</p>
                     </div>
                   </Link>
-                  <div className="border-t border-border px-5 pb-5"><RefundPolicyButton policy={service.refundPolicy} /></div>
-                </Card>
+                  <div className="border-t border-border px-2.5 py-1 [&>button]:mt-0"><RefundPolicyButton policy={service.refundPolicy} /></div>
+                </article>
               ))}
             </div>
             ) : <EmptyState description="پس از انتشار خدمت در پنل مدیریت، اینجا نمایش داده می‌شود." title="خدمتی با این مشخصات منتشر نشده است" />}
