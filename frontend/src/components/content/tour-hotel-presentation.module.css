@@ -206,6 +206,7 @@
   background: transparent;
   box-shadow: none;
 }
+.priceSlider input[type="range"]:hover { background-color: transparent !important; box-shadow: none; }
 .priceMinimum { z-index: 2; }
 .priceMaximum { z-index: 1; }
 .priceSlider[data-overlap-at-zero] .priceMaximum { z-index: 3; }

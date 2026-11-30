@@ -288,10 +288,10 @@ export function TourHotelFilter({
               <div aria-hidden="true" className={hotelStyles.priceRail}>
                 <span style={{ insetInlineStart: minimumRangePercent + "%", insetInlineEnd: (100 - maximumRangePercent) + "%" }} />
               </div>
-              <input aria-label="حداقل قیمت" aria-valuetext={lowLabel} className={hotelStyles.priceMinimum}
+              <input aria-label="حداقل قیمت به تومان" aria-valuetext={lowLabel} className={hotelStyles.priceMinimum}
                 min={0} max={priceRangeLimit} step={priceRangeStep} type="range" value={minimumRangeValue}
                 onChange={event => setMinimumTotal(Math.min(event.currentTarget.valueAsNumber, maximumRangeValue))} />
-              <input aria-label="حداکثر قیمت" aria-valuetext={highLabel} className={hotelStyles.priceMaximum}
+              <input aria-label="حداکثر قیمت به تومان" aria-valuetext={highLabel} className={hotelStyles.priceMaximum}
                 min={0} max={priceRangeLimit} step={priceRangeStep} type="range" value={maximumRangeValue}
                 onChange={event => {
                   const amount = Math.max(event.currentTarget.valueAsNumber, minimumRangeValue);
