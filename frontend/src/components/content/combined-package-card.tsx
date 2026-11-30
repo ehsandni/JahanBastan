@@ -102,7 +102,7 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
           return (
             <article className={`overflow-hidden rounded-xl border border-border bg-white ${item.hotels.length === 3 && hotelIndex === 2 ? "col-span-2" : ""}`} key={`${assignment.hotel.slug}-${hotelIndex}`}>
               <Link aria-label={`مشاهده جزئیات ${assignment.hotel.name}`} className="group block" href={`/hotels/${assignment.hotel.slug}/`}>
-                <div className="relative h-[68px] sm:h-[88px] overflow-hidden bg-surface-muted">
+                <div className="relative h-[80px] sm:h-[104px] overflow-hidden bg-surface-muted">
                   {cover ? <Image alt={`نمای ساختمان هتل ${assignment.hotel.name}`} className="object-cover transition duration-500 group-hover:scale-105" fill sizes="(max-width: 768px) 48vw, 550px" src={`${PUBLIC_API_BASE_URL}/media/${cover}`} /> : <span className="grid h-full place-items-center text-sm text-muted">بدون تصویر</span>}
                   <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-xl bg-brand/90 font-black text-white shadow-lg">{(hotelIndex + 1).toLocaleString("fa-IR")}</span>
                   {images.length > 1 ? <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2.5 py-1 text-xs font-black text-white backdrop-blur">{images.length.toLocaleString("fa-IR")} تصویر</span> : null}

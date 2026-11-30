@@ -478,7 +478,7 @@ export default async function TourPage({ params, searchParams }: Props) {
           sections={tourSections}
           sidebar
           compact
-          departure={hasHotels ? undefined : departureSelect}
+          departure={departureFilter}
           key={packageDepartureId}
           initialDepartureId={packageDepartureId}
           downloadHref={`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(item.slug)}/package.pdf`}
@@ -499,12 +499,11 @@ export default async function TourPage({ params, searchParams }: Props) {
         {hasHotels ? (
           <div className="tour-tab-panel" data-tour-section="hotels">
             {hasStandaloneHotels ? (
-              <TourHotelFilter departureFilter={departureFilter} key={initialDepartureId} initialDepartureId={initialDepartureId} country={item.destination?.country} departures={item.departures as TourBookingDeparture[]} destination={item.destination?.title} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} faqs={faqPayload.items} packages={[]} tourId={item.id} tourSlug={item.slug}>
+              <TourHotelFilter key={initialDepartureId} initialDepartureId={initialDepartureId} country={item.destination?.country} departures={item.departures as TourBookingDeparture[]} destination={item.destination?.title} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} faqs={faqPayload.items} packages={[]} tourId={item.id} tourSlug={item.slug}>
                 <DatedCombinedPackages country={tourCountry} key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} packages={item.combinedPackages ?? []} standaloneHotels={hasStandaloneHotels} tourId={item.id} />
               </TourHotelFilter>
             ) : (
               <div data-tour-hotel-layout className="grid gap-4">
-                {departureFilter && <aside data-tour-sidebar-filters aria-label="فیلترهای تور" className="min-w-0 bg-surface p-2">{departureFilter}</aside>}
                 <div data-tour-hotel-main className="min-w-0">
                   <DatedCombinedPackages country={tourCountry} key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} packages={item.combinedPackages ?? []} standaloneHotels={hasStandaloneHotels} tourId={item.id} />
                 </div>
