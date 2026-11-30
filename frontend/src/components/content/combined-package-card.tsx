@@ -9,6 +9,7 @@ import { useOnlineSalesEnabled } from "@/components/online-sales-provider";
 import { isFinalLocalTourPrice } from "@/lib/tour-price-currency";
 import { formatCurrency } from "@/lib/currency";
 import { TourPriceBreakdown } from "./tour-price-breakdown";
+import hotelStyles from "./tour-hotel-presentation.module.css";
 import { summarizeTourPrice, type ExchangeRates } from "@/lib/currency-conversion";
 import { BedIcon } from "@/components/layout/site-icons";
 import { HotelStars } from "@/components/content/hotel-stars";
@@ -131,7 +132,7 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
           );
         })}
       </div>
-      {availablePrices.length ? <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 border-t border-border p-2.5">
+      {availablePrices.length ? <div className={"grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 border-t border-border p-2.5" + (availablePrices.length === 6 ? " " + hotelStyles.sixRateGrid : "")}>
         {availablePrices.map(([key, label, price, currency, addFlight, flightPrice, flightCurrency]) => (
           <CombinedPackagePrice key={key} addFlight={addFlight} currency={currency} flightCurrency={flightCurrency}
             flightPrice={flightPrice} label={label} price={price ?? ""}>

@@ -344,7 +344,7 @@ export function TourHotelFilter({
                   locationHref={hotelMapSearchUrl({ address: offer.hotel.address, country, destination, name: offer.hotel.name, region: offer.hotel.region })}
                   stars={offer.hotel.starRating}
                   amenities={<HotelAmenities description={offer.hotel.amenitiesDescription} region={offer.hotel.region} roomType={offer.roomType} serviceType={offer.serviceType} variant="tour-card" />} badges={offer.isBasePackage ? <span className="inline-flex items-center rounded-lg bg-brand-soft px-2 py-1 text-xs font-bold text-brand">هتل پایه پکیج</span> : null}
-                  rates={<div className={hotelStyles.rateGrid} aria-label="نرخ‌های اتاق و مسافر">
+                  rates={<div className={showRooms.length === 6 ? hotelStyles.rateGrid + " " + hotelStyles.sixRateGrid : hotelStyles.rateGrid} aria-label="نرخ‌های اتاق و مسافر">
                     {showRooms.map((room) => {
                       const available = availableRooms.includes(room);
                       const quantity = selection[room.key];

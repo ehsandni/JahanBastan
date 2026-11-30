@@ -238,3 +238,13 @@
 .priceLabels > div { display: grid; gap: .1rem; padding: .25rem .4rem; border-radius: .45rem; background: var(--surface); }
 .priceLabels span { font-size: .62rem; color: var(--muted); }
 .priceLabels strong { font-size: .68rem; line-height: 1.5; color: var(--brand); overflow-wrap: anywhere; }
+
+/* Keep all six rate categories together, including on narrow screens. */
+.sixRateGrid, .rateGrid.sixRateGrid {
+  grid-template-columns: repeat(6, minmax(6.6rem, 1fr));
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.sixRateGrid > .rateTile { grid-column: auto; }
