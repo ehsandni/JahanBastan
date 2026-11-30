@@ -77,6 +77,7 @@ export function TourDetailTabs({ sections, sticky = false, compact = false, depa
   return (
     <>
       <div ref={tabsRef} data-inline-tour-hotels={active === "dates" && showHotelsUnderDates ? "true" : undefined} className={`${compact ? "mt-3" : "mt-6"} flex min-w-0 items-center scroll-mt-24 gap-1.5 rounded-xl border border-border bg-surface p-1.5 shadow-sm ${sticky ? "sticky top-[calc(5rem+env(safe-area-inset-top,0px)+5px)] z-30 lg:top-2" : ""}`}>
+        {departure && <div className="w-36 shrink-0 sm:w-44">{departure}</div>}
         <nav aria-label="بخش‌های تور" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist">
         {visibleItems.map((item) => (
           <button
@@ -92,14 +93,8 @@ export function TourDetailTabs({ sections, sticky = false, compact = false, depa
           </button>
         ))}
         </nav>
-        {(departure || downloadHref) && (
+        {downloadHref && (
           <div className="flex shrink-0 items-center gap-1 border-s border-border ps-1.5 sm:gap-2">
-            {departure && (
-              <div className="flex items-center gap-1.5">
-                <span className="hidden whitespace-nowrap text-xs font-bold text-brand xl:inline">تاریخ برگزاری</span>
-                <div className="w-[clamp(6.75rem,27vw,17rem)]">{departure}</div>
-              </div>
-            )}
             {downloadHref && (
               <a aria-label="دانلود PDF پکیج" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border px-2 text-xs font-bold text-brand hover:bg-brand-soft" href={packageHref}>
                 <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" /></svg>

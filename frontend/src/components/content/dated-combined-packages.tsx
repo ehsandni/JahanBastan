@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CombinedPackageCard } from "@/components/content/combined-package-card";
 import { SiteSelect } from "@/components/ui/site-select";
-import { isTourDepartureBookable, setTourDepartureUrl, tourDepartureUnavailableLabel, tourReturnDate } from "@/lib/tour-departure-availability";
+import { setTourDepartureUrl, tourReturnDate } from "@/lib/tour-departure-availability";
 import { formatPersianDate } from "@/lib/persian-date";
 import type { PublicCombinedPackage } from "@/types/combined-pricing";
 import type { ExchangeRates } from "@/lib/currency-conversion";
@@ -41,9 +41,8 @@ export function TourDepartureSelect({ departures, packages, initialDepartureId }
     dates.length ? (
         <SiteSelect
           ariaLabel="تاریخ برگزاری"
-          cardOptions
           compactMenu
-          className="min-h-9! rounded-lg! text-xs!"
+          className="h-10! min-h-10! rounded-lg! text-sm!"
           id="tour-departure-select"
           onValueChange={(value) => {
             const departureId = Number(value);
@@ -51,12 +50,14 @@ export function TourDepartureSelect({ departures, packages, initialDepartureId }
             window.dispatchEvent(new CustomEvent("tour-hotels-duration-selected", { detail: { departureId } }));
           }}
           options={dates.map(item => {
-            const start = item.departureDate ? formatPersianDate(item.departureDate) : item.label;
-            const end = item.departureDate ? tourReturnDate(item.departureDate, item.returnDate ?? null, item.nights) : null;
-            const label = end ? `${start} تا ${formatPersianDate(end)}` : start;
-            const nights = item.nights != null ? `${item.nights.toLocaleString("fa-IR")} شب` : null;
-            const status = isTourDepartureBookable(item) ? "قابل رزرو" : tourDepartureUnavailableLabel(item);
-            return { label, description: [nights, status].filter(Boolean).join(" · "), value: String(item.id) };
+            const start = item.departureDate ? formatPersianDate(item.departureDate).split(" ").slice(0, 2).join(" ") : item.label;
+            const nights = item.nights ?? (item.departureDate && item.returnDate
+              ? Math.round((Date.parse(item.returnDate) - Date.parse(item.departureDate)) / 86_400_000)
+              : null);
+            const label = nights != null && Number.isFinite(nights) && nights >= 0
+              ? start + "، " + nights.toLocaleString("fa-IR") + " شب"
+              : start;
+            return { label, value: String(item.id) };
           })}
           placeholder="تاریخ برگزاری"
           value={selected ? String(selected.id) : ""}

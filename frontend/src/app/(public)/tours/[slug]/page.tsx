@@ -320,6 +320,13 @@ export default async function TourPage({ params, searchParams }: Props) {
     item.combinedPackages?.some(item => item.departurePrices?.some(price => price.departureId === departure.id)))?.id
     || packageDates[0]?.id;
   const hasHotels = hasStandaloneHotels || hasCombinedHotels;
+  const departureSelect = tabDepartures.some(item => item.departureDate) ? <TourDepartureSelect key={tabDepartureId} departures={tabDepartures} packages={item.combinedPackages ?? []} initialDepartureId={tabDepartureId} /> : undefined;
+  const departureFilter = departureSelect && (
+    <div className="mt-2 grid gap-1.5 text-xs font-bold text-brand">
+      <span>تاریخ برگزاری</span>
+      {departureSelect}
+    </div>
+  );
   const hasDocuments = Boolean(
     item.requiredDocuments ||
       item.tourNotes ||
@@ -470,7 +477,7 @@ export default async function TourPage({ params, searchParams }: Props) {
           sections={tourSections}
           sticky
           compact
-          departure={tabDepartures.some(item => item.departureDate) ? <TourDepartureSelect key={tabDepartureId} departures={tabDepartures} packages={item.combinedPackages ?? []} initialDepartureId={tabDepartureId} /> : undefined}
+          departure={hasHotels ? undefined : departureSelect}
           key={packageDepartureId}
           initialDepartureId={packageDepartureId}
           downloadHref={`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(item.slug)}/package.pdf`}
@@ -490,8 +497,18 @@ export default async function TourPage({ params, searchParams }: Props) {
 
         {hasHotels ? (
           <div className="tour-tab-panel mt-4" data-tour-section="hotels">
-            <DatedCombinedPackages country={tourCountry} key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} packages={item.combinedPackages ?? []} standaloneHotels={hasStandaloneHotels} tourId={item.id} />
-            {hasStandaloneHotels ? <TourHotelFilter key={initialDepartureId} initialDepartureId={initialDepartureId} country={item.destination?.country} departures={item.departures as TourBookingDeparture[]} destination={item.destination?.title} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} faqs={faqPayload.items} packages={[]} tourId={item.id} tourSlug={item.slug} /> : null}
+            {hasStandaloneHotels ? (
+              <TourHotelFilter departureFilter={departureFilter} key={initialDepartureId} initialDepartureId={initialDepartureId} country={item.destination?.country} departures={item.departures as TourBookingDeparture[]} destination={item.destination?.title} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} faqs={faqPayload.items} packages={[]} tourId={item.id} tourSlug={item.slug}>
+                <DatedCombinedPackages country={tourCountry} key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} packages={item.combinedPackages ?? []} standaloneHotels={hasStandaloneHotels} tourId={item.id} />
+              </TourHotelFilter>
+            ) : (
+              <div className={departureFilter ? "grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]" : undefined}>
+                {departureFilter && <aside aria-label="فیلترهای تور" className="min-w-0 bg-surface p-2 lg:sticky lg:top-24">{departureFilter}</aside>}
+                <div className="min-w-0">
+                  <DatedCombinedPackages country={tourCountry} key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} packages={item.combinedPackages ?? []} standaloneHotels={hasStandaloneHotels} tourId={item.id} />
+                </div>
+              </div>
+            )}
           </div>
         ) : null}
         {images.length > 1 ? (

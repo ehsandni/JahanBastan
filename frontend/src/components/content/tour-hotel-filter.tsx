@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { TourHotelPresentation } from "./tour-hotel-presentation";
 import hotelStyles from "./tour-hotel-presentation.module.css";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { HotelAmenities } from "@/components/content/hotel-amenities";
 import { hotelMapSearchUrl } from "@/components/content/hotel-location-map";
@@ -132,6 +132,8 @@ function formatPriceRangeLabel(value: number) {
 
 export function TourHotelFilter({
   initialDepartureId,
+  departureFilter,
+  children,
   departures,
   tourId,
   tourSlug,
@@ -141,6 +143,8 @@ export function TourHotelFilter({
   faqs,
 }: {
   initialDepartureId?: number;
+  departureFilter?: ReactNode;
+  children?: ReactNode;
   departures: TourBookingDeparture[];
   packages?: unknown[];
   tourId: number;
@@ -267,8 +271,9 @@ export function TourHotelFilter({
     <section className="scroll-mt-24 space-y-5" id="tour-booking">
       <div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <aside aria-label="فیلترهای هتل" className="h-fit min-w-0 bg-surface p-2 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
-          {!selectedDeparture && <p role="status" className="mb-2 text-sm text-muted">برای تاریخ انتخاب‌شده هتل قابل رزروی موجود نیست. از نوار بالا تاریخ دیگری انتخاب کنید.</p>}
+          {!selectedDeparture && <p role="status" className="mb-2 text-sm text-muted">برای تاریخ انتخاب‌شده هتل قابل رزروی موجود نیست. از فیلتر تاریخ دیگری انتخاب کنید.</p>}
           <div className="flex items-center justify-between border-b border-border pb-1.5"><h2 className="flex items-center gap-1.5 text-[.78rem] font-black text-brand">فیلترها</h2><button className="rounded-lg bg-surface-muted px-2 py-1 text-xs font-bold text-brand" onClick={() => { setRegionFilter("all"); setStars("all"); setMinimumTotal(""); setMaximumTotal(""); }} type="button">پاک کردن</button></div>
+          {departureFilter}
           <div className="mt-2 grid gap-1 text-xs font-bold text-brand"><span>منطقه هتل</span><SiteSelect className="min-h-8! rounded-lg! text-xs!" compactMenu ariaLabel="منطقه هتل" id="tour-region-filter" onValueChange={setRegionFilter} options={[{ label: "همه مناطق", value: "all" }, ...regions.map((region) => ({ label: region, value: region }))]} value={regionFilter} /></div>
           <fieldset className="mt-2.5 border-t border-border pt-1.5">
             <legend className="text-[.7rem] font-black text-brand">بازه قیمت نهایی (تومان)</legend>
@@ -304,6 +309,7 @@ export function TourHotelFilter({
           </div>
         </aside>
         <div className="min-w-0 space-y-4" id="tour-hotel-results">
+          {children}
           {visibleOffers.map((offer) => {
             const selection = selections[offer.id] ?? emptySelection;
             const showRooms = rooms.filter(room => room.key !== "extra" || Number(offer.extraPrice) > 0);
