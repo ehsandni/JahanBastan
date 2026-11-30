@@ -46,11 +46,33 @@
 }
 
 .routePlane { display: none; }
-:global([data-flight-board]) .routePlane { display: block; width: 16px; height: 16px; flex: none; color: var(--brand); transform: rotate(-90deg); }
+:global([data-flight-board]) .routePlane { display: block; width: 21px; height: 21px; flex: none; color: var(--brand); }
 :global([data-flight-board]) .card { background: var(--surface); }
-:global([data-flight-board]) .header { border: 0; padding: 6px 0; flex-direction: row-reverse; }
-:global([data-flight-board]) .logo { border: 0; }
-:global([data-flight-board]) .date { justify-items: start; text-align: start; }
+:global([data-flight-board]) .header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  padding: .5rem 0 .15rem;
+  border: 0;
+}
+:global([data-flight-board]) .airline { grid-area: 1 / 2; flex-direction: column; justify-self: stretch; gap: .1rem; text-align: center; }
+:global([data-flight-board]) .logo { flex: 0 0 auto; width: 36px; height: 36px; border: 0; }
+:global([data-flight-board]) .date { grid-area: 1 / 1; width: auto; max-width: none; display: grid; justify-items: start; text-align: start; }
 :global([data-flight-board]) .route { padding: .42rem .1rem .6rem; }
+:global([data-flight-board]) .caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 :global([data-flight-board]) .time { font-size: clamp(19px, 4.5cqi, 25px); color: var(--brand); }
-:global([data-flight-board]) .footer { width: fit-content; border: 0; border-radius: .35rem; padding: .22rem .35rem; background: var(--surface-muted); }
+:global([data-flight-board]) .footer {
+  width: fit-content;
+  margin-inline: auto;
+  border: 0;
+  border-radius: .35rem;
+  padding: .22rem .45rem;
+  background: var(--surface-muted);
+}

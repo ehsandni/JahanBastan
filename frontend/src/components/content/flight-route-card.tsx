@@ -1,20 +1,25 @@
 "use client";
 
-import { PlaneIcon, SuitcaseIcon } from "@/components/layout/site-icons";
+import Image from "next/image";
+import { useState } from "react";
+import { SuitcaseIcon } from "@/components/layout/site-icons";
 import styles from "./flight-route-card.module.css";
 
 type Endpoint = { city: string; code?: string | null; airport?: string | null; time: string; dateTime?: string; date?: string };
-type Props = { label: string; date?: string; carrier: string; flightNumber?: string | null; cabin?: string | null; duration?: string; baggage?: string | null; origin: Endpoint; destination: Endpoint; compact?: boolean };
+type Props = { label: string; date?: string; carrier: string; logo?: string; flightNumber?: string | null; cabin?: string | null; duration?: string; baggage?: string | null; origin: Endpoint; destination: Endpoint; compact?: boolean };
 
-export function FlightRouteCard({ label, date, carrier, flightNumber, cabin, duration, baggage, origin, destination, compact = false }: Props) {
+export function FlightRouteCard({ label, date, carrier, logo, flightNumber, cabin, duration, baggage, origin, destination, compact = false }: Props) {
+  const [failedLogo, setFailedLogo] = useState<string | undefined>();
   return (
     <section className={compact ? `${styles.card} ${styles.compact}` : styles.card} aria-label={label} dir="rtl">
       <header className={styles.header}>
         <div className={styles.airline}>
           <span className={styles.logo}>
-            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
+            {logo && logo !== failedLogo ? (
+              <Image src={logo} alt="" width={40} height={40} unoptimized className="size-full object-contain" onError={() => setFailedLogo(logo)} />
+            ) : <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
               <path d="M3 9h26l-5 5H10zM11 16h11l-4 4h-3zM16 22h4l-2 3z" />
-            </svg>
+            </svg>}
           </span>
           <div className={styles.airlineText}><strong>{carrier || "شرکت هواپیمایی"}</strong><span>{flightNumber ? <>پرواز <bdi>{flightNumber}</bdi></> : null}{flightNumber && cabin ? " · " : null}{cabin}</span></div>
         </div>
@@ -29,7 +34,13 @@ export function FlightRouteCard({ label, date, carrier, flightNumber, cabin, dur
         </div>
         <div className={styles.connection}>
           <span>{duration}</span>
-          <div className={styles.track} aria-hidden><i /><span /><PlaneIcon className={styles.routePlane} /><span /><i /></div>
+          <div className={styles.track} aria-hidden>
+            <i /><span />
+            <svg className={styles.routePlane} viewBox="0 0 24 24" fill="currentColor">
+              <path d="M2 12a2 2 0 0 1 2-2h5l5-7h3l-3 7h4l2-2h2l-1 4 1 4h-2l-2-2h-4l3 7h-3l-5-7H4a2 2 0 0 1-2-2Z" />
+            </svg>
+            <span /><i />
+          </div>
         </div>
         <div className={`${styles.endpoint} ${styles.arrival}`}>
           <span className={styles.caption}>رسیدن</span>

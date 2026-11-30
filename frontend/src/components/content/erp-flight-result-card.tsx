@@ -80,6 +80,7 @@ export function FlightTimeline({ leg, label, detailed = false, compact = false }
   return <FlightRouteCard
     compact={compact}
     label={label} date={date} carrier={leg.carrier}
+    logo={leg.carrier_logo_sha256 ? PUBLIC_API_BASE_URL + "/erp/airline-logos/" + leg.carrier_logo_sha256 : undefined}
     flightNumber={leg.service_number}
     cabin={leg.cabin_class_code === "ECONOMY" ? "اکونومی" : leg.cabin_class_code === "BUSINESS" ? "بیزینس" : leg.cabin_class_code === "FIRST" ? "فرست کلاس" : leg.cabin_class_code}
     duration={duration}

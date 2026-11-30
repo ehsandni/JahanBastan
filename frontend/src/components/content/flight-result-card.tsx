@@ -1,6 +1,7 @@
 "use client";
 
 import { FlightRouteCard } from "./flight-route-card";
+import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 
 import { CartAddButton } from "@/components/customer-commerce-actions";
 import { RefundPolicyButton } from "@/components/content/refund-policy-button";
@@ -103,6 +104,7 @@ export function FlightResultCard(props: FlightResultCardProps) {
         <div className="px-3 py-2 sm:px-4">
           <FlightRouteCard
             label={directionLabel} carrier={props.provider || ""}
+            logo={props.providerIconImageId ? PUBLIC_API_BASE_URL + "/media/" + props.providerIconImageId : undefined}
             flightNumber={flightNumber} duration={travelDuration || undefined}
             cabin={props.serviceCategory ? categoryLabels[props.serviceCategory] ?? props.serviceCategory : null}
             baggage={props.baggage ? formatBaggageAllowance(props.baggage) : null}
