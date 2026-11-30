@@ -161,14 +161,9 @@ export function TourHotelFilter({
   const [departureId, setDepartureId] = useState<number | null>(initialDepartureId ?? null);
   const [regionFilter, setRegionFilter] = useState("all");
   const [stars, setStars] = useState<number | "all">("all");
-  const [minimumTotal, setMinimumTotal] = useState("");
-  const [maximumTotal, setMaximumTotal] = useState("");
+  const [minimumTotal, setMinimumTotal] = useState(0);
+  const [maximumTotal, setMaximumTotal] = useState<number | null>(null);
   const [visibleOfferCount, setVisibleOfferCount] = useState(INITIAL_VISIBLE_OFFERS);
-  const priceRangeLimit = 500_000_000;
-  const minimumRangeValue = Math.max(0, Math.min(Number(minimumTotal) || 0, priceRangeLimit));
-  const maximumRangeValue = Math.max(minimumRangeValue, Math.min(Number(maximumTotal) || priceRangeLimit, priceRangeLimit));
-  const minimumRangePercent = (minimumRangeValue / priceRangeLimit) * 100;
-  const maximumRangePercent = (maximumRangeValue / priceRangeLimit) * 100;
   const onlineSalesEnabled = useOnlineSalesEnabled();
   const [selections, setSelections] = useState<Record<number, RoomSelection>>({});
   const faqItems = faqs ?? [];
@@ -212,6 +207,19 @@ export function TourHotelFilter({
         }),
     [availableDates, exchangeRates],
   );
+  const priceRangeStep = 500_000;
+  const priceRangeLimit = useMemo(() => {
+    const highest = packageOffers.reduce((limit, offer) =>
+      Math.max(limit, hotelOfferTotalToToman(offer, exchangeRates) ?? 0), priceRangeStep);
+    return Math.ceil(highest / priceRangeStep) * priceRangeStep;
+  }, [packageOffers, exchangeRates]);
+  const minimumRangeValue = Math.min(minimumTotal, priceRangeLimit);
+  const maximumRangeValue = Math.max(minimumRangeValue, Math.min(maximumTotal ?? priceRangeLimit, priceRangeLimit));
+  const minimumRangePercent = (minimumRangeValue / priceRangeLimit) * 100;
+  const maximumRangePercent = (maximumRangeValue / priceRangeLimit) * 100;
+  const lowLabel = formatPriceRangeLabel(minimumRangeValue);
+  const highLabel = maximumTotal === null ? "بدون سقف" : formatPriceRangeLabel(maximumRangeValue);
+
   const offers = useMemo(() => {
     return packageOffers.filter((offer) => {
       const matchesDeparture = offer.departure.id === activeDepartureId;
@@ -219,12 +227,11 @@ export function TourHotelFilter({
       const matchesRegion = regionFilter === "all" || hotelRegion === regionFilter;
       const matchesStars = stars === "all" || offer.hotel.starRating === stars;
       const total = hotelOfferTotalToToman(offer, exchangeRates);
-      const minimum = Number(minimumTotal) || 0;
-      const maximum = Number(maximumTotal) || Number.POSITIVE_INFINITY;
-      const matchesPrice = (!minimum && !maximumTotal) || (total !== null && total >= minimum && total <= maximum);
+      const matchesPrice = (minimumRangeValue === 0 && maximumTotal === null)
+        || (total !== null && total >= minimumRangeValue && (maximumTotal === null || total <= maximumRangeValue));
       return matchesDeparture && matchesRegion && matchesStars && matchesPrice;
     });
-  }, [activeDepartureId, exchangeRates, maximumTotal, minimumTotal, packageOffers, regionFilter, stars]);
+  }, [activeDepartureId, exchangeRates, maximumRangeValue, maximumTotal, minimumRangeValue, packageOffers, regionFilter, stars]);
   const visibleOffers = offers.slice(0, visibleOfferCount);
 
   const regions = useMemo(
@@ -272,24 +279,28 @@ export function TourHotelFilter({
       <div data-tour-hotel-layout className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <aside data-tour-sidebar-filters aria-label="فیلترهای هتل" className="h-fit min-w-0 bg-surface p-2 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
           {!selectedDeparture && <p role="status" className="mb-2 text-sm text-muted">برای تاریخ انتخاب‌شده هتل قابل رزروی موجود نیست. از فیلتر تاریخ دیگری انتخاب کنید.</p>}
-          <div className="flex items-center justify-between border-b border-border pb-1.5"><h2 className="flex items-center gap-1.5 text-[.78rem] font-black text-brand">فیلترها</h2><button className="rounded-lg bg-surface-muted px-2 py-1 text-xs font-bold text-brand" onClick={() => { setRegionFilter("all"); setStars("all"); setMinimumTotal(""); setMaximumTotal(""); }} type="button">پاک کردن</button></div>
+          <div className="flex items-center justify-between border-b border-border pb-1.5"><h2 className="flex items-center gap-1.5 text-[.78rem] font-black text-brand">فیلترها</h2><button className="rounded-lg bg-surface-muted px-2 py-1 text-xs font-bold text-brand" onClick={() => { setRegionFilter("all"); setStars("all"); setMinimumTotal(0); setMaximumTotal(null); }} type="button">پاک کردن</button></div>
           {departureFilter}
           <div className="mt-2 grid gap-1 text-xs font-bold text-brand"><span>منطقه هتل</span><SiteSelect className="min-h-8! rounded-lg! text-xs!" compactMenu ariaLabel="منطقه هتل" id="tour-region-filter" onValueChange={setRegionFilter} options={[{ label: "همه مناطق", value: "all" }, ...regions.map((region) => ({ label: region, value: region }))]} value={regionFilter} /></div>
-          <fieldset className="mt-2.5 border-t border-border pt-1.5">
-            <legend className="text-[.7rem] font-black text-brand">بازه قیمت نهایی (تومان)</legend>
-            <div className="relative mt-1.5 h-6" dir="rtl">
-              <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-surface-muted" />
-              <span aria-hidden="true" className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-brand" style={{ left: `${100 - maximumRangePercent}%`, width: `${maximumRangePercent - minimumRangePercent}%` }} />
-              <input aria-label={"\u062d\u062f\u0627\u0642\u0644 \u0642\u06cc\u0645\u062a"} className="pointer-events-none absolute inset-x-0 top-0 z-20 h-6 w-full cursor-pointer appearance-none bg-transparent [transform:scaleX(-1)] [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-brand [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-brand" max={priceRangeLimit} min="0" onChange={(event) => setMinimumTotal(String(Math.min(Number(event.target.value), maximumRangeValue)))} step="500000" type="range" value={minimumRangeValue} />
-              <input aria-label={"\u062d\u062f\u0627\u06a9\u062b\u0631 \u0642\u06cc\u0645\u062a"} className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 w-full cursor-pointer appearance-none bg-transparent [transform:scaleX(-1)] [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-brand [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-brand" max={priceRangeLimit} min="0" onChange={(event) => setMaximumTotal(String(Math.max(Number(event.target.value), minimumRangeValue)))} step="500000" type="range" value={maximumRangeValue} />
+          <fieldset className={hotelStyles.priceFilter}>
+            <legend>بازه قیمت نهایی (تومان)</legend>
+            <div className={hotelStyles.priceSlider} data-overlap-at-zero={maximumRangeValue === 0 || undefined} dir="rtl">
+              <div aria-hidden="true" className={hotelStyles.priceRail}>
+                <span style={{ insetInlineStart: minimumRangePercent + "%", insetInlineEnd: (100 - maximumRangePercent) + "%" }} />
+              </div>
+              <input aria-label="حداقل قیمت" aria-valuetext={lowLabel} className={hotelStyles.priceMinimum}
+                min={0} max={priceRangeLimit} step={priceRangeStep} type="range" value={minimumRangeValue}
+                onChange={event => setMinimumTotal(Math.min(event.currentTarget.valueAsNumber, maximumRangeValue))} />
+              <input aria-label="حداکثر قیمت" aria-valuetext={highLabel} className={hotelStyles.priceMaximum}
+                min={0} max={priceRangeLimit} step={priceRangeStep} type="range" value={maximumRangeValue}
+                onChange={event => {
+                  const amount = Math.max(event.currentTarget.valueAsNumber, minimumRangeValue);
+                  setMaximumTotal(amount === priceRangeLimit ? null : amount);
+                }} />
             </div>
-            <div className="mt-2 grid min-w-0 grid-cols-2 gap-2 text-[10px] font-bold leading-4 text-brand" dir="rtl">
-              <span className="min-w-0 text-right" title={formatCurrency(minimumRangeValue, "IRT")}>{formatPriceRangeLabel(minimumRangeValue)}</span>
-              <span className="min-w-0 text-left" title={maximumTotal ? formatCurrency(maximumRangeValue, "IRT") : "بدون سقف"}>{maximumTotal ? formatPriceRangeLabel(maximumRangeValue) : "بدون سقف"}</span>
-            </div>
-            <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-2">
-              <input aria-label="حداقل قیمت به تومان" className="box-border w-full min-w-0 rounded-xl border border-border bg-white px-1 py-1.5 text-center text-[11px] tabular-nums outline-none [appearance:textfield] focus:border-brand [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" dir="ltr" inputMode="numeric" onChange={(event) => setMinimumTotal(event.target.value)} placeholder="از" type="number" value={minimumTotal} />
-              <input aria-label="حداکثر قیمت به تومان" className="box-border w-full min-w-0 rounded-xl border border-border bg-white px-1 py-1.5 text-center text-[11px] tabular-nums outline-none [appearance:textfield] focus:border-brand [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" dir="ltr" inputMode="numeric" onChange={(event) => setMaximumTotal(event.target.value)} placeholder="تا" type="number" value={maximumTotal} />
+            <div className={hotelStyles.priceLabels}>
+              <div><span>از</span><strong title={formatCurrency(minimumRangeValue, "IRT")}>{lowLabel}</strong></div>
+              <div><span>تا</span><strong title={maximumTotal === null ? highLabel : formatCurrency(maximumRangeValue, "IRT")}>{highLabel}</strong></div>
             </div>
           </fieldset>
           <div className="mt-2 grid gap-1 text-xs font-bold text-brand">

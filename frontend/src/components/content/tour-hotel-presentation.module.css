@@ -172,3 +172,68 @@
   background: linear-gradient(90deg, #f665a1, #c51c68);
   pointer-events: none;
 }
+
+.priceFilter {
+  min-inline-size: 0;
+  margin-block-start: .75rem;
+  padding: .35rem .65rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--surface-muted);
+}
+.priceFilter legend { padding-inline: .35rem; font-size: .73rem; font-weight: 750; color: var(--brand); }
+.priceSlider { --thumb-size: 26px; position: relative; block-size: 2.1rem; color: var(--brand); }
+.priceRail {
+  position: absolute;
+  inset-inline: calc(var(--thumb-size) / 2);
+  inset-block-start: 50%;
+  block-size: 5px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: var(--border);
+}
+.priceRail span { position: absolute; inset-block: 0; border-radius: inherit; background: currentColor; }
+.priceSlider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  box-shadow: none;
+}
+.priceMinimum { z-index: 2; }
+.priceMaximum { z-index: 1; }
+.priceSlider[data-overlap-at-zero] .priceMaximum { z-index: 3; }
+.priceSlider input[type="range"]:focus-visible { z-index: 4; outline: 2px solid currentColor; outline-offset: 1px; border-radius: .4rem; }
+.priceSlider input::-webkit-slider-runnable-track { block-size: var(--thumb-size); background: transparent; }
+.priceSlider input::-webkit-slider-thumb {
+  pointer-events: auto;
+  appearance: none;
+  inline-size: var(--thumb-size);
+  block-size: var(--thumb-size);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: grab;
+}
+.priceSlider input::-moz-range-thumb {
+  box-sizing: border-box;
+  pointer-events: auto;
+  inline-size: var(--thumb-size);
+  block-size: var(--thumb-size);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: grab;
+}
+.priceSlider input::-webkit-slider-thumb:active { cursor: grabbing; }
+.priceSlider input::-moz-range-thumb:active { cursor: grabbing; }
+.priceLabels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-block-start: .2rem; }
+.priceLabels > div { display: grid; gap: .1rem; padding: .25rem .4rem; border-radius: .45rem; background: var(--surface); }
+.priceLabels span { font-size: .62rem; color: var(--muted); }
+.priceLabels strong { font-size: .68rem; line-height: 1.5; color: var(--brand); overflow-wrap: anywhere; }
