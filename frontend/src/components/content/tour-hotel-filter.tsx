@@ -95,8 +95,6 @@ const emptySelection: RoomSelection = {
   infant: 0,
 };
 
-const INITIAL_VISIBLE_OFFERS = 8;
-
 const rooms: Array<{
   key: keyof RoomSelection;
   label: string;
@@ -163,7 +161,6 @@ export function TourHotelFilter({
   const [stars, setStars] = useState<number | "all">("all");
   const [minimumTotal, setMinimumTotal] = useState(0);
   const [maximumTotal, setMaximumTotal] = useState<number | null>(null);
-  const [visibleOfferCount, setVisibleOfferCount] = useState(INITIAL_VISIBLE_OFFERS);
   const onlineSalesEnabled = useOnlineSalesEnabled();
   const [selections, setSelections] = useState<Record<number, RoomSelection>>({});
   const faqItems = faqs ?? [];
@@ -232,7 +229,6 @@ export function TourHotelFilter({
       return matchesDeparture && matchesRegion && matchesStars && matchesPrice;
     });
   }, [activeDepartureId, exchangeRates, maximumRangeValue, maximumTotal, minimumRangeValue, packageOffers, regionFilter, stars]);
-  const visibleOffers = offers.slice(0, visibleOfferCount);
 
   const regions = useMemo(
     () =>
@@ -321,7 +317,7 @@ export function TourHotelFilter({
         </aside>
         <div data-tour-hotel-main id="tour-booking" className="min-w-0 scroll-mt-24"><div id="tour-hotel-results" className="space-y-4">
           {children}
-          {visibleOffers.map((offer) => {
+          {offers.map((offer) => {
             const selection = selections[offer.id] ?? emptySelection;
             const showRooms = rooms.filter(room => room.key !== "extra" || Number(offer.extraPrice) > 0);
             const availableRooms = offer.isAvailable && offer.capacityRemaining !== 0
@@ -387,16 +383,6 @@ export function TourHotelFilter({
               </article>
             );
           })}
-          {visibleOfferCount < offers.length ? (
-            <button
-              aria-controls="tour-hotel-results"
-              className="mx-auto flex min-h-11 items-center justify-center rounded-xl border border-brand px-6 font-black text-brand transition hover:bg-brand hover:text-white"
-              onClick={() => setVisibleOfferCount((count) => count + INITIAL_VISIBLE_OFFERS)}
-              type="button"
-            >
-              نمایش هتل‌های بیشتر ({(offers.length - visibleOfferCount).toLocaleString("fa-IR")})
-            </button>
-          ) : null}
           {!offers.length ? <div className="rounded-3xl border border-dashed border-border p-10 text-center text-muted">هتلی با این فیلترها پیدا نشد.</div> : null}
         </div></div>
       </div>
