@@ -111,24 +111,26 @@ export function FlightResultCard(props: FlightResultCardProps) {
             origin={{ city: usesReturnLeg ? props.destination || baseDestination : props.origin || baseOrigin, code: usesReturnLeg ? props.destinationAirportCode : props.originAirportCode, time: shownTime(departureTime) }}
             destination={{ city: usesReturnLeg ? props.origin || baseOrigin : props.destination || baseDestination, code: usesReturnLeg ? props.originAirportCode : props.destinationAirportCode, time: shownTime(arrivalTime) }}
           />
-          {(props.isFeatured || props.aircraftModel || props.availableSeats !== null) && (
+          {(props.isFeatured || props.aircraftModel) && (
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
               {props.isFeatured && <span className="text-accent-strong">پرفروش</span>}
               {props.aircraftModel && <span>{props.aircraftModel}</span>}
-              {props.availableSeats !== null && <span>{props.availableSeats.toLocaleString("fa-IR")} صندلی باقی‌مانده</span>}
             </div>
           )}
           {props.summary ? <p className="mt-1 line-clamp-2 text-xs leading-snug text-muted">{props.summary}</p> : null}
           <div className="mt-2 flex flex-wrap gap-2 border-t border-brand/10 pt-2">
             <CartAddButton className="min-w-0 flex-1" buttonClassName="!min-h-10 text-xs sm:text-sm" itemType="flight" travelServiceId={props.id} />
-          <button
-            aria-pressed={selected}
-            className={`inline-flex min-h-10 flex-1 items-center justify-center rounded-xl px-4 text-sm font-black text-white transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent ${selected ? "bg-emerald-600 hover:bg-emerald-700" : "bg-accent-strong hover:-translate-y-0.5 hover:bg-brand"}`}
-            onClick={selectTicket}
-            type="button"
-          >
-            {selected ? `${directionLabel} انتخاب شد` : "انتخاب بلیت"}
-          </button>
+            <div className="grid min-w-0 flex-1 gap-1 text-center">
+              <button
+                aria-pressed={selected}
+                className={`inline-flex min-h-10 w-full items-center justify-center rounded-xl px-4 text-sm font-black text-white transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent ${selected ? "bg-emerald-600 hover:bg-emerald-700" : "bg-accent-strong hover:-translate-y-0.5 hover:bg-brand"}`}
+                onClick={selectTicket}
+                type="button"
+              >
+                {selected ? `${directionLabel} انتخاب شد` : "انتخاب بلیت"}
+              </button>
+              {props.availableSeats !== null && <span className="text-xs leading-snug text-muted">{props.availableSeats.toLocaleString("fa-IR")} صندلی باقی‌مانده</span>}
+            </div>
           </div>
         </div>
         <div data-flight-fare className="flex flex-wrap items-center justify-between gap-2 border-t border-brand/15 bg-surface-muted/85 px-3 py-2 lg:flex-col lg:items-start lg:justify-center lg:border-s lg:border-t-0">

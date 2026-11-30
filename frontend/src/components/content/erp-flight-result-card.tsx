@@ -122,18 +122,20 @@ export function ErpFlightResultCard({
           <div className="min-w-0 lg:text-center">
             <span className="block text-xs leading-snug text-muted">{flight.return_leg ? "نرخ رفت‌وبرگشت یک بزرگسال" : "نرخ یک بزرگسال · یک‌طرفه"}</span>
             <strong className="block text-base leading-tight text-brand">{formatCurrency(flight.amount, flight.currency)}</strong>
+          </div>
+          <div className="grid gap-1 text-center lg:w-full">
+            {soldOut ? (
+              <button className="min-h-10 rounded-md bg-brand px-3 text-xs font-black text-white opacity-60 lg:w-full lg:text-sm" disabled type="button">
+                ظرفیت تکمیل است
+              </button>
+            ) : (
+              <a className="inline-flex min-h-10 items-center justify-center rounded-md bg-brand px-3 text-xs font-black text-white lg:w-full lg:text-sm"
+                href={flightCheckoutHref(flight, passengerCounts, resultsSearch)}>
+                انتخاب بلیت
+              </a>
+            )}
             {seats !== null ? <span className="block text-xs leading-snug text-muted">{number.format(seats)} صندلی باقی‌مانده</span> : null}
           </div>
-          {soldOut ? (
-            <button className="min-h-10 rounded-md bg-brand px-3 text-xs font-black text-white opacity-60 lg:w-full lg:text-sm" disabled type="button">
-              ظرفیت تکمیل است
-            </button>
-          ) : (
-            <a className="inline-flex min-h-10 items-center justify-center rounded-md bg-brand px-3 text-xs font-black text-white lg:w-full lg:text-sm"
-              href={flightCheckoutHref(flight, passengerCounts, resultsSearch)}>
-              انتخاب بلیت
-            </a>
-          )}
         </aside>
       </div>
     </article>

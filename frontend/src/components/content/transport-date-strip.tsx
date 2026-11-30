@@ -83,7 +83,9 @@ export function TransportDateStrip({ pathname, selectedDate, searchParams, avail
         </div>
       ) : null}
       <div data-flight-date-row={flightBoard || undefined}>
-      {flightBoard && <Link href={hrefFor(windowDate(-7))} data-flight-date-arrow aria-label="هفتهٔ قبل" scroll={false}>›</Link>}
+      {flightBoard && <Link href={hrefFor(windowDate(-7))} data-flight-date-arrow aria-label="هفتهٔ قبل" scroll={false}>
+        <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg>
+      </Link>}
       <div className="min-w-0 overflow-x-auto">
       <div className={`grid grid-cols-7 gap-1 ${prices ? "min-w-[40rem]" : "min-w-[32rem]"}`}>
         {days.map((date) => {
@@ -114,7 +116,9 @@ export function TransportDateStrip({ pathname, selectedDate, searchParams, avail
         })}
       </div>
       </div>
-      {flightBoard && <Link href={hrefFor(windowDate(7))} data-flight-date-arrow aria-label="هفتهٔ بعد" scroll={false}>‹</Link>}
+      {flightBoard && <Link href={hrefFor(windowDate(7))} data-flight-date-arrow aria-label="هفتهٔ بعد" scroll={false}>
+        <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+      </Link>}
       </div>
     </nav>
     {flightBoard && (
