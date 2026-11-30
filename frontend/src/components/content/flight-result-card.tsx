@@ -94,11 +94,12 @@ export function FlightResultCard(props: FlightResultCardProps) {
 
   return (
     <article
+      data-flight-board-card
       data-scroll-reveal
       id={`ticket-card-${ticketKey}`}
       className={`flight-interactive-panel content-card-motion relative overflow-hidden rounded-2xl border-2 bg-white/90 shadow-[0_10px_28px_rgba(1,37,105,0.07)] ${selected ? "border-emerald-500 ring-2 ring-emerald-100" : "border-brand/20"}`}
     >
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_10rem]">
+      <div data-flight-card-grid className="grid lg:grid-cols-[minmax(0,1fr)_10rem]">
         <div className="px-3 py-2 sm:px-4">
           <FlightRouteCard
             label={directionLabel} carrier={props.provider || ""}
@@ -128,7 +129,7 @@ export function FlightResultCard(props: FlightResultCardProps) {
           </button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand/15 bg-surface-muted/85 px-3 py-2 lg:flex-col lg:items-start lg:justify-center lg:border-s lg:border-t-0">
+        <div data-flight-fare className="flex flex-wrap items-center justify-between gap-2 border-t border-brand/15 bg-surface-muted/85 px-3 py-2 lg:flex-col lg:items-start lg:justify-center lg:border-s lg:border-t-0">
           <span className="inline-flex items-center gap-1.5 text-xs text-muted">
             <ClockIcon className="size-4 text-brand" />
             {props.stopsCount ? `${props.stopsCount.toLocaleString("fa-IR")} توقف` : "بدون توقف"}

@@ -7,6 +7,8 @@ type Props = {
   searchParams: Record<string, string | undefined>;
   prices?: ReadonlyMap<string, string[]>;
   availableDates?: ReadonlySet<string>;
+  flightBoard?: boolean;
+  priceTrend?: ReadonlyMap<string, number>;
 };
 
 const gregorianDate = new Intl.DateTimeFormat("en-GB", {
@@ -15,7 +17,7 @@ const gregorianDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-export function TransportDateStrip({ pathname, selectedDate, searchParams, availableDates, prices }: Props) {
+export function TransportDateStrip({ pathname, selectedDate, searchParams, availableDates, prices, flightBoard = false, priceTrend }: Props) {
   const selected = /^\d{4}-\d{2}-\d{2}$/.test(selectedDate ?? "")
     ? new Date(`${selectedDate}T12:00:00Z`)
     : null;
@@ -38,12 +40,33 @@ export function TransportDateStrip({ pathname, selectedDate, searchParams, avail
   }
   function hrefFor(day?: string) {
     const query = new URLSearchParams(baseQuery);
-    if (day) query.set("departureFrom", day);
+    if (day) {
+      query.set("departureFrom", day);
+      const returnDay = searchParams.departureTo;
+      if (flightBoard && returnDay && returnDay < day) {
+        const stay = selectedDate ? Math.max(0, Date.parse(returnDay) - Date.parse(selectedDate)) : 0;
+        const nextReturn = new Date(Date.parse(day) + (Number.isFinite(stay) ? stay : 0));
+        query.set("departureTo", nextReturn.toISOString().slice(0, 10));
+      }
+    }
     return query.size ? `${pathname}?${query}` : pathname;
   }
 
+  function windowDate(offset: number) {
+    const date = new Date(center);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  }
+  const trend = days.flatMap(date => {
+    const day = date.toISOString().slice(0, 10);
+    const price = priceTrend?.get(day);
+    return price === undefined ? [] : [{ day, price }];
+  });
+  const peak = Math.max(1, ...trend.map(item => item.price));
+
   return (
-    <nav aria-label="انتخاب روز حرکت" className="mb-5 rounded-2xl border border-border bg-surface p-2 shadow-sm">
+    <>
+    <nav data-flight-date-strip={flightBoard || undefined} aria-label="انتخاب روز حرکت" className="mb-5 rounded-2xl border border-border bg-surface p-2 shadow-sm">
       {availableDates ? (
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2 text-xs font-bold text-brand">
           <Link className="rounded-lg px-2 py-1.5 hover:bg-brand-soft" href={hrefFor()} aria-current={!selectedDate ? "true" : undefined} scroll={false}>
@@ -59,26 +82,29 @@ export function TransportDateStrip({ pathname, selectedDate, searchParams, avail
           </div>
         </div>
       ) : null}
-      <div className="overflow-x-auto">
+      <div data-flight-date-row={flightBoard || undefined}>
+      {flightBoard && <Link href={hrefFor(windowDate(-7))} data-flight-date-arrow aria-label="هفتهٔ قبل" scroll={false}>›</Link>}
+      <div className="min-w-0 overflow-x-auto">
       <div className={`grid grid-cols-7 gap-1 ${prices ? "min-w-[40rem]" : "min-w-[32rem]"}`}>
         {days.map((date) => {
           const value = date.toISOString().slice(0, 10);
           const active = value === selectedDate;
           const available = availableDates?.has(value) ?? false;
           const color = available
-            ? "bg-[#fce5ef] text-[#651b43] hover:bg-[#f8d2e5]"
+            ? flightBoard ? "bg-brand-soft text-brand" : "bg-[#fce5ef] text-[#651b43] hover:bg-[#f8d2e5]"
             : active ? "bg-brand text-white shadow-sm" : "text-brand hover:bg-brand-soft";
           return (
             <Link
               aria-current={active ? "date" : undefined}
-              className={`rounded-xl px-2 py-2.5 text-center transition ${color} ${available && active ? "ring-2 ring-inset ring-[#b52c73]" : ""}`}
+              data-flight-date-cell={flightBoard || undefined}
+              className={`rounded-xl px-2 py-2.5 text-center transition ${color} ${available && active ? flightBoard ? "ring-2 ring-inset ring-brand" : "ring-2 ring-inset ring-[#b52c73]" : ""}`}
               href={hrefFor(value)}
               key={value}
               data-flight-available={available || undefined}
               scroll={false}
             >
               <span className="block text-xs font-black">{formatPersianDate(value).split(" ").slice(0, 2).join(" ")}</span>
-              <time className={`mt-1 block text-[10px] ${available ? "text-[#742750]" : active ? "text-white/80" : "text-muted"}`} dateTime={value} dir="ltr">
+              <time className={`mt-1 block text-[10px] ${available ? flightBoard ? "text-brand" : "text-[#742750]" : active ? "text-white/80" : "text-muted"}`} dateTime={value} dir="ltr">
                 {gregorianDate.format(date)}
               </time>
               {prices?.get(value)?.map(price => <span key={price} className="mt-1 block text-[11px] font-bold leading-5">از {price}</span>)}
@@ -88,6 +114,23 @@ export function TransportDateStrip({ pathname, selectedDate, searchParams, avail
         })}
       </div>
       </div>
+      {flightBoard && <Link href={hrefFor(windowDate(7))} data-flight-date-arrow aria-label="هفتهٔ بعد" scroll={false}>‹</Link>}
+      </div>
     </nav>
+    {flightBoard && (
+      <details data-flight-price-trend>
+        <summary>نمودار قیمت روزهای نزدیک</summary>
+        {trend.length ? <ul aria-label="کمترین قیمت هر روز">
+          {trend.map(({ day, price }) => (
+            <li key={day}>
+              <span>{formatPersianDate(day)}</span>
+              <span data-flight-price-track aria-hidden="true"><i style={{ width: Math.max(4, price / peak * 100) + "%" }} /></span>
+              <span>{price.toLocaleString("fa-IR")} تومان</span>
+            </li>
+          ))}
+        </ul> : <p>برای این بازه قیمت قابل مقایسه‌ای موجود نیست.</p>}
+      </details>
+    )}
+    </>
   );
 }

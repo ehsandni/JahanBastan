@@ -1,6 +1,6 @@
 "use client";
 
-import { SuitcaseIcon } from "@/components/layout/site-icons";
+import { PlaneIcon, SuitcaseIcon } from "@/components/layout/site-icons";
 import styles from "./flight-route-card.module.css";
 
 type Endpoint = { city: string; code?: string | null; airport?: string | null; time: string; dateTime?: string; date?: string };
@@ -29,7 +29,7 @@ export function FlightRouteCard({ label, date, carrier, flightNumber, cabin, dur
         </div>
         <div className={styles.connection}>
           <span>{duration}</span>
-          <div className={styles.track} aria-hidden><i /><span /><i /></div>
+          <div className={styles.track} aria-hidden><i /><span /><PlaneIcon className={styles.routePlane} /><span /><i /></div>
         </div>
         <div className={`${styles.endpoint} ${styles.arrival}`}>
           <span className={styles.caption}>رسیدن</span>

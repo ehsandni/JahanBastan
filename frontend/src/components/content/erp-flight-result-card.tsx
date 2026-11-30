@@ -104,16 +104,20 @@ export function ErpFlightResultCard({
   const seats = capacities.length ? Math.min(...capacities) : null;
   const soldOut = seats !== null && seats < 1;
   return (
-    <article id={selectionAnchor} className="scroll-mt-28 target:ring-2 target:ring-brand overflow-hidden rounded-xl border border-slate-300 bg-white">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_10.5rem]">
+    <article data-flight-board-card id={selectionAnchor} className="scroll-mt-28 target:ring-2 target:ring-brand overflow-hidden rounded-xl border border-slate-300 bg-white">
+      <div data-flight-card-grid className="grid lg:grid-cols-[minmax(0,1fr)_10.5rem]">
         <div className="min-w-0 px-3 py-2 sm:px-4">
-          <div className="space-y-2">
+          <div data-flight-ticket-title>
+            <h2>{flight.origin} به {flight.destination}</h2>
+            <span>{flight.return_leg ? "رفت‌وبرگشت" : "یک‌طرفه"}</span>
+          </div>
+          <div data-flight-card-legs className="space-y-2">
             {legs.map((leg, index) => (
-              <FlightTimeline key={leg.product_id} leg={leg} label={index === 0 ? "رفت" : "برگشت"} />
+              <FlightTimeline key={leg.product_id} leg={leg} detailed label={index === 0 ? "پرواز رفت" : "پرواز برگشت"} />
             ))}
           </div>
         </div>
-        <aside className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-brand/10 bg-slate-50 px-3 py-2 lg:flex lg:flex-col lg:justify-center lg:border-s lg:border-t-0">
+        <aside data-flight-fare className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-brand/10 bg-slate-50 px-3 py-2 lg:flex lg:flex-col lg:justify-center lg:border-s lg:border-t-0">
           <div className="min-w-0 lg:text-center">
             <span className="block text-xs leading-snug text-muted">{flight.return_leg ? "نرخ رفت‌وبرگشت یک بزرگسال" : "نرخ یک بزرگسال · یک‌طرفه"}</span>
             <strong className="block text-base leading-tight text-brand">{formatCurrency(flight.amount, flight.currency)}</strong>

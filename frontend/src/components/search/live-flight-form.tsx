@@ -14,11 +14,14 @@ export function LiveFlightForm({ children, className }: { children: ReactNode; c
     if (!form.current) return;
     const query = new URLSearchParams();
     const data = new FormData(form.current);
+    const multi = { airline: "airlines", takeoffSlot: "takeoffSlot", landingSlot: "landingSlot" };
     data.forEach((value, name) => {
-      if (name !== "airline" && typeof value === "string" && value.trim()) query.set(name, value.trim());
+      if (!Object.hasOwn(multi, name) && typeof value === "string" && value.trim()) query.set(name, value.trim());
     });
-    const airlines = data.getAll("airline");
-    if (airlines.length) query.set("airlines", airlines.join("|"));
+    for (const [control, param] of Object.entries(multi)) {
+      const checked = data.getAll(control);
+      if (checked.length) query.set(param, checked.join("|"));
+    }
     const next = `/services/flights/?${query}`;
     if (location.pathname + location.search === next) return;
     startTransition(() => router.replace(next, { scroll: false }));

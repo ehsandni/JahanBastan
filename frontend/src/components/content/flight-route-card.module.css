@@ -44,3 +44,13 @@
   .header { flex-wrap: wrap; gap: 4px; }
   .date { width: 100%; max-width: none; display: flex; justify-content: space-between; }
 }
+
+.routePlane { display: none; }
+:global([data-flight-board]) .routePlane { display: block; width: 16px; height: 16px; flex: none; color: var(--brand); transform: rotate(-90deg); }
+:global([data-flight-board]) .card { background: var(--surface); }
+:global([data-flight-board]) .header { border: 0; padding: 6px 0; flex-direction: row-reverse; }
+:global([data-flight-board]) .logo { border: 0; }
+:global([data-flight-board]) .date { justify-items: start; text-align: start; }
+:global([data-flight-board]) .route { padding: .42rem .1rem .6rem; }
+:global([data-flight-board]) .time { font-size: clamp(19px, 4.5cqi, 25px); color: var(--brand); }
+:global([data-flight-board]) .footer { width: fit-content; border: 0; border-radius: .35rem; padding: .22rem .35rem; background: var(--surface-muted); }

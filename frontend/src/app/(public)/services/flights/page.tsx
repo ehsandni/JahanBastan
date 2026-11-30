@@ -90,6 +90,19 @@ const tehranTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "
 const rangeKinds = ["price", "departure", "arrival", "duration"] as const;
 type FlightRangeKind = (typeof rangeKinds)[number];
 
+const flightSlots = ["بامداد (۰۰ تا ۰۶)", "صبح (۰۶ تا ۱۲)", "بعدازظهر (۱۲ تا ۱۸)", "شب (۱۸ تا ۲۴)"];
+const cabinLabels: Record<string, string> = { ECONOMY: "اکونومی", PREMIUM_ECONOMY: "اکونومی ویژه", BUSINESS: "بیزینس", FIRST: "فرست کلاس" };
+
+function selectedSlots(value: string) {
+  return value.split("|").filter(slot => /^[0-3]$/.test(slot));
+}
+
+function baggageKg(value: string | null | undefined) {
+  const normalized = value?.trim().replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15));
+  const weight = /^(\d+(?:[.٫]\d+)?)(?:\s*(?:kg|کیلو(?:\s*گرم)?))?$/i.exec(normalized ?? "")?.[1];
+  return weight ? Number(weight.replace("٫", ".")) : null;
+}
+
 function clockMinutes(time: string | null) {
   const match = /^(\d{1,2}):(\d{2})/.exec(time ?? "");
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
@@ -192,7 +205,11 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
   const sameAirline = getValue(raw.sameAirline) === "1";
   const fromAirport = getValue(raw.fromAirport);
   const toAirport = getValue(raw.toAirport);
-  const facetParams = { ...rangeParams, airlines, sameAirline: sameAirline ? "1" : "", fromAirport, toAirport };
+  const takeoffSlots = selectedSlots(getValue(raw.takeoffSlot));
+  const landingSlots = selectedSlots(getValue(raw.landingSlot));
+  const minimumBaggage = rangeBound(getValue(raw.minimumBaggage), true);
+  const facetParams = { ...rangeParams, airlines, sameAirline: sameAirline ? "1" : "", fromAirport, toAirport,
+    takeoffSlot: takeoffSlots.join("|"), landingSlot: landingSlots.join("|"), minimumBaggage };
   const maxStops = getValue(raw.maxStops);
   const featured = getValue(raw.featured) === "true";
   const sort = getValue(raw.sort) || "recommended";
@@ -372,12 +389,21 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     (!chosenAirlines.size || chosenAirlines.has(name)) &&
     (!provider || name.toLocaleLowerCase("fa-IR").includes(provider.toLocaleLowerCase("fa-IR")));
   const erpInCountry = (flight: ErpFlightRate) => !destinationCountry || countryForFlight(flight.destination) === destinationCountry;
+  const matchesSlot = (value: number | null, slots: string[]) =>
+    !slots.length || (value !== null && slots.includes(String(Math.floor(value / 360))));
+  const matchesFacets = (metrics: ReturnType<typeof erpMetrics>) =>
+    matchesRanges(metrics) && matchesSlot(metrics.departure, takeoffSlots) && matchesSlot(metrics.arrival, landingSlots);
+  const includesBaggage = (value: string | null | undefined) => {
+    if (!minimumBaggage) return true;
+    const weight = baggageKg(value);
+    return weight !== null && weight >= Number(minimumBaggage);
+  };
   const matchesNativeFilters = (flight: Flight, useReturnLeg = false) =>
     matchesAirline(flight.providerCompany ?? "") &&
     (!maxStops || (flight.stopsCount !== null && flight.stopsCount <= Number(maxStops))) &&
     (!fromAirport || (useReturnLeg ? flight.destinationAirportCode : flight.originAirportCode) === fromAirport) &&
     (!toAirport || (useReturnLeg ? flight.originAirportCode : flight.destinationAirportCode) === toAirport) &&
-    matchesRanges(nativeMetrics(flight, useReturnLeg));
+    includesBaggage(flight.baggageAllowance) && matchesFacets(nativeMetrics(flight, useReturnLeg));
   const matchesErpFilters = (flight: ErpFlightRate) => {
     const legs = [flight, ...(flight.return_leg ? [flight.return_leg] : [])];
     if (!erpInCountry(flight) || !legs.some((leg) => matchesAirline(leg.carrier))) return false;
@@ -385,7 +411,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     if (maxStops || (fromAirport && flight.origin_airport?.code !== fromAirport) || (toAirport && flight.destination_airport?.code !== toAirport)) return false;
     if (flightNumber && !legs.some((leg) => leg.service_number?.toLocaleLowerCase("fa-IR").includes(flightNumber.toLocaleLowerCase("fa-IR")))) return false;
     if (flightClass && !legs.some((leg) => leg.cabin_class_code === flightClass)) return false;
-    return !featured && matchesRanges(erpMetrics(flight));
+    return !featured && legs.every(leg => includesBaggage(leg.baggage_kg)) && matchesFacets(erpMetrics(flight));
   };
   const flightTickets = allFlightTickets.filter(({ flight, useReturnLeg }) => matchesNativeFilters(flight, useReturnLeg));
   const scopeOf = (leg: ErpFlightRate | NonNullable<ErpFlightRate["return_leg"]>) => {
@@ -400,6 +426,11 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
   const erpScope = erpFlights.filter(erpInCountry);
   const airlineChoices = [...new Set([...erpScope.flatMap((flight) => [flight.carrier, flight.return_leg?.carrier]), ...allFlightTickets.map(({ flight }) => flight.providerCompany), ...chosenAirlines]
     .filter((name): name is string => Boolean(name && !name.includes("|"))))].sort((a, b) => a.localeCompare(b, "fa"));
+  const availableCabins = new Set([
+    flightClass,
+    ...erpScope.flatMap(flight => [flight.cabin_class_code, flight.return_leg?.cabin_class_code]),
+    ...allFlightTickets.map(({ flight }) => flight.flightClass),
+  ].filter((cabin): cabin is string => Boolean(cabin)));
   const minAirlinePrices = new Map<string, number>();
   for (const [names, price] of [
     ...erpScope.map((flight) => [[flight.carrier, flight.return_leg?.carrier], erpMetrics(flight).price] as const),
@@ -454,7 +485,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
         eyebrow="خدمات سفر / پرواز"
         title={country ? `پروازهای ${country}` : "پرواز بر اساس کشور"}
       />}
-      <section className={shouldShowResults ? "pt-2 pb-5 sm:pt-3" : "py-8 sm:py-12"}>
+      <section data-flight-board={shouldShowResults || undefined} className={shouldShowResults ? catalogStyles.flightBoard : "py-8 sm:py-12"}>
         <Container className={catalogStyles.catalogContainer}>
           <Breadcrumb items={[{ label: "خانه", href: "/" }, { label: "خدمات سفر", href: "/services/" }, { label: "پرواز" }]} />
 
@@ -465,17 +496,41 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
               <LiveFlightForm className={catalogStyles.flightFilters}>
                 <input name="showResults" type="hidden" value="1" />
                 <input name="sort" type="hidden" value={sort} />
-                <input name="flightClass" type="hidden" value={flightClass} />
+                {Object.entries({ ...rangeParams, fromAirport, toAirport, flightNumber }).map(([name, value]) =>
+                  value ? <input key={name} name={name} type="hidden" value={value} /> : null)}
                 <input name="originAirport" type="hidden" value={originAirport} />
                 {Object.entries(passengerQuery).map(([key, value]) => <input key={key} name={key} type="hidden" value={value} />)}
-                <fieldset className={catalogStyles.flightFilterGroup}>
-                <legend>مسیر و تاریخ</legend>
+                <details className={catalogStyles.flightSearchDetails}>
+                  <summary>تغییر مسیر و تاریخ سفر</summary>
+                  <div className={catalogStyles.flightFilterGroup}>
                 <CountryCityFields key={country + destination} id="flight" countries={countries.items} country={country} city={destination} cities={flightDestinationChoices.map((item) => ({ title: item.label, value: item.label, country: providerPayload.items.find((flight) => flight.destinationName === item.label)?.country || countryForFlight(item.label) }))} />
                 <SearchableRouteSelect className={control} defaultValue={origin} id="flight-origin" label="مبدأ" name="origin" options={flightOriginChoices} placeholder="شهر مبدأ" />
                 <JalaliDateRangeInput routeAvailability="flight" key={`${departureFrom}/${departureTo}/${tripType}/${browseAllTripTypes}`} stackTripType allowAllTripTypes omitInitialTripType={browseAllTripTypes} initialDeparture={departureFrom || null} initialReturn={departureTo || null} initialTripType={tripType} />
-                </fieldset>
+                  </div>
+                </details>
                 {flightScope ? <input name="flightScope" type="hidden" value={flightScope} /> : null}
                 <FlightAirlineFilter key={`${airlines}/${sameAirline}`} options={airlineChoices.map((name) => ({ name, minPrice: minAirlinePrices.get(name) ?? null }))} selected={[...chosenAirlines]} provider={provider} sameAirline={sameAirline} showSameAirline={sameAirline || erpScope.some((flight) => flight.return_leg && flight.return_leg.carrier !== flight.carrier)} />
+                {([["takeoffSlot", "ساعت حرکت", takeoffSlots], ["landingSlot", "ساعت رسیدن", landingSlots]] as const).map(([name, label, selected]) => (
+                  <fieldset className={catalogStyles.flightFacet} key={name + selected.join("|")}>
+                    <legend>{label}</legend>
+                    {flightSlots.map((slot, index) => (
+                      <label key={slot}><input type="checkbox" name={name} value={index} defaultChecked={selected.includes(String(index))} /> {slot}</label>
+                    ))}
+                  </fieldset>
+                ))}
+                <label className={catalogStyles.flightFacetSelect}>کلاس پرواز
+                  <select aria-label="کلاس پرواز" defaultValue={flightClass} key={flightClass} name="flightClass">
+                    <option value="">همه کلاس‌ها</option>
+                    {[...availableCabins].map(cabin => <option value={cabin} key={cabin}>{cabinLabels[cabin.toUpperCase()] ?? cabin}</option>)}
+                  </select>
+                </label>
+                <label className={catalogStyles.flightFacetSelect}>حداقل بار مجاز
+                  <select aria-label="حداقل بار مجاز" defaultValue={minimumBaggage} key={minimumBaggage} name="minimumBaggage">
+                    <option value="">همه گزینه‌ها</option>
+                    {[...new Set([15, 20, 25, 30, ...(minimumBaggage ? [Number(minimumBaggage)] : [])])].sort((a, b) => a - b)
+                      .map(weight => <option value={weight} key={weight}>{weight.toLocaleString("fa-IR")} کیلوگرم</option>)}
+                  </select>
+                </label>
                 {showStops ? <label>تعداد توقف
                   <select className={control} name="maxStops" defaultValue={maxStops}>
                     <option value="">همه پروازها</option>
@@ -484,14 +539,14 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
                   </select>
                 </label> : null}
                 <label className={catalogStyles.flightCheckbox}><input defaultChecked={featured} name="featured" type="checkbox" value="true" /> فقط پرفروش</label>
-                {hasFilters ? <Link className={catalogStyles.flightReset} href="/services/flights/">پاک کردن فیلترها</Link> : null}
+                {hasFilters ? <Link className={catalogStyles.flightReset} href={"/services/flights/?" + new URLSearchParams(Object.fromEntries(Object.entries({ showResults: "1", country, origin, originAirport, destination, departureFrom, departureTo, tripType: requestedTripType, ...passengerQuery }).filter(([, value]) => value)))}>پاک کردن فیلترها</Link> : null}
               </LiveFlightForm>
               </ResponsiveFilterPanel>
             </aside>
 
             {shouldShowResults ? (
-            <div>
-              <div className="depth-box mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4">
+            <div className="min-w-0">
+              <div className={catalogStyles.flightResultsHeading}>
                 <div>
                   <h1 className="text-xl font-black text-brand">{origin && destination ? `پرواز ${origin} به ${destination}` : country ? `پروازهای ${country}` : "پروازهای موجود"}</h1>
                   <p className="mt-1 text-sm text-muted">{(flightTickets.length + visibleErpFlights.length).toLocaleString("fa-IR")} مورد پیدا شد{departureFrom ? ` · ${formatPersianDate(departureFrom)}` : ""}</p>
@@ -506,7 +561,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
                   </select>
                 </LiveFlightForm>
               </div>
-              <TransportDateStrip prices={new Map([...dailyFares].map(([day, fares]) => [day, [...fares].map(([unit, value]) => formatCurrency(value, unit))]))} availableDates={availableDates} pathname="/services/flights/" selectedDate={departureFrom} searchParams={{ country, origin, originAirport, destination, departureTo, tripType: browseAllTripTypes ? "" : tripType, provider, flightClass, flightScope, flightNumber, ...facetParams, maxStops, sort, featured: featured ? "true" : "", ...passengerQuery, showResults: "1" }} />
+              <TransportDateStrip flightBoard priceTrend={new Map([...dailyFares].flatMap(([day, fares]) => fares.has("IRT") ? [[day, fares.get("IRT")!] as const] : []))} prices={new Map([...dailyFares].map(([day, fares]) => [day, [...fares].map(([unit, value]) => formatCurrency(value, unit))]))} availableDates={availableDates} pathname="/services/flights/" selectedDate={departureFrom} searchParams={{ country, origin, originAirport, destination, departureTo, tripType: browseAllTripTypes ? "" : tripType, provider, flightClass, flightScope, flightNumber, ...facetParams, maxStops, sort, featured: featured ? "true" : "", ...passengerQuery, showResults: "1" }} />
               {!flightTickets.length && !visibleErpFlights.length && alternateTrip ? (
                 <div className="rounded-xl border border-brand/15 bg-brand/5 p-4 text-sm">
                   <p>برای این مسیر و تاریخ، بلیت {alternateTripType === "round_trip" ? "رفت‌وبرگشت" : "یک‌طرفه"} موجود است.</p>
