@@ -473,9 +473,10 @@ export default async function TourPage({ params, searchParams }: Props) {
           {item.isInstallmentAvailable && <Link className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand" href="/installments/">قابل خرید اقساطی</Link>}
         </div>
 
+        <div className={tourStyles.sideLayout}>
         <TourDetailTabs
           sections={tourSections}
-          sticky
+          sidebar
           compact
           departure={hasHotels ? undefined : departureSelect}
           key={packageDepartureId}
@@ -483,7 +484,7 @@ export default async function TourPage({ params, searchParams }: Props) {
           downloadHref={`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(item.slug)}/package.pdf`}
         />
         {hasDates || flightDepartures.length ? (
-          <div className="tour-tab-panel mt-8" data-tour-section="dates">
+          <div className="tour-tab-panel" data-tour-section="dates">
             <TourDepartureCalendar key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures.map((departure) => ({
               id: departure.id,
               label: departure.label,
@@ -496,15 +497,15 @@ export default async function TourPage({ params, searchParams }: Props) {
         ) : null}
 
         {hasHotels ? (
-          <div className="tour-tab-panel mt-4" data-tour-section="hotels">
+          <div className="tour-tab-panel" data-tour-section="hotels">
             {hasStandaloneHotels ? (
               <TourHotelFilter departureFilter={departureFilter} key={initialDepartureId} initialDepartureId={initialDepartureId} country={item.destination?.country} departures={item.departures as TourBookingDeparture[]} destination={item.destination?.title} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} faqs={faqPayload.items} packages={[]} tourId={item.id} tourSlug={item.slug}>
                 <DatedCombinedPackages country={tourCountry} key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} packages={item.combinedPackages ?? []} standaloneHotels={hasStandaloneHotels} tourId={item.id} />
               </TourHotelFilter>
             ) : (
-              <div className={departureFilter ? "grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]" : undefined}>
-                {departureFilter && <aside aria-label="فیلترهای تور" className="min-w-0 bg-surface p-2 lg:sticky lg:top-24">{departureFilter}</aside>}
-                <div className="min-w-0">
+              <div data-tour-hotel-layout className="grid gap-4">
+                {departureFilter && <aside data-tour-sidebar-filters aria-label="فیلترهای تور" className="min-w-0 bg-surface p-2">{departureFilter}</aside>}
+                <div data-tour-hotel-main className="min-w-0">
                   <DatedCombinedPackages country={tourCountry} key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures} exchangeRates={{ usdToIrt: settings.socialLinks.exchangeRateUsdIrt, eurToIrt: settings.socialLinks.exchangeRateEurIrt }} packages={item.combinedPackages ?? []} standaloneHotels={hasStandaloneHotels} tourId={item.id} />
                 </div>
               </div>
@@ -527,7 +528,7 @@ export default async function TourPage({ params, searchParams }: Props) {
           </section>
         ) : null}
 
-        <div className="tour-tab-layout mt-8">
+        <div className="tour-tab-layout" data-tour-overview-documents>
           <main className="space-y-6">
             <div className="tour-tab-panel space-y-4" data-tour-section="overview">
               <TourProfileFacts facts={facts} />
@@ -566,6 +567,7 @@ export default async function TourPage({ params, searchParams }: Props) {
               </div>
             ) : null}
           </main>
+        </div>
         </div>
       </Container>
     </>

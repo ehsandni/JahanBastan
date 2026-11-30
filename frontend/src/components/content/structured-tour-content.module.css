@@ -755,3 +755,28 @@
   margin-block: .35rem;
   line-height: 1.75;
 }
+
+.sideLayout {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  margin-block-start: .85rem;
+}
+
+.sideLayout > :global([data-tour-overview-documents]) { display: none; }
+.sideLayout:has(> :is(:global([data-active-tour-section="overview"]), :global([data-active-tour-section="documents"]))) > :global([data-tour-overview-documents]) { display: block; }
+
+@media (min-width: 1024px) {
+  .sideLayout { grid-template-columns: 14rem minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .sideLayout > :global([data-tour-side-menu]) { grid-area: 1 / 1; }
+  .sideLayout > :not(:global([data-tour-side-menu])) { grid-column: 2; min-inline-size: 0; }
+  .sideLayout > :global([data-tour-section="hotels"]):has(:global([data-tour-hotel-layout])) { display: none; }
+  .sideLayout:has(> :is(:global([data-active-tour-section="hotels"]), :global([data-inline-tour-hotels="true"])))
+    > :global([data-tour-section="hotels"]):has(:global([data-tour-hotel-layout])) { display: contents !important; }
+  .sideLayout :global([data-tour-booking-section]):has(> :global([data-tour-hotel-layout])),
+  .sideLayout :global([data-tour-hotel-layout]) { display: contents; }
+  .sideLayout :global([data-tour-sidebar-filters]) { grid-area: 2 / 1; position: static; max-height: none; overflow: visible; }
+  .sideLayout :global([data-tour-hotel-main]) { grid-column: 2; min-inline-size: 0; margin-block: 0; }
+  .sideLayout:has(> :global([data-active-tour-section="hotels"]))
+    :global([data-tour-hotel-layout]) > :global([data-tour-hotel-main]) { grid-row: 1 / span 2; }
+}

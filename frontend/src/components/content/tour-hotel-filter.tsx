@@ -268,9 +268,9 @@ export function TourHotelFilter({
   }
 
   return (
-    <section className="scroll-mt-24 space-y-5" id="tour-booking">
-      <div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside aria-label="فیلترهای هتل" className="h-fit min-w-0 bg-surface p-2 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
+    <section className="space-y-5" data-tour-booking-section>
+      <div data-tour-hotel-layout className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <aside data-tour-sidebar-filters aria-label="فیلترهای هتل" className="h-fit min-w-0 bg-surface p-2 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
           {!selectedDeparture && <p role="status" className="mb-2 text-sm text-muted">برای تاریخ انتخاب‌شده هتل قابل رزروی موجود نیست. از فیلتر تاریخ دیگری انتخاب کنید.</p>}
           <div className="flex items-center justify-between border-b border-border pb-1.5"><h2 className="flex items-center gap-1.5 text-[.78rem] font-black text-brand">فیلترها</h2><button className="rounded-lg bg-surface-muted px-2 py-1 text-xs font-bold text-brand" onClick={() => { setRegionFilter("all"); setStars("all"); setMinimumTotal(""); setMaximumTotal(""); }} type="button">پاک کردن</button></div>
           {departureFilter}
@@ -308,7 +308,7 @@ export function TourHotelFilter({
             />
           </div>
         </aside>
-        <div className="min-w-0 space-y-4" id="tour-hotel-results">
+        <div data-tour-hotel-main id="tour-booking" className="min-w-0 scroll-mt-24"><div id="tour-hotel-results" className="space-y-4">
           {children}
           {visibleOffers.map((offer) => {
             const selection = selections[offer.id] ?? emptySelection;
@@ -387,9 +387,9 @@ export function TourHotelFilter({
             </button>
           ) : null}
           {!offers.length ? <div className="rounded-3xl border border-dashed border-border p-10 text-center text-muted">هتلی با این فیلترها پیدا نشد.</div> : null}
-        </div>
+        </div></div>
       </div>
-      {faqItems.length ? <section className="rounded-3xl border border-[#d6e5f8] bg-white p-5 shadow-sm sm:p-7"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-black text-accent-strong">راهنمای رزرو</p><h2 className="mt-1 text-2xl font-black text-brand">سوالات متداول</h2></div><span className="text-sm text-muted">پاسخ پرسش‌های پرتکرار پیش از انتخاب هتل</span></div><div className="mt-5 divide-y divide-[#dce8f6]">{faqItems.map((faq, index) => <details className="group py-3" key={faq.id} open={index === 0}><summary className="cursor-pointer list-none font-black text-brand"><span className="ml-3 inline-grid size-7 place-items-center rounded-full bg-[#fff0f6] text-accent-strong">+</span>{faq.question}</summary><p className="mr-10 mt-3 leading-7 text-muted">{faq.answer}</p></details>)}</div></section> : null}
+      {faqItems.length ? <section data-tour-hotel-main className="rounded-3xl border border-[#d6e5f8] bg-white p-5 shadow-sm sm:p-7"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-black text-accent-strong">راهنمای رزرو</p><h2 className="mt-1 text-2xl font-black text-brand">سوالات متداول</h2></div><span className="text-sm text-muted">پاسخ پرسش‌های پرتکرار پیش از انتخاب هتل</span></div><div className="mt-5 divide-y divide-[#dce8f6]">{faqItems.map((faq, index) => <details className="group py-3" key={faq.id} open={index === 0}><summary className="cursor-pointer list-none font-black text-brand"><span className="ml-3 inline-grid size-7 place-items-center rounded-full bg-[#fff0f6] text-accent-strong">+</span>{faq.question}</summary><p className="mr-10 mt-3 leading-7 text-muted">{faq.answer}</p></details>)}</div></section> : null}
     </section>
   );
 }

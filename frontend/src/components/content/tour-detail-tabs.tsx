@@ -21,7 +21,7 @@ function sectionFromHash(
   return visibleItems.find((item) => item.hash === value)?.id ?? null;
 }
 
-export function TourDetailTabs({ sections, sticky = false, compact = false, departure, downloadHref, initialDepartureId }: { sections: TourSection[]; sticky?: boolean; compact?: boolean; departure?: ReactNode; downloadHref?: string; initialDepartureId?: number }) {
+export function TourDetailTabs({ sections, sticky = false, compact = false, sidebar = false, departure, downloadHref, initialDepartureId }: { sections: TourSection[]; sticky?: boolean; compact?: boolean; sidebar?: boolean; departure?: ReactNode; downloadHref?: string; initialDepartureId?: number }) {
   const packageHref = useTourPackageHref(downloadHref, initialDepartureId);
   const visibleItems = useMemo(
     () => items.filter((item) => sections.includes(item.id)),
@@ -60,6 +60,7 @@ export function TourDetailTabs({ sections, sticky = false, compact = false, depa
   }, [compact, defaultSection]);
 
   useEffect(() => {
+    if (sidebar) return;
     const nav = tabsRef.current?.querySelector("nav");
     const tab = nav?.querySelector('[aria-selected="true"]');
     if (!nav || !tab) return;
@@ -67,7 +68,7 @@ export function TourDetailTabs({ sections, sticky = false, compact = false, depa
     const selected = tab.getBoundingClientRect();
     if (selected.left < viewport.left) nav.scrollBy({ left: selected.left - viewport.left });
     else if (selected.right > viewport.right) nav.scrollBy({ left: selected.right - viewport.right });
-  }, [active]);
+  }, [active, sidebar]);
 
   function select(section: TourSection, hash: string) {
     setActive(section);
@@ -76,9 +77,9 @@ export function TourDetailTabs({ sections, sticky = false, compact = false, depa
 
   return (
     <>
-      <div ref={tabsRef} data-inline-tour-hotels={active === "dates" && showHotelsUnderDates ? "true" : undefined} className={`${compact ? "mt-3" : "mt-6"} flex min-w-0 items-center scroll-mt-24 gap-1.5 rounded-xl border border-border bg-surface p-1.5 shadow-sm ${sticky ? "sticky top-[calc(5rem+env(safe-area-inset-top,0px)+5px)] z-30 lg:top-2" : ""}`}>
-        {departure && <div className="w-36 shrink-0 sm:w-44">{departure}</div>}
-        <nav aria-label="بخش‌های تور" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist">
+      <div ref={tabsRef} data-tour-side-menu={sidebar || undefined} data-active-tour-section={active} data-inline-tour-hotels={active === "dates" && showHotelsUnderDates ? "true" : undefined} className={sidebar ? "min-w-0 rounded-xl border border-border bg-surface p-2" : `${compact ? "mt-3" : "mt-6"} flex min-w-0 items-center scroll-mt-24 gap-1.5 rounded-xl border border-border bg-surface p-1.5 shadow-sm ${sticky ? "sticky top-[calc(5rem+env(safe-area-inset-top,0px)+5px)] z-30 lg:top-2" : ""}`}>
+        {departure && <div className={sidebar ? "mb-2" : "w-36 shrink-0 sm:w-44"}>{departure}</div>}
+        <nav aria-label="بخش‌های تور" className={sidebar ? "grid grid-cols-2 gap-1 lg:grid-cols-1" : "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"} role="tablist">
         {visibleItems.map((item) => (
           <button
             aria-controls={item.hash}
@@ -94,11 +95,11 @@ export function TourDetailTabs({ sections, sticky = false, compact = false, depa
         ))}
         </nav>
         {downloadHref && (
-          <div className="flex shrink-0 items-center gap-1 border-s border-border ps-1.5 sm:gap-2">
+          <div className={sidebar ? "mt-2 border-t border-border pt-2" : "flex shrink-0 items-center gap-1 border-s border-border ps-1.5 sm:gap-2"}>
             {downloadHref && (
               <a aria-label="دانلود PDF پکیج" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border px-2 text-xs font-bold text-brand hover:bg-brand-soft" href={packageHref}>
                 <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" /></svg>
-                <span className="hidden sm:inline">دانلود PDF</span>
+                <span className={sidebar ? undefined : "hidden sm:inline"}>دانلود PDF</span>
               </a>
             )}
           </div>
