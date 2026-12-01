@@ -50,6 +50,7 @@ const navigation = [
   { label: "خرید اقساطی", href: "/admin/installments/", icon: CreditCardIcon },
   { label: "مدیریت لودینگ", href: "/admin/loading/", icon: ClockIcon },
   { label: "تنظیمات سایت", href: "/admin/settings/", icon: SettingsIcon },
+  { label: "درخواست‌های همکاری", href: "/admin/recruitment/", icon: ClipboardIcon },
   { label: "امنیت حساب", href: "/admin/security/", icon: ClockIcon },
 ] as const;
 const navigationGroups = [

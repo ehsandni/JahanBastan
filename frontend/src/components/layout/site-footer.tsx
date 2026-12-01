@@ -155,6 +155,7 @@ export async function SiteFooter() {
           <nav aria-label={footerQuickTitle} className={styles.column}>
             <h2 className="font-black text-white">{footerQuickTitle}</h2>
             <ul className={`${styles.links} mt-1.5 grid gap-x-2 gap-y-1 text-white/70`}>
+              <li><Link href="/contactus/" className="inline-flex min-h-7 items-center">همکاری با ما</Link></li>
               {quickLinks.map((item) => (
                 <li key={item.id}>
                   <Link

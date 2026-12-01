@@ -28,6 +28,7 @@ DEFAULT_RATE_LIMITS: dict[str, RateLimitRule] = {
     "/api/v1/account/register": RateLimitRule(10, 3600),
     "/api/v1/account/password-reset/request": RateLimitRule(5, 3600),
     "/api/v1/account/sms/request": RateLimitRule(5, 600),
+    "/api/v1/recruitment": RateLimitRule(10, 3600),
     "/api/v1/newsletter/subscribers": RateLimitRule(10, 3600),
     "/api/v1/support/conversations": RateLimitRule(20, 3600),
 }

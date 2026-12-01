@@ -72,8 +72,10 @@ from app.models.operations import (
     NewsletterSubscriber,
     ProductReview,
 )
+from app.models.recruitment import JobApplication
 
 __all__ = [
+    "JobApplication",
     "AdminPasswordResetCode",
     "AdminSession",
     "AdminUser",
