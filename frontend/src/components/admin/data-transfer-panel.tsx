@@ -44,6 +44,13 @@ const combinedPriceLabels = [
 
 type Notice = { tone: "success" | "error" | "info" | "warning"; text: string } | null;
 
+type HotelMatch = {
+  row: number;
+  matchKey: string;
+  sourceName: string;
+  candidates: { id: number; name: string; code: string; city: string }[];
+};
+
 type ImportWarning = { row: number; message: string };
 
 class ImportSessionExpiredError extends Error {
@@ -122,7 +129,11 @@ export function DataTransferPanel() {
   const [combinations, setCombinations] = useState<CombinationPreview[]>([]);
   const [needsLogin, setNeedsLogin] = useState(false);
 
+  const [matches, setMatches] = useState<(HotelMatch & { rows: number[] })[]>([]);
+  const [hotelSelections, setHotelSelections] = useState<Record<string, number>>({});
+
   function clearReport() {
+    setMatches([]); setHotelSelections({});
     setNotice(null); setDetail(null); setWarnings([]); setCombinations([]);
   }
 
@@ -188,6 +199,9 @@ export function DataTransferPanel() {
     setCombinations([]);
     const body = new FormData();
     body.append("file", file);
+    if (key.startsWith("price-") && Object.keys(hotelSelections).length) {
+      body.append("hotelSelections", JSON.stringify(hotelSelections));
+    }
     try {
       await checkImportSession();
       setNeedsLogin(false);
@@ -200,6 +214,19 @@ export function DataTransferPanel() {
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
         const responseDetail = payload?.detail ?? payload ?? { message: response.status === 413 ? "حجم فایل از حد مجاز بیشتر است؛ فایل کوچک‌تر انتخاب کنید." : [502, 503, 504].includes(response.status) ? "ارتباط با سرویس ورود داده برقرار نشد یا زمان پردازش تمام شد؛ ابتدا پیش‌نمایش بگیرید و سپس نتیجهٔ ثبت را بررسی کنید." : `دریافت پاسخ ورود داده ناموفق بود (کد ${response.status}).` };
+        if (key.startsWith("price-") && Array.isArray(responseDetail.errors)) {
+          const pending: HotelMatch[] = responseDetail.errors.filter((issue: Partial<HotelMatch>) =>
+            issue.matchKey && issue.candidates?.length);
+          setMatches(previous => {
+            const byKey = new Map(previous.map(match => [match.matchKey, match]));
+            for (const match of pending) {
+              const rows = new Set(byKey.get(match.matchKey)?.rows);
+              rows.add(match.row);
+              byKey.set(match.matchKey, { ...match, rows: [...rows].sort((a, b) => a - b) });
+            }
+            return [...byKey.values()];
+          });
+        }
         setDetail(responseDetail);
         throw new Error(errorMessage(responseDetail, "اعتبارسنجی فایل ناموفق بود."));
       }
@@ -225,6 +252,7 @@ export function DataTransferPanel() {
       }
       if (mode === "commit") {
         if (Array.isArray(payload.departureDates)) setNotice(current => current ? { ...current, text: `${current.text} تاریخ‌های ثبت‌شده: ${payload.departureDates.map((day: string) => formatPersianDate(day)).join("، ")}.` } : current);
+        if (key === "price-commit") { setMatches([]); setHotelSelections({}); }
         router.refresh();
       }
     } catch (error) {
@@ -308,7 +336,7 @@ export function DataTransferPanel() {
         </p> : null}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <label className="grid gap-2 text-sm font-bold text-brand">تور
-            <SiteSelect ariaLabel="انتخاب تور" id="excel-tour" className={field} value={tourId} onValueChange={(id) => { setTourId(id); setDate(""); setTargetDeparture(""); clearReport(); }} searchable placeholder="انتخاب تور" options={tours.map((tour) => ({ value: String(tour.id), label: tour.title }))} />
+            <SiteSelect disabled={Boolean(busy)} ariaLabel="انتخاب تور" id="excel-tour" className={field} value={tourId} onValueChange={(id) => { setTourId(id); setDate(""); setTargetDeparture(""); clearReport(); }} searchable placeholder="انتخاب تور" options={tours.map((tour) => ({ value: String(tour.id), label: tour.title }))} />
           </label>
           <button className={`${secondary} self-end`} disabled={!tourId} onClick={() => download(`/admin/excel/tour-prices/template?tourId=${tourId}`)} type="button">
             {tours.find((tour) => String(tour.id) === tourId)?.isCombinedStay ? "دانلود قالب ترکیبی این تور" : "دانلود قالب خالی قیمت تور"}
@@ -321,11 +349,31 @@ export function DataTransferPanel() {
         <button className={`${secondary} mt-3`} disabled={!tourId} onClick={() => download(`/admin/excel/tour-prices/template?tourId=${tourId}&combined=true`)} type="button">دانلود قالب ترکیبی مشابه فایل تأمین‌کننده</button>
         <div className="mt-4">
           <label className="grid gap-2 text-sm font-bold">ارز نرخ هتل و کودک بدون تخت برای اعداد بدون علامت<select className={field} value={defaultCurrency} onChange={(event) => setDefaultCurrency(event.target.value)}><option value="">طبق فایل (پیش‌فرض تومان)</option><option value="USD">دلار</option><option value="EUR">یورو</option><option value="IRT">تومان</option></select><span className="text-xs text-muted">نرخ پرواز و نوزاد همچنان تومان است؛ علامت ارز داخل سلول اولویت دارد.</span></label>
-          <input ref={priceInput} className={field} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+          <input ref={priceInput} onChange={clearReport} disabled={Boolean(busy)} className={field} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
         </div>
+        {matches.length > 0 && <fieldset disabled={Boolean(busy)} className="mt-5 grid gap-3 rounded-2xl border border-border p-4">
+          <legend className="px-2 font-bold text-brand">تطبیق هتل‌های فایل</legend>
+          {matches.map(match => <label key={match.matchKey} className="grid gap-1.5 text-sm font-bold">
+            <span>{match.rows.length === 1 ? "ردیف" : "ردیف‌های"} {match.rows.map(row => row.toLocaleString("fa-IR")).join("، ")} · <bdi>{match.sourceName}</bdi> · {match.candidates[0].city}</span>
+            <select className={field} value={hotelSelections[match.matchKey] ?? ""} onChange={event => {
+              const selected = event.target.value;
+              setHotelSelections(current => {
+                const next = { ...current };
+                if (selected) next[match.matchKey] = Number(selected);
+                else delete next[match.matchKey];
+                return next;
+              });
+              setNotice(null); setDetail(null); setWarnings([]); setCombinations([]);
+            }}>
+              <option value="">انتخاب هتل ثبت‌شده</option>
+              {match.candidates.map(hotel => <option key={hotel.id} value={hotel.id}>{hotel.name} · {hotel.code}</option>)}
+            </select>
+          </label>)}
+          <button type="button" className={secondary} onClick={clearReport}>پاک کردن انتخاب‌های هتل</button>
+        </fieldset>}
         <div className="mt-4 flex flex-wrap gap-3">
           <button className={secondary} disabled={!hasPackage || Boolean(busy)} onClick={() => upload(priceImportPath, priceInput.current?.files?.[0], "preview", "price-preview")} type="button">{busy === "price-preview" ? "در حال بررسی…" : "پیش‌نمایش تاریخ‌ها و قیمت‌ها"}</button>
-          <button className={primary} disabled={!hasPackage || Boolean(busy)} onClick={() => upload(priceImportPath, priceInput.current?.files?.[0], "commit", "price-commit")} type="button">{busy === "price-commit" ? "در حال ثبت…" : "ثبت تاریخ‌ها و قیمت‌های این تور"}</button>
+          <button className={primary} disabled={!hasPackage || Boolean(busy) || matches.some(match => !hotelSelections[match.matchKey])} onClick={() => upload(priceImportPath, priceInput.current?.files?.[0], "commit", "price-commit")} type="button">{busy === "price-commit" ? "در حال ثبت…" : "ثبت تاریخ‌ها و قیمت‌های این تور"}</button>
         </div>
       </article>
 

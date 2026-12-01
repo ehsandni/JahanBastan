@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -11,6 +12,7 @@ from app.models import Hotel, TourCombinedPackage, TourCombinedPackageHotel
 from app.repositories.combined_excel import load_import_hotels
 from app.services.combined_hotel_names import combined_hotel_key
 from app.services.excel_pricing import WorkbookValidationError
+from app.services.import_hotel_choices import ImportHotelChoices
 
 if TYPE_CHECKING:
     from app.services.combined_excel import CombinedImportRow
@@ -21,21 +23,47 @@ async def prepare_stays(
     tour_id: int,
     rows: list[CombinedImportRow],
     packages: list[TourCombinedPackage],
+    *,
+    choices: ImportHotelChoices | None = None,
 ) -> int:
     from app.services.combined_excel import _matching_assignments
 
+    choices = choices or ImportHotelChoices()
     pending = [
-        row for row in rows if not any(_matching_assignments(row, p) for p in packages)
+        i
+        for i, row in enumerate(rows)
+        if sum(_matching_assignments(row, p) is not None for p in packages) != 1
     ]
+    errors = []
     if not pending:
+        choices.validate_used(errors)
+        if errors:
+            raise WorkbookValidationError(errors)
         return 0
     hotels = await load_import_hotels(session)
     by_name: dict[str, list[Hotel]] = {}
     for hotel in hotels:
         by_name.setdefault(combined_hotel_key(hotel.name), []).append(hotel)
-    errors = []
+    configured_cities = defaultdict(set)
+    observed_cities = defaultdict(set)
+    for package in packages:
+        for i, stay in enumerate(package.hotels):
+            configured_cities[len(package.hotels), i].add(stay.hotel.destination_id)
+    route_pairs = {
+        frozenset(stay.hotel.destination_id for stay in p.hotels)
+        for p in packages
+        if len(p.hotels) == 2
+    }
+    pair_cities = next(iter(route_pairs)) if len(route_pairs) == 1 else frozenset()
+    for row in rows:
+        for i, entry in enumerate(row.hotels):
+            matches = by_name.get(combined_hotel_key(entry.hotel_name or ""), [])
+            if len(matches) == 1:
+                observed_cities[len(row.hotels), i].add(matches[0].destination_id)
+
     planned = {}
-    for row in pending:
+    for index in pending:
+        row = rows[index]
         resolved = []
         patterns = {
             tuple(h.nights for h in p.hotels)
@@ -47,30 +75,61 @@ async def prepare_stays(
             if entry.nights is None and inherited is not None:
                 entry = replace(entry, nights=inherited[position])
             candidates = by_name.get(combined_hotel_key(entry.hotel_name or ""), [])
-            if len(candidates) != 1:
-                errors.append(
-                    {
-                        "row": entry.row_number,
-                        "message": (
-                            f"نام دقیق و یکتای هتل لازم است: {entry.hotel_name}. از "
-                            "قالب دانلودی و نام‌های سایت استفاده کنید."
-                        ),
-                    }
+            slot = (len(row.hotels), position)
+            configured = configured_cities[slot]
+            observed = observed_cities[slot]
+            cities = (
+                configured & observed
+                if configured and observed
+                else configured or observed
+            )
+            # Two-city workbooks can list the stays in the opposite order to the tour.
+            if len(row.hotels) == 2 and len(pair_cities) == 2:
+                sibling = row.hotels[1 - position]
+                sibling_cities = {
+                    h.destination_id
+                    for h in by_name.get(
+                        combined_hotel_key(sibling.hotel_name or ""), []
+                    )
+                } & pair_cities
+                if len(sibling_cities) == 1:
+                    cities = pair_cities - sibling_cities
+                elif observed:
+                    cities = pair_cities & observed
+            city_id = next(iter(cities)) if len(cities) == 1 else None
+            if len(candidates) == 1 and (
+                city_id is None or candidates[0].destination_id == city_id
+            ):
+                hotel = candidates[0]
+            else:
+                hotel = choices.resolve(
+                    entry.row_number, entry.hotel_name or "", city_id, hotels, errors
                 )
-                continue
-            if entry.nights is None:
-                errors.append(
-                    {
-                        "row": entry.row_number,
-                        "message": (
-                            "تعداد شب اقامت در تنظیمات تور مشخص یا یکسان نیست؛ "
-                            "تقسیم شب‌ها را برای تور مشخص کنید."
-                        ),
-                    }
-                )
-                continue
-            resolved.append((entry, candidates[0]))
+                if hotel is None:
+                    continue
+            resolved.append((entry, hotel))
         if len(resolved) != len(row.hotels):
+            continue
+        rows[index] = replace(
+            row,
+            hotels=tuple(
+                replace(original, selected_hotel_id=hotel.id)
+                for original, (_, hotel) in zip(row.hotels, resolved, strict=True)
+            ),
+        )
+        if any(_matching_assignments(rows[index], p) for p in packages):
+            continue
+        missing_nights = [
+            entry.row_number for entry, _ in resolved if entry.nights is None
+        ]
+        if missing_nights:
+            errors.extend(
+                {
+                    "row": n,
+                    "message": "تعداد شب این اقامت را در تنظیمات تور مشخص کنید.",
+                }
+                for n in missing_nights
+            )
             continue
         key = tuple(sorted(hotel.id for _, hotel in resolved))
         if len(set(key)) != len(key):
@@ -87,11 +146,14 @@ async def prepare_stays(
                 }
             )
         planned[key] = (signature, resolved)
+    choices.validate_used(errors)
     if len(packages) + len(planned) > 100:
         errors.append({"row": 1, "message": "حداکثر ۱۰۰ ترکیب در هر تور مجاز است."})
     if errors:
         await session.rollback()
         raise WorkbookValidationError(errors)
+    if not planned:
+        return 0
     next_order = max((p.display_order for p in packages), default=-1) + 1
     for _, resolved in planned.values():
         package = TourCombinedPackage(

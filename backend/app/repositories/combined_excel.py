@@ -2,7 +2,7 @@
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.models import (
     Hotel,
@@ -87,7 +87,11 @@ async def load_import_hotels(session: AsyncSession) -> list[Hotel]:
     while True:
         page = list(
             await session.scalars(
-                select(Hotel).order_by(Hotel.id).offset(offset).limit(500)
+                select(Hotel)
+                .options(joinedload(Hotel.destination))
+                .order_by(Hotel.id)
+                .offset(offset)
+                .limit(500)
             )
         )
         hotels.extend(page)

@@ -22,7 +22,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.models import (
     Destination,
@@ -36,6 +36,7 @@ from app.models import (
 from app.repositories.excel_pricing import load_departure_prices_for_import
 from app.repositories.tour_card_price import refresh_tour_card_price
 from app.schemas.editorial_management import HotelWrite
+from app.services.import_hotel_choices import ImportHotelChoices
 
 MAX_ROWS = 500
 MAX_PRICE = Decimal("99999999999999")
@@ -1634,7 +1635,9 @@ async def upsert_tour_departure_prices(
     *,
     commit: bool,
     departure_id: int | None = None,
+    choices: ImportHotelChoices | None = None,
 ) -> dict[str, Any]:
+    choices = choices or ImportHotelChoices()
     tour = await session.scalar(
         select(Tour).where(Tour.id == tour_id).with_for_update()
     )
@@ -1650,7 +1653,9 @@ async def upsert_tour_departure_prices(
             .order_by(TourDeparture.display_order, TourDeparture.id)
         )
     )
-    hotel_query = select(Hotel).options(selectinload(Hotel.room_types))
+    hotel_query = select(Hotel).options(
+        selectinload(Hotel.room_types), joinedload(Hotel.destination)
+    )
     if tour.destination_id is not None:
         hotel_query = hotel_query.where(Hotel.destination_id == tour.destination_id)
     hotels = list(await session.scalars(hotel_query))
@@ -1668,19 +1673,14 @@ async def upsert_tour_departure_prices(
         row = source_row
         name = _text(row.hotel_name)
         matches = hotels_by_name.get(_hotel_identity_key(name), []) if name else []
-        if len(matches) != 1:
-            message = (
-                "نام هتل باید در فایل وارد شود."
-                if not name
-                else f"نام هتل «{name}» در این مقصد تکراری است؛ "
-                "نام دقیق و یکتا وارد کنید."
-                if len(matches) > 1
-                else f"هتل «{name}» در مقصد این تور پیدا نشد؛ "
-                "ابتدا هتل را ثبت یا نام را اصلاح کنید."
+        if len(matches) == 1:
+            hotel = matches[0]
+        else:
+            hotel = choices.resolve(
+                row.row_number, name, tour.destination_id, hotels, errors
             )
-            errors.append({"row": row.row_number, "message": message})
-            continue
-        hotel = matches[0]
+            if hotel is None:
+                continue
         # This key is internal only; uploaded IDs never select or rename a hotel.
         internal_key = f"saved-hotel-{hotel.id}"
         row = replace(row, hotel_code=internal_key)
@@ -1705,6 +1705,7 @@ async def upsert_tour_departure_prices(
         else:
             offer_keys.add(offer_key)
         grouped_rows.setdefault(row.departure_date, []).append(row)
+    choices.validate_used(errors)
     rows = resolved_rows
     for departure_date, date_rows in grouped_rows.items():
         if sum(row.is_base_package for row in date_rows) > 1:

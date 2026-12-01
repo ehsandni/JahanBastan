@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 from io import BytesIO
 from pathlib import Path
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import PositiveInt, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -37,6 +39,7 @@ from app.services.excel_pricing import (
     upsert_hotels,
     upsert_tour_departure_prices,
 )
+from app.services.import_hotel_choices import ImportHotelChoices
 from app.services.upload_safety import validate_xlsx_archive
 
 router = APIRouter(prefix="/admin/excel", tags=["admin-excel"])
@@ -231,11 +234,29 @@ async def import_tour_prices(
         default=None, alias="defaultCurrency"
     ),
     departure_id: Annotated[int | None, Query(alias="departureId", gt=0)] = None,
+    hotel_selections: Annotated[
+        str | None, Form(alias="hotelSelections", max_length=65536)
+    ] = None,
     _admin: AdminManager = None,
     _origin: TrustedOrigin = None,
 ) -> dict[str, Any]:
     try:
         content = await _read_xlsx(file)
+        try:
+            selected = (
+                TypeAdapter(dict[str, PositiveInt]).validate_json(
+                    hotel_selections, strict=True
+                )
+                if hotel_selections
+                else {}
+            )
+        except ValidationError as exc:
+            raise HTTPException(
+                422, "انتخاب هتل نامعتبر است؛ پیش‌نمایش را دوباره بگیرید."
+            ) from exc
+        choices = ImportHotelChoices(
+            f"{tour_id}/{departure_id}/{hashlib.sha256(content).hexdigest()}", selected
+        )
         if await uses_combined_prices(session, tour_id) or await asyncio.to_thread(
             has_combined_stay_columns, content
         ):
@@ -250,6 +271,7 @@ async def import_tour_prices(
                 combined_rows,
                 commit=mode == "commit",
                 departure_id=departure_id,
+                choices=choices,
             )
             result = CombinedImportResult.model_validate(result).model_dump(
                 mode="json", by_alias=True
@@ -264,6 +286,7 @@ async def import_tour_prices(
                 rows,
                 commit=mode == "commit",
                 departure_id=departure_id,
+                choices=choices,
             )
     except WorkbookValidationError as exc:
         logger.warning(

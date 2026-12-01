@@ -33,6 +33,7 @@ from app.services.excel_pricing import (
     _text,
     parse_departure_date,
 )
+from app.services.import_hotel_choices import ImportHotelChoices
 
 NULL_VALUES = MISSING_PRICE_VALUES | {
     "null",
@@ -85,6 +86,7 @@ class CombinedHotelRow:
     room_type: str | None
     region: str | None
     nights: int | None = None
+    selected_hotel_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -481,7 +483,14 @@ def _matching_assignments(
             == combined_hotel_key(imported_hotel.hotel_name)
         ]
         candidates = name_candidates
-        if not candidates and imported_hotel.hotel_code:
+        selected_id = getattr(imported_hotel, "selected_hotel_id", None)
+        if selected_id is not None:
+            candidates = [
+                assignment
+                for assignment in remaining
+                if assignment.hotel_id == selected_id
+            ]
+        elif not candidates and imported_hotel.hotel_code:
             candidates = [
                 assignment
                 for assignment in remaining
@@ -524,6 +533,7 @@ async def upsert_combined_prices(
     *,
     commit: bool,
     departure_id: int | None = None,
+    choices: ImportHotelChoices | None = None,
 ) -> dict[str, Any]:
     tour, packages, departures = await load_combined_import_context(session, tour_id)
     if tour is None:
@@ -559,7 +569,9 @@ async def upsert_combined_prices(
                 ]
             )
 
-    created_packages = await prepare_stays(session, tour_id, rows, packages)
+    created_packages = await prepare_stays(
+        session, tour_id, rows, packages, choices=choices
+    )
     if created_packages:
         tour.is_combined_stay = True
         await session.flush()
