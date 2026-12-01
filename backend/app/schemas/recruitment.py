@@ -37,3 +37,4 @@ class ApplicationInput(SupportSchema):
 class ApplicationRead(ApplicationInput):
     model_config = ConfigDict(from_attributes=True)
     created_at: datetime
+    has_resume: bool

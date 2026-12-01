@@ -79,15 +79,19 @@ def _resolve_private_path(storage_key: str, settings: Settings) -> Path:
     return target
 
 
+async def encode_private_document(content: bytes, settings: Settings) -> bytes:
+    await scan_for_malware(content, settings)
+    cipher = _cipher(settings)
+    return (
+        _ENCRYPTED_MARKER + cipher.encrypt(content) if cipher is not None else content
+    )
+
+
 async def store_private_bytes(
     storage_key: str, content: bytes, settings: Settings
 ) -> None:
-    await scan_for_malware(content, settings)
     target = _resolve_private_path(storage_key, settings)
-    cipher = _cipher(settings)
-    payload = (
-        _ENCRYPTED_MARKER + cipher.encrypt(content) if cipher is not None else content
-    )
+    payload = await encode_private_document(content, settings)
     await asyncio.to_thread(target.parent.mkdir, parents=True, exist_ok=True)
     await asyncio.to_thread(target.write_bytes, payload)
 
@@ -97,6 +101,10 @@ async def read_private_bytes(storage_key: str, settings: Settings) -> bytes:
     if not target.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "document file not found")
     payload = await asyncio.to_thread(target.read_bytes)
+    return decode_private_document(payload, settings)
+
+
+def decode_private_document(payload: bytes, settings: Settings) -> bytes:
     if not payload.startswith(_ENCRYPTED_MARKER):
         return payload
     cipher = _cipher(settings)

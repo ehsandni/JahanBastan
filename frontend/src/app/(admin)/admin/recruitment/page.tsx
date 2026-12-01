@@ -3,7 +3,7 @@ import { adminFetch, requireAdmin } from "@/lib/admin";
 
 type Application = {
   id: string; createdAt: string; fullName: string; phone: string;
-  email: string | null; city: string | null; position: string; experience: string;
+  email: string | null; city: string | null; position: string; experience: string; hasResume: boolean;
 };
 
 const pageSize = 20;
@@ -32,6 +32,7 @@ export default async function RecruitmentInbox({ searchParams }: {
             {row.email && <div><dt>ایمیل</dt><dd><a href={`mailto:${row.email}`}>{row.email}</a></dd></div>}
             {row.city && <div><dt>شهر محل سکونت</dt><dd>{row.city}</dd></div>}
             <div><dt>سوابق کاری و مهارت‌ها</dt><dd className="whitespace-pre-wrap break-words">{row.experience}</dd></div>
+            {row.hasResume && <div><dt>فایل رزومه</dt><dd><a className="font-bold text-brand underline" href={`/backend-gateway/admin/recruitment/${row.id}/resume`} download>دانلود رزومه (PDF)</a></dd></div>}
           </dl>
         </details>
       ))}

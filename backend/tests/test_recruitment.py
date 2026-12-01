@@ -68,3 +68,42 @@ def test_submit_retry_and_private_inbox(inbox_client):
     assert row["id"] == payload["id"] and row["fullName"] == payload["fullName"]
     assert row["phone"] == "+989121234567" and row["createdAt"]
     assert client.get(inbox, params={"offset": 1}).json() == []
+
+
+def test_private_resume_upload_and_download(inbox_client):
+    import json
+
+    client, app = inbox_client
+    payload = {
+        "id": str(uuid4()),
+        "fullName": "Applicant",
+        "phone": "09121234567",
+        "position": "Sales",
+        "experience": "Experience",
+    }
+    url = "/api/v1/recruitment/with-resume"
+    document = b"%PDF-1.4\nexample\n%%EOF"
+
+    def send(content):
+        return client.post(
+            url,
+            data={"application": json.dumps(payload)},
+            files={"resume": ("resume.pdf", content, "application/pdf")},
+        )
+
+    assert send(b"invalid").status_code == 415
+    assert send(b"x" * (5 * 1024 * 1024 + 1)).status_code == 413
+    assert send(document).status_code == 204
+    assert send(document.replace(b"example", b"retry")).status_code == 204
+    download = f"/api/v1/admin/recruitment/{payload['id']}/resume"
+    assert client.get(download).status_code == 401
+    app.dependency_overrides[get_current_admin] = lambda: AdminUser(role="editor")
+    assert client.get(download).status_code == 403
+    app.dependency_overrides[get_current_admin] = lambda: AdminUser(role="admin")
+    [row] = client.get("/api/v1/admin/recruitment").json()
+    assert row["hasResume"] is True
+    response = client.get(download)
+    assert response.content == document
+    assert response.headers["content-disposition"].startswith("attachment;")
+    assert "no-store" in response.headers["cache-control"]
+    assert client.get(f"/api/v1/admin/recruitment/{uuid4()}/resume").status_code == 404
