@@ -60,10 +60,6 @@ export const cooperation: Question[] = [
   { key: "partTimeHours", label: "روزها و ساعات همکاری پاره‌وقت" },
   { key: "insured", label: "سابقه پرداخت حق بیمه دارید؟", options: yesNo },
   { key: "insuranceYears", label: "تعداد سال‌های سابقه بیمه", type: "number", max: 99 },
-  { key: "insuranceNumber", label: "شماره بیمه" },
-  { key: "smoking", label: "آیا سیگار می‌کشید؟", options: yesNo },
-  { key: "criminalHistory", label: "آیا سابقه کیفری دارید؟", options: yesNo },
-  { key: "criminalNotes", label: "توضیح سابقه کیفری", type: "textarea" },
   { key: "working", label: "آیا اکنون مشغول به کار هستید؟", options: yesNo },
   { key: "currentEmployer", label: "نام شرکت محل کار فعلی" },
   { key: "guarantee", label: "امکان ارائه ضمانت معتبر در زمان قرارداد را دارید؟", options: yesNo },
@@ -76,6 +72,10 @@ const historyLabels: Record<string, string> = { education: "تحصیلات", emp
 export const questionnaireLabels = Object.fromEntries<string>([
   ...[...personal, ...military, ...selfScores, ...abilities, ...cooperation].map(field => [field.key, field.label] as const),
   ["computerOther", "سایر مهارت‌های کامپیوتری"], ["computerSkills", "آشنایی با کامپیوتر"],
+  ["insuranceNumber", "شماره بیمه"],
+  ["smoking", "آیا سیگار می‌کشید؟"],
+  ["criminalHistory", "آیا سابقه کیفری دارید؟"],
+  ["criminalNotes", "توضیح سابقه کیفری"],
   ["declaration", "تأیید صحت اطلاعات"], ["signedDate", "تاریخ تأیید"], ["relocation", "آمادگی انتقال یا مأموریت"], ["guarantor", "نام و نسبت ضامن"],
   ...Object.entries(languages).flatMap(([group, fields]) => fields.map((field): [string, string] => [
     `${group}.${field.key}`, `${group === "english" ? "انگلیسی" : "زبان دیگر"} · ${field.label}`,
