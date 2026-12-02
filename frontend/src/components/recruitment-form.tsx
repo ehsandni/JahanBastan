@@ -5,6 +5,8 @@ import {
   abilities, computerSkills, cooperation, history, languages, military, personal,
   questionnaireLabels, selfScores, type Question,
 } from "./recruitment-questions";
+import { JalaliDateInput } from "@/components/admin/jalali-date-input";
+import { isoToJalaliInput } from "@/lib/persian-date";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 
 const fieldClass = "mt-2 block w-full rounded-xl border border-border bg-white px-4 py-3 focus:border-brand";
@@ -12,6 +14,12 @@ const fieldClass = "mt-2 block w-full rounded-xl border border-border bg-white p
 function Questions({ fields, prefix = "" }: { fields: Question[]; prefix?: string }) {
   return fields.map(({ key, label, options, type, max }) => {
     const name = `question.${prefix}${key}`;
+    if (key === "birthDate" || key === "start" || key === "end") {
+      return <div key={name}>
+        <span>{label}</span>
+        <JalaliDateInput name={name} ariaLabel={label} className={fieldClass} value={null} yearSelection />
+      </div>;
+    }
     return <label key={name} className={type === "textarea" ? "sm:col-span-2" : undefined}>
       {label}
       {options ? <select className={fieldClass} name={name}>
@@ -70,7 +78,10 @@ export function RecruitmentForm() {
     try {
       requestId.current ||= crypto.randomUUID();
       const answers = Object.fromEntries(Object.keys(questionnaireLabels)
-        .map(key => [key, String(fields.get(`question.${key}`) ?? "").trim()])
+        .map(key => {
+          const value = String(fields.get(`question.${key}`) ?? "").trim();
+          return [key, value && (key === "birthDate" || /\.(start|end)$/.test(key)) ? isoToJalaliInput(value) : value];
+        })
         .filter(([, value]) => value));
       const computer = fields.getAll("computerSkills").join("، ");
       if (computer) answers.computerSkills = computer;
