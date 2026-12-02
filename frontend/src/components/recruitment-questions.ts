@@ -64,12 +64,10 @@ export const cooperation: Question[] = [
   { key: "smoking", label: "آیا سیگار می‌کشید؟", options: yesNo },
   { key: "criminalHistory", label: "آیا سابقه کیفری دارید؟", options: yesNo },
   { key: "criminalNotes", label: "توضیح سابقه کیفری", type: "textarea" },
-  { key: "relocation", label: "برای انتقال یا مأموریت به شعب یا شهرستان‌های دیگر آمادگی دارید؟", options: yesNo },
   { key: "working", label: "آیا اکنون مشغول به کار هستید؟", options: yesNo },
   { key: "currentEmployer", label: "نام شرکت محل کار فعلی" },
   { key: "guarantee", label: "امکان ارائه ضمانت معتبر در زمان قرارداد را دارید؟", options: yesNo },
   { key: "guaranteeType", label: "نوع ضمانت", options: ["سفته", "چک"] },
-  { key: "guarantor", label: "نام و نسبت ضامن" },
   { key: "expectedPay", label: "حداقل حقوق و مزایای ماهانه مورد انتظار (ریال)" },
 ];
 
@@ -78,7 +76,7 @@ const historyLabels: Record<string, string> = { education: "تحصیلات", emp
 export const questionnaireLabels = Object.fromEntries<string>([
   ...[...personal, ...military, ...selfScores, ...abilities, ...cooperation].map(field => [field.key, field.label] as const),
   ["computerOther", "سایر مهارت‌های کامپیوتری"], ["computerSkills", "آشنایی با کامپیوتر"],
-  ["declaration", "تأیید صحت اطلاعات"], ["signedDate", "تاریخ تأیید"],
+  ["declaration", "تأیید صحت اطلاعات"], ["signedDate", "تاریخ تأیید"], ["relocation", "آمادگی انتقال یا مأموریت"], ["guarantor", "نام و نسبت ضامن"],
   ...Object.entries(languages).flatMap(([group, fields]) => fields.map((field): [string, string] => [
     `${group}.${field.key}`, `${group === "english" ? "انگلیسی" : "زبان دیگر"} · ${field.label}`,
   ])),
