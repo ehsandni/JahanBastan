@@ -49,7 +49,7 @@ def test_submit_retry_and_private_inbox(inbox_client):
     payload = {
         "id": str(uuid4()),
         "fullName": "Test Applicant",
-        "phone": "۰۹۱۲۱۲۳۴۵۶۷",
+        "phone": "غ°غ¹غ±غ²غ±غ²غ³غ´غµغ¶غ·",
         "position": "Sales",
         "experience": "Tour sales",
     }
@@ -107,3 +107,51 @@ def test_private_resume_upload_and_download(inbox_client):
     assert response.headers["content-disposition"].startswith("attachment;")
     assert "no-store" in response.headers["cache-control"]
     assert client.get(f"/api/v1/admin/recruitment/{uuid4()}/resume").status_code == 404
+
+
+def test_questionnaire_and_photo_are_available_only_in_private_inbox(inbox_client):
+    import json
+    from io import BytesIO
+
+    from PIL import Image
+
+    client, app = inbox_client
+    answers = {"education.0.degree": "Bachelor", "english.reading": "Good"}
+    payload = {
+        "id": str(uuid4()),
+        "fullName": "Test Applicant",
+        "phone": "09121234567",
+        "position": "Sales",
+        "experience": "Tour sales",
+        "answers": answers,
+    }
+    with BytesIO() as buffer:
+        Image.new("RGB", (4, 4), "white").save(buffer, "PNG")
+        photo = buffer.getvalue()
+    url = "/api/v1/recruitment/with-resume"
+    form = {"application": json.dumps(payload)}
+    assert (
+        client.post(
+            url, data=form, files={"photo": ("photo.png", b"invalid", "image/png")}
+        ).status_code
+        == 415
+    )
+    assert (
+        client.post(
+            url, data=form, files={"photo": ("photo.png", photo, "image/png")}
+        ).status_code
+        == 204
+    )
+
+    inbox = "/api/v1/admin/recruitment"
+    photo_url = f"{inbox}/{payload['id']}/photo"
+    assert client.get(photo_url).status_code == 401
+    app.dependency_overrides[get_current_admin] = lambda: AdminUser(role="editor")
+    assert client.get(photo_url).status_code == 403
+    app.dependency_overrides[get_current_admin] = lambda: AdminUser(role="admin")
+    [row] = client.get(inbox).json()
+    assert row["answers"] == answers and row["hasPhoto"] is True
+    assert row["hasResume"] is False
+    response = client.get(photo_url)
+    assert response.content == photo
+    assert response.headers["cache-control"] == "private, no-store"

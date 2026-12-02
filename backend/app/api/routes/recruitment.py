@@ -1,3 +1,4 @@
+from pathlib import PurePath
 from typing import Annotated
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from pydantic import ValidationError
 from app.api.dependencies.auth import AdminManager, DatabaseSession, TrustedOrigin
 from app.core.config import get_settings
 from app.repositories.recruitment import (
+    application_photo,
     application_resume,
     list_applications,
     submit_application,
@@ -30,25 +32,41 @@ async def apply(
 
 
 MAX_RESUME_BYTES = 5 * 1024 * 1024
+MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
 
 @router.post("/recruitment/with-resume", status_code=204)
 async def apply_with_resume(
-    application: Annotated[str, Form(max_length=32000)],
-    resume: Annotated[UploadFile, File()],
+    application: Annotated[str, Form(max_length=65536)],
     session: DatabaseSession,
     _origin: TrustedOrigin,
+    resume: Annotated[UploadFile | None, File()] = None,
+    photo: Annotated[UploadFile | None, File()] = None,
 ) -> Response:
     try:
         payload = ApplicationInput.model_validate_json(application)
     except ValidationError as exc:
         raise HTTPException(422, "Invalid application details.") from exc
-    content = await resume.read(MAX_RESUME_BYTES + 1)
-    if len(content) > MAX_RESUME_BYTES:
-        raise HTTPException(413, "Resume exceeds the file size limit.")
-    validate_document_bytes(content, "pdf")
-    document = await encode_private_document(content, get_settings())
-    await submit_application(session, payload, document)
+    document = None
+    if resume is not None:
+        content = await resume.read(MAX_RESUME_BYTES + 1)
+        if len(content) > MAX_RESUME_BYTES:
+            raise HTTPException(413, "Resume exceeds the file size limit.")
+        validate_document_bytes(content, "pdf")
+        document = await encode_private_document(content, get_settings())
+
+    portrait = None
+    if photo is not None:
+        extension = PurePath(photo.filename or "").suffix.casefold()
+        if extension not in {".jpg", ".jpeg", ".png"}:
+            raise HTTPException(415, "Unsupported portrait format.")
+        content = await photo.read(MAX_PHOTO_BYTES + 1)
+        if len(content) > MAX_PHOTO_BYTES:
+            raise HTTPException(413, "Portrait exceeds the file size limit.")
+        validate_document_bytes(content, extension)
+        portrait = await encode_private_document(content, get_settings())
+
+    await submit_application(session, payload, document, portrait)
     return Response(status_code=204)
 
 
@@ -64,6 +82,26 @@ async def download_resume(
         media_type="application/pdf",
         headers={
             "Content-Disposition": 'attachment; filename="resume.pdf"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/admin/recruitment/{application_id}/photo")
+async def download_photo(
+    application_id: UUID, session: DatabaseSession, _admin: AdminManager
+) -> Response:
+    document = await application_photo(session, application_id)
+    if document is None:
+        raise HTTPException(404, "Portrait not found.")
+    content = decode_private_document(document, get_settings())
+    extension = "png" if content.startswith(b"\x89PNG") else "jpg"
+    return Response(
+        content,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="portrait.{extension}"',
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         },
