@@ -523,6 +523,7 @@ class TourUpdate(CatalogSchema):
 
 
 class AdminTour(TourWrite):
+    combined_packages: list[TourCombinedPackageWrite] = Field(default_factory=list)
     id: int
     external_crm_id: str
     crm_updated_at: datetime
