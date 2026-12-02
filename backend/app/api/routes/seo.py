@@ -27,7 +27,14 @@ router = APIRouter(
 @router.post("/{operation}")
 async def seo_operation(
     operation: Literal[
-        "inventory", "context", "read", "draft", "publish", "update", "rollback"
+        "inventory",
+        "context",
+        "read",
+        "receipt",
+        "draft",
+        "publish",
+        "update",
+        "rollback",
     ],
     payload: SeoRequest,
     session: DatabaseSession,

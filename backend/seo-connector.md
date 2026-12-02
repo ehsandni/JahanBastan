@@ -26,6 +26,8 @@ a Bearer token and scoped to `site: "jahan-bastan"`.
   `data.changeId`. Undoing a publication returns the article to its draft
   state. The saved version must still match.
 - Send a fresh `requestId` per write, reusing it for an identical retry.
+  `receipt` reads its original committed response using only `site`,
+  `requestId` and an empty `data` object. An absent receipt returns 404.
   Every existing record write requires `resourceId` and `expectedVersion`.
   A revision conflict or reused request ID with changed arguments returns 409.
   The change and its replay receipt commit together.

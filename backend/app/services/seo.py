@@ -213,6 +213,21 @@ async def change(session: AsyncSession, op: str, payload: SeoRequest) -> tuple:
 
 
 async def run_operation(session: AsyncSession, op: str, payload: SeoRequest) -> dict:
+    if op == "receipt":
+        if (
+            not payload.requestId
+            or payload.data
+            or payload.resourceId
+            or payload.expectedVersion
+        ):
+            raise HTTPException(422, "A receipt lookup takes only requestId")
+        result = await session.scalar(
+            text("SELECT result FROM seo_operations WHERE request_id=:rid"),
+            {"rid": payload.requestId},
+        )
+        if result is None:
+            raise HTTPException(404, "Receipt not found")
+        return result
     if op == "inventory":
         return await inventory(session, payload.data)
     if op == "context" and not payload.resourceId:

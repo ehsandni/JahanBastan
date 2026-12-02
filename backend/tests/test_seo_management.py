@@ -77,10 +77,12 @@ def test_editorial_contract(monkeypatch):
                     )
 
                 assert (await post("inventory")).status_code == 401
+                assert (await post("receipt", requestId=rid)).status_code == 401
                 client.headers["authorization"] = (
                     "Bearer " + os.environ["SEO_SERVICE_TOKEN"]
                 )
                 assert (await post("inventory", site="ghestiroo")).status_code == 422
+                assert (await post("receipt", requestId=rid)).status_code == 404
                 first, second = await asyncio.gather(
                     post("draft", **payload), post("draft", **payload)
                 )
@@ -106,6 +108,8 @@ def test_editorial_contract(monkeypatch):
 
                 pub = await post("publish", **command(item, "p"))
                 assert pub.status_code == 200, pub.text
+                receipt = await post("receipt", requestId=rid, data={})
+                assert receipt.status_code == 200 and receipt.json() == item
                 assert (await client.get(article_url)).json()["body"] == payload[
                     "data"
                 ]["body"]
