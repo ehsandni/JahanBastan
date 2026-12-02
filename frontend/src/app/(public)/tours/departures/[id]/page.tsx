@@ -13,14 +13,27 @@ import { Container } from "@/components/ui/container";
 import { TourDetailTabs } from "@/components/content/tour-detail-tabs";
 import { formatPersianDate } from "@/lib/persian-date";
 import { getDepartures, hotelImages } from "../catalog";
+import { cache } from "react";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
+const readDepartures = cache(getDepartures);
+export async function generateMetadata({ params }: { params: Promise<{id:string}> }): Promise<Metadata> {
+  const {id} = await params;
+  const selected = (await readDepartures()).find(item => item.id === id);
+  if (!selected || selected.previewOnly) return { robots: { index: false, follow: false } };
+  return {
+    title: selected.title,
+    description: selected.details?.summary || selected.description,
+    alternates: { canonical: `/tours/departures/${encodeURIComponent(id)}/` },
+  };
+}
 const time = (value: string) => new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran" }).format(new Date(value));
 
 export default async function DepartureProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [departures, settings] = await Promise.all([
-    getDepartures(),
+    readDepartures(),
     apiGet<{ socialLinks: Record<string, string> }>("/settings").catch(() => ({ socialLinks: {} as Record<string, string> })),
   ]);
   const selected = departures.find(item => item.id === id);

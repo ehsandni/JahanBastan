@@ -41,6 +41,7 @@ from app.api.routes.operations import (
 )
 from app.api.routes.payments import router as payments_router
 from app.api.routes.recruitment import router as recruitment_router
+from app.api.routes.seo import router as seo_router
 from app.api.routes.support import admin_router as admin_support_router
 from app.api.routes.support import public_router as public_support_router
 from app.api.routes.visa_applications import router as visa_applications_router
@@ -76,6 +77,7 @@ router.include_router(
     admin_visa_applications_router, prefix=get_settings().API_V1_PREFIX
 )
 router.include_router(catalog_router, prefix=get_settings().API_V1_PREFIX)
+router.include_router(seo_router, prefix=get_settings().API_V1_PREFIX)
 router.include_router(customer_checkout_router, prefix=get_settings().API_V1_PREFIX)
 router.include_router(admin_checkout_router, prefix=get_settings().API_V1_PREFIX)
 router.include_router(
