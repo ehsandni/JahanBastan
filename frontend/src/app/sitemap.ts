@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 
 import { apiGet } from "@/lib/api/client";
 import { absoluteSiteUrl } from "@/lib/site-url";
+import { getDepartures } from "./(public)/tours/departures/catalog";
+
+export const dynamic = "force-dynamic";
 
 const staticRoutes = [
   "",
@@ -52,12 +55,13 @@ async function fetchAllSlugs(path: string): Promise<SlugItem[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [tours, destinations, hotels, articles, services] = await Promise.all([
+  const [tours, destinations, hotels, articles, services, departures] = await Promise.all([
     fetchAllSlugs("/tours"),
     fetchAllSlugs("/destinations"),
     fetchAllSlugs("/hotels"),
     fetchAllSlugs("/articles"),
     fetchAllSlugs("/services"),
+    getDepartures(),
   ]);
 
   const staticPages: MetadataRoute.Sitemap = staticRoutes.map((route) => ({
@@ -67,6 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const dynamicPages: MetadataRoute.Sitemap = [
+    ...departures.filter(item => !item.previewOnly).map(item => ({ url: absoluteSiteUrl(`/tours/departures/${encodeURIComponent(item.id)}/`), changeFrequency: "daily" as const, priority: 0.9 })),
     ...tours.map(({ slug }) => ({ url: absoluteSiteUrl(`/tours/${slug}/`), changeFrequency: "daily" as const, priority: 0.9 })),
     ...destinations.map(({ slug }) => ({ url: absoluteSiteUrl(`/destinations/${slug}/`), changeFrequency: "weekly" as const, priority: 0.8 })),
     ...hotels.map(({ slug }) => ({ url: absoluteSiteUrl(`/hotels/${slug}/`), changeFrequency: "weekly" as const, priority: 0.8 })),

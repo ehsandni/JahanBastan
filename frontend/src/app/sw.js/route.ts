@@ -6,7 +6,13 @@ import { join } from "node:path";
 export const dynamic = "force-static";
 
 export async function GET() {
-  const source = await readFile(join(process.cwd(), "src/pwa/service-worker.js"), "utf8");
+  let source: string;
+  try {
+    source = await readFile(join(process.cwd(), "src/pwa/service-worker.js"), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
   return new Response(`const BUILD_VERSION = ${JSON.stringify(new Date().toISOString())};\n${source}`, {
     headers: {
       "Content-Type": "application/javascript; charset=utf-8",
