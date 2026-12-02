@@ -76,14 +76,14 @@ export const cooperation: Question[] = [
 const historyLabels: Record<string, string> = { education: "تحصیلات", employment: "سابقه شغلی", training: "دوره آموزشی" };
 
 export const questionnaireLabels = Object.fromEntries<string>([
-  ...[...personal, ...military, ...selfScores, ...abilities, ...cooperation].map(field => [field.key, field.label]),
+  ...[...personal, ...military, ...selfScores, ...abilities, ...cooperation].map(field => [field.key, field.label] as const),
   ["computerOther", "سایر مهارت‌های کامپیوتری"], ["computerSkills", "آشنایی با کامپیوتر"],
   ["declaration", "تأیید صحت اطلاعات"], ["signedDate", "تاریخ تأیید"],
-  ...Object.entries(languages).flatMap(([group, fields]) => fields.map(field => [
+  ...Object.entries(languages).flatMap(([group, fields]) => fields.map((field): [string, string] => [
     `${group}.${field.key}`, `${group === "english" ? "انگلیسی" : "زبان دیگر"} · ${field.label}`,
   ])),
   ...Object.entries(history).flatMap(([group, fields]) =>
-    Array.from({ length: group === "training" ? 4 : 5 }, (_, row) => fields.map(field => [
+    Array.from({ length: group === "training" ? 4 : 5 }, (_, row) => fields.map((field): [string, string] => [
       `${group}.${row}.${field.key}`, `${historyLabels[group]} ${row + 1} · ${field.label}`,
     ])).flat(),
   ),
