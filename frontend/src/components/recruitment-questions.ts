@@ -75,7 +75,7 @@ export const cooperation: Question[] = [
 
 const historyLabels: Record<string, string> = { education: "تحصیلات", employment: "سابقه شغلی", training: "دوره آموزشی" };
 
-export const questionnaireLabels = Object.fromEntries([
+export const questionnaireLabels = Object.fromEntries<string>([
   ...[...personal, ...military, ...selfScores, ...abilities, ...cooperation].map(field => [field.key, field.label]),
   ["computerOther", "سایر مهارت‌های کامپیوتری"], ["computerSkills", "آشنایی با کامپیوتر"],
   ["declaration", "تأیید صحت اطلاعات"], ["signedDate", "تاریخ تأیید"],

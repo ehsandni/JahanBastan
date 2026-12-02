@@ -63,7 +63,10 @@ async def apply_with_resume(
         content = await photo.read(MAX_PHOTO_BYTES + 1)
         if len(content) > MAX_PHOTO_BYTES:
             raise HTTPException(413, "Portrait exceeds the file size limit.")
-        validate_document_bytes(content, extension)
+        try:
+            validate_document_bytes(content, extension)
+        except SyntaxError as exc:
+            raise HTTPException(415, "Invalid portrait structure.") from exc
         portrait = await encode_private_document(content, get_settings())
 
     await submit_application(session, payload, document, portrait)
