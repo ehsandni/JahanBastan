@@ -713,7 +713,10 @@ async def delete_admin_hotel(
 
 async def finish_catalog_command(session: DatabaseSession) -> None:
     """Let the connector commit native changes and the replay result atomically."""
-    if isinstance(session.info, dict) and session.info.get("nora_atomic") is True:
+    if isinstance(session.info, dict) and (
+        session.info.get("nora_atomic") is True
+        or session.info.get("editorial_atomic") is True
+    ):
         await session.flush()
     else:
         await session.commit()

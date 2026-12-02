@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     CUSTOMER_LOGIN_MAX_ATTEMPTS: int = Field(default=5, ge=3, le=20)
     CUSTOMER_LOCKOUT_MINUTES: int = Field(default=15, ge=1, le=1440)
     PUBLIC_SITE_URL: str = "http://localhost:3000"
+    SEO_SERVICE_TOKEN: SecretStr | None = None
     NORA_CONNECTOR_ENCRYPTION_KEY: SecretStr | None = None
     NORA_PRESENCE_ENABLED: bool = False
     PASSWORD_RESET_TTL_MINUTES: int = Field(default=30, ge=5, le=1440)

@@ -35,9 +35,11 @@ async function fetchAllSlugs(path: string): Promise<SlugItem[]> {
     const page = await apiGet<SlugPage>(
       `${path}${separator}pageSize=${PAGE_SIZE}&offset=${offset}`,
       { cache: "no-store" },
-    ).catch(() => null);
-
-    if (!page) return items;
+    );
+    if (page.total !== undefined && page.items.length < PAGE_SIZE &&
+        offset + page.items.length < page.total) {
+      throw new Error("Incomplete sitemap source: " + path);
+    }
     items.push(...page.items);
 
     if (
