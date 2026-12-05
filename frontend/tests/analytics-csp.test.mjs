@@ -24,7 +24,11 @@ const { proxy } = load("../src/proxy.ts", {
 });
 
 test("GA4 network permissions follow the public page policy", () => {
-  for (const [pathname, allowed] of [["/", true], ["/tours/europe/", true], ["/account/", false], ["/admin/", false]]) {
+  const pages = [
+    ["/", true], ["/tours/europe/", true], ["/account/", false], ["/admin/", false],
+    ["/services/flights/checkout/", false], ["/tours/reservation/", false], ["/tours/resume/", false],
+  ];
+  for (const [pathname, allowed] of pages) {
     const url = "https://jahanbastan.ir" + pathname;
     const csp = proxy(new NextRequest(url)).headers.get("Content-Security-Policy");
     assert.ok(csp);

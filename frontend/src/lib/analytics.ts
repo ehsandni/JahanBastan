@@ -6,6 +6,7 @@ const PUBLIC_SECTIONS = new Set([
 ]);
 
 export function isPublicAnalyticsPath(pathname: string): boolean {
+  if (/^\/(?:services\/flights\/checkout|tours\/(?:reservation|resume))(?:\/|$)/.test(pathname)) return false;
   const section = pathname.split("/")[1];
   return !section || PUBLIC_SECTIONS.has(section);
 }
