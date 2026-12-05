@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isPublicAnalyticsPath } from "./lib/analytics";
 import { NORA_API_PREFIX, proxyNoraRequest } from "./lib/nora-api-proxy";
 
 export function proxy(request: NextRequest) {
@@ -26,6 +27,10 @@ export function proxy(request: NextRequest) {
   }
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDevelopment = process.env.NODE_ENV === "development";
+  const analyticsResources = isPublicAnalyticsPath(pathname)
+    ? " https://www.googletagmanager.com https://*.google-analytics.com"
+    : "";
+  const analyticsConnections = analyticsResources ? `${analyticsResources} https://*.google.com` : "";
   const csp = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -34,8 +39,8 @@ export function proxy(request: NextRequest) {
     "object-src 'none'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "connect-src 'self' https://ua.yektanet.com https://event.yektanet.com https://audience.yektanet.com https://biscotti.yektanet.com https://cdn.yektanet.com",
-    "img-src 'self' data: blob: https://avinaofficial.ir https://www.adalyahotels.com https://trustseal.enamad.ir https://ua.yektanet.com https://biscotti.yektanet.com https://cdn.yektanet.com",
+    `connect-src 'self' https://ua.yektanet.com https://event.yektanet.com https://audience.yektanet.com https://biscotti.yektanet.com https://cdn.yektanet.com${analyticsConnections}`,
+    `img-src 'self' data: blob: https://avinaofficial.ir https://www.adalyahotels.com https://trustseal.enamad.ir https://ua.yektanet.com https://biscotti.yektanet.com https://cdn.yektanet.com${analyticsResources}`,
     "font-src 'self' data:",
     "frame-src https://www.google.com https://maps.google.com https://cdn.yektanet.com",
     ...(request.nextUrl.protocol === "https:"

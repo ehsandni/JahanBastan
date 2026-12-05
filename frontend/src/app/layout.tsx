@@ -76,7 +76,7 @@ export default async function RootLayout({
           ` }} />
         )}
       </head>
-      <body className="flex min-h-full flex-col antialiased"><PwaProvider>{children}</PwaProvider><SupportChatWidget /><Suspense fallback={null}><GoogleAnalytics /><NoraPresence /></Suspense></body>
+      <body className="flex min-h-full flex-col antialiased"><PwaProvider>{children}</PwaProvider><SupportChatWidget /><Suspense fallback={null}><GoogleAnalytics nonce={nonce} /><NoraPresence /></Suspense></body>
     </html>
   );
 }
