@@ -12,7 +12,7 @@ type AnalyticsWindow = Window & {
   "ga-disable-G-6GYSK29XHN"?: boolean;
 };
 
-export function GoogleAnalytics() {
+export function GoogleAnalytics({ nonce }: { nonce?: string }) {
   const pathname = usePathname();
   const lastPage = useRef<string | null>(null);
 
@@ -59,5 +59,5 @@ export function GoogleAnalytics() {
   // No tag is loaded on an initial visit to an account, payment or admin page.
   if (process.env.NODE_ENV !== "production" || !pathname || !analyticsPageUrl(`https://jahanbastan.ir${pathname}`)) return null;
 
-  return <Script id="jahan-bastan-google-analytics" src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="afterInteractive" />;
+  return <Script id="jahan-bastan-google-analytics" nonce={nonce} src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="afterInteractive" />;
 }

@@ -5,12 +5,16 @@ const PUBLIC_SECTIONS = new Set([
   "installments", "privacy", "services", "terms", "tours", "travel-guide",
 ]);
 
+export function isPublicAnalyticsPath(pathname: string): boolean {
+  const section = pathname.split("/")[1];
+  return !section || PUBLIC_SECTIONS.has(section);
+}
+
 export function analyticsPageUrl(rawUrl: string): string | null {
   try {
     const url = new URL(rawUrl);
     if (url.protocol !== "https:" || !["jahanbastan.ir", "www.jahanbastan.ir"].includes(url.hostname)) return null;
-    const section = url.pathname.split("/")[1];
-    if (section && !PUBLIC_SECTIONS.has(section)) return null;
+    if (!isPublicAnalyticsPath(url.pathname)) return null;
     // Query strings and fragments can contain contact details or access tokens.
     return `${url.origin}${url.pathname}`;
   } catch {
