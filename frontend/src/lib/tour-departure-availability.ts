@@ -16,9 +16,16 @@ export function tourDepartureUnavailableLabel(departure: TourDepartureAvailabili
 
 type AdultPrices = { doublePrice: string | null; singlePrice: string | null };
 
+export function hasHotelRoomPrice(offer: AdultPrices) {
+  return Number(offer.doublePrice) > 0 || Number(offer.singlePrice) > 0;
+}
+
+export function isListedHotelOffer(offer: AdultPrices & { isAvailable: boolean }) {
+  return offer.isAvailable && hasHotelRoomPrice(offer);
+}
+
 export function hasAvailableHotelRoom(offer: AdultPrices & { isAvailable: boolean; capacityRemaining: number | null }) {
-  return offer.isAvailable && offer.capacityRemaining !== 0
-    && (Number(offer.doublePrice) > 0 || Number(offer.singlePrice) > 0);
+  return isListedHotelOffer(offer) && offer.capacityRemaining !== 0;
 }
 
 export function hasBookableTourPackage(
@@ -28,7 +35,7 @@ export function hasBookableTourPackage(
   return Boolean(departure.departureDate) && isTourDepartureBookable(departure) && (
     departure.hotelPrices.some(hasAvailableHotelRoom) || packages.some(item =>
       item.departurePrices?.some(price => price.departureId === departure.id && price.regularFlightPrice != null
-        && (Number(price.doublePrice) > 0 || Number(price.singlePrice) > 0)))
+        && hasHotelRoomPrice(price)))
   );
 }
 

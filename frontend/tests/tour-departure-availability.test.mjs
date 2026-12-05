@@ -154,3 +154,38 @@ test("catalogue sale dates require a usable dated offer and derive missing retur
   assert.equal(tourReturnDate("2026-11-30", "2026-12-08", 7), "2026-12-08");
   assert.equal(tourReturnDate("2026-11-30", null), null);
 });
+
+test("hotel cards only show active priced variants of the selected stay", () => {
+  const h = componentHarness();
+  const Hotel = h.load("components/content/tour-hotel-filter.tsx").TourHotelFilter;
+  const stay = departure(1);
+  const base = stay.hotelPrices[0];
+  stay.hotelPrices.push(
+    { ...base, id: 21, isAvailable: false },
+    { ...base, id: 22, doublePrice: "0", singlePrice: null, infantPrice: "99" },
+    { ...base, id: 23, doublePrice: null, roomType: "Suite" },
+    { ...base, id: 24, capacityRemaining: 0 },
+  );
+  const otherStay = { ...departure(2), departureDate: stay.departureDate, nights: 7 };
+  const props = { departures: [stay, otherStay], initialDepartureId: 1, exchangeRates: {} };
+  const ids = () => elements(h.render(Hotel, props), n => n.type === "article").map(n => Number(n.key));
+  assert.deepEqual(ids(), [1, 23, 24]);
+  h.listeners.get("tour-hotels-duration-selected")({ detail: { departureId: 2 } });
+  assert.deepEqual(ids(), [2]);
+});
+
+test("combined hotel cards exclude unpriced rows and rates for other departures", () => {
+  const h = componentHarness();
+  const { DatedCombinedPackages } = h.load("components/content/dated-combined-packages.tsx");
+  const rate = { id: 10, departureId: 1, doublePrice: "50" };
+  const packages = [
+    { id: 1, departurePrices: [rate] },
+    { id: 2, departurePrices: [{ ...rate, doublePrice: "0", infantPrice: "5" }] },
+    { id: 3, departurePrices: [{ ...rate, departureId: 2 }] },
+  ];
+  const cards = (rows) => elements(h.render(DatedCombinedPackages, {
+    packages: rows, departures: [departure(1), departure(2)], initialDepartureId: 1,
+  }), n => Boolean(n.props.item)).map(n => n.props.item.id);
+  assert.deepEqual(cards(packages), [1]);
+  assert.deepEqual(cards([{ id: 4, singlePrice: "60" }, { id: 5 }]), [4]);
+});

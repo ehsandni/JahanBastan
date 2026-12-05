@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CombinedPackageCard } from "@/components/content/combined-package-card";
 import { SiteSelect } from "@/components/ui/site-select";
-import { setTourDepartureUrl, tourReturnDate } from "@/lib/tour-departure-availability";
+import { hasHotelRoomPrice, setTourDepartureUrl, tourReturnDate } from "@/lib/tour-departure-availability";
 import { formatPersianDate } from "@/lib/persian-date";
 import type { PublicCombinedPackage } from "@/types/combined-pricing";
 import type { ExchangeRates } from "@/lib/currency-conversion";
@@ -78,9 +78,9 @@ export function DatedCombinedPackages({ packages, departures, country, standalon
   const { selected, hasDatedPrices } = useCombinedDeparture(departures, packages, initialDepartureId);
   if (!packages.length) return null;
   const offers = packages.flatMap((item) => {
-    if (!hasDatedPrices) return [item];
+    if (!hasDatedPrices) return hasHotelRoomPrice(item) ? [item] : [];
     const price = item.departurePrices?.find((rate) => rate.departureId === selected?.id);
-    return price ? [{
+    return price && hasHotelRoomPrice(price) ? [{
       ...item,
       ...price,
       id: item.id,

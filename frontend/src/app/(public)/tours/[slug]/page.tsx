@@ -1,5 +1,5 @@
 import { TourProfileFacts } from "@/components/content/tour-profile-facts";
-import { hasAvailableHotelRoom, hasBookableTourPackage, isTourDepartureBookable } from "@/lib/tour-departure-availability";
+import { hasAvailableHotelRoom, hasBookableTourPackage, isListedHotelOffer, isTourDepartureBookable } from "@/lib/tour-departure-availability";
 import { TourDepartureSelect, DatedCombinedPackages } from "@/components/content/dated-combined-packages";
 import type { PublicCombinedPackage } from "@/types/combined-pricing";
 import type { Metadata } from "next";
@@ -307,7 +307,7 @@ export default async function TourPage({ params, searchParams }: Props) {
   const flightDepartures = item.departures.filter(hasDepartureFlightDetails);
   const hasDates = datedDepartures.length > 0;
   const hasStandaloneHotels = item.departures.some((departure) =>
-    departure.hotelPrices.some((offer) => offer.isAvailable !== false),
+    departure.hotelPrices.some(isListedHotelOffer),
   );
   const hasCombinedHotels = Boolean(item.combinedPackages?.length);
   const standaloneDates = item.departures.filter(departure =>

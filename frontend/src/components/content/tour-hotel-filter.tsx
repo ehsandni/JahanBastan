@@ -17,7 +17,7 @@ import { formatCurrency } from "@/lib/currency";
 import { TourPriceBreakdown } from "./tour-price-breakdown";
 import { summarizeTourPrice, toToman, type ExchangeRates } from "@/lib/currency-conversion";
 import { isFinalLocalTourPrice } from "@/lib/tour-price-currency";
-import { hasAvailableHotelRoom, isTourDepartureBookable, tourReturnDate, type TourDepartureAvailability } from "@/lib/tour-departure-availability";
+import { hasAvailableHotelRoom, isListedHotelOffer, isTourDepartureBookable, tourReturnDate, type TourDepartureAvailability } from "@/lib/tour-departure-availability";
 
 type RoomSelection = {
   double: number;
@@ -181,19 +181,13 @@ export function TourHotelFilter({
   }, []);
 
   const selectedDeparture = departureId === null ? availableDates[0] : availableDates.find((item) => item.id === departureId);
-  const activeDepartureId = selectedDeparture?.id ?? null;
   const packageOffers = useMemo<DatedHotelOffer[]>(
-    () =>
-      availableDates
-        .flatMap((departure) =>
-          departure.hotelPrices.map((hotelPrice) => ({
-            ...hotelPrice,
-            departure,
-          })),
-        )
+    () => {
+      if (!selectedDeparture) return [];
+      return selectedDeparture.hotelPrices.filter(isListedHotelOffer)
+        .map((offer) => ({ ...offer, departure: selectedDeparture }))
         .sort((first, second) => {
-          const available = (offer: DatedHotelOffer) => offer.isAvailable && offer.capacityRemaining !== 0 && rooms.some(room => room.key !== "infant" && Number(offer[room.price]) > 0);
-          const availabilityOrder = Number(available(second)) - Number(available(first));
+          const availabilityOrder = Number(hasAvailableHotelRoom(second)) - Number(hasAvailableHotelRoom(first));
           if (availabilityOrder) return availabilityOrder;
           const firstTotal = hotelOfferTotalToToman(first, exchangeRates);
           const secondTotal = hotelOfferTotalToToman(second, exchangeRates);
@@ -201,8 +195,9 @@ export function TourHotelFilter({
           if (firstTotal === null) return 1;
           if (secondTotal === null) return -1;
           return firstTotal - secondTotal;
-        }),
-    [availableDates, exchangeRates],
+        });
+    },
+    [selectedDeparture, exchangeRates],
   );
   const priceRangeStep = 500_000;
   const priceRangeLimit = useMemo(() => {
@@ -219,26 +214,24 @@ export function TourHotelFilter({
 
   const offers = useMemo(() => {
     return packageOffers.filter((offer) => {
-      const matchesDeparture = offer.departure.id === activeDepartureId;
       const hotelRegion = offer.hotel.region?.trim() || null;
       const matchesRegion = regionFilter === "all" || hotelRegion === regionFilter;
       const matchesStars = stars === "all" || offer.hotel.starRating === stars;
       const total = hotelOfferTotalToToman(offer, exchangeRates);
       const matchesPrice = (minimumRangeValue === 0 && maximumTotal === null)
         || (total !== null && total >= minimumRangeValue && (maximumTotal === null || total <= maximumRangeValue));
-      return matchesDeparture && matchesRegion && matchesStars && matchesPrice;
+      return matchesRegion && matchesStars && matchesPrice;
     });
-  }, [activeDepartureId, exchangeRates, maximumRangeValue, maximumTotal, minimumRangeValue, packageOffers, regionFilter, stars]);
+  }, [exchangeRates, maximumRangeValue, maximumTotal, minimumRangeValue, packageOffers, regionFilter, stars]);
 
   const regions = useMemo(
     () =>
       [...new Set(
         packageOffers
-          .filter((offer) => offer.departure.id === activeDepartureId)
           .map((offer) => offer.hotel.region?.trim())
           .filter((region): region is string => Boolean(region)),
       )].sort((first, second) => first.localeCompare(second, "fa")),
-    [activeDepartureId, packageOffers],
+    [packageOffers],
   );
   function updateQuantity(offer: DatedHotelOffer, room: typeof rooms[number], delta: number) {
     if (!offer.isAvailable || offer.capacityRemaining === 0 || !(Number(offer[room.price]) > 0)) return;
