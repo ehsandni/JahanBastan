@@ -408,9 +408,7 @@ class TourWrite(CatalogSchema):
     hotel_packages: list[TourHotelPackageWrite] = Field(
         default_factory=list, max_length=50
     )
-    combined_packages: list[TourCombinedPackageWrite] = Field(
-        default_factory=list, max_length=50
-    )
+    combined_packages: list[TourCombinedPackageWrite] = Field(default_factory=list)
     availability_status: str = Field(default="available", max_length=32)
     status: PublicationStatus = PublicationStatus.DRAFT
     is_home_recommended: bool = False
@@ -508,9 +506,7 @@ class TourUpdate(CatalogSchema):
     hotel_packages: list[TourHotelPackageWrite] | None = Field(
         default=None, max_length=50
     )
-    combined_packages: list[TourCombinedPackageWrite] | None = Field(
-        default=None, max_length=50
-    )
+    combined_packages: list[TourCombinedPackageWrite] | None = None
     availability_status: str | None = Field(default=None, max_length=32)
     status: PublicationStatus | None = None
     is_home_recommended: bool | None = None
@@ -523,7 +519,6 @@ class TourUpdate(CatalogSchema):
 
 
 class AdminTour(TourWrite):
-    combined_packages: list[TourCombinedPackageWrite] = Field(default_factory=list)
     id: int
     external_crm_id: str
     crm_updated_at: datetime
