@@ -27,10 +27,16 @@ class CombinedPreview(CatalogSchema):
     prices: dict[str, Decimal | str | None]
 
 
+class ImportedStay(CatalogSchema):
+    date: date
+    nights: int
+
+
 class CombinedImportResult(CatalogSchema):
     rows: int = Field(ge=1)
     packages: int = Field(ge=1)
     created_departures: int = Field(ge=0)
+    stays: list[ImportedStay] = Field(default_factory=list)
     created_packages: int = Field(default=0, ge=0)
     warnings: list[ImportMessage]
     combinations: list[CombinedPreview]

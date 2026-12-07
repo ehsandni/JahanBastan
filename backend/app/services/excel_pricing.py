@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from hashlib import sha256
 from io import BytesIO
@@ -237,6 +237,7 @@ PRICE_HEADER_ALIASES: dict[str, set[str]] = {
     },
 }
 OPTIONAL_PRICE_HEADER_ALIASES: dict[str, set[str]] = {
+    "stay_nights": {"stay_nights", "tour_nights", "شب‌های تور", "شب های تور"},
     "hotel_region": {
         "loc",
         "location",
@@ -424,6 +425,7 @@ class PriceImportRow:
     extra_currency: str | None = None
     hotel_region: str | None = None
     flight_included_in_package: bool = False
+    stay_nights: int | None = None
 
 
 def _text(value: Any) -> str:
@@ -754,6 +756,8 @@ def build_tour_price_template(template_content: bytes) -> bytes:
         extra_column = sheet.max_column + 1
         sheet.cell(1, extra_column, "EXTRA")
         header_by_field["extra_price"] = extra_column
+    if "stay_nights" not in header_by_field:
+        sheet.cell(1, sheet.max_column + 1, "شب‌های تور")
     no_bed_column = header_by_field.get("child_without_bed_price", 10)
     sheet.cell(1, no_bed_column).comment = Comment(
         "اگر قیمت کودک بدون تخت ارزی باشد، هزینه پرواز کودک با تخت نیز "
@@ -940,10 +944,12 @@ def _resolve_unnamed_room_offers(
     blank_flights: dict[str, set[int]],
 ) -> list[PriceImportRow]:
     """Keep differently priced unnamed rooms distinct and inherit shared flights."""
-    hotel_groups: dict[tuple[date, str], list[PriceImportRow]] = {}
+    hotel_groups: dict[tuple[date, int | None, str], list[PriceImportRow]] = {}
     for row in rows:
         identity = _hotel_identity_key(row.hotel_name or row.hotel_code)
-        hotel_groups.setdefault((row.departure_date, identity), []).append(row)
+        hotel_groups.setdefault(
+            (row.departure_date, row.stay_nights, identity), []
+        ).append(row)
     resolved = {row.row_number: row for row in rows}
     for hotel_rows in hotel_groups.values():
         service_groups: dict[str, list[PriceImportRow]] = {}
@@ -1079,6 +1085,11 @@ def parse_price_workbook(
                     blank_flights.setdefault(flight_field, set()).add(row_number)
             warnings: list[str] = []
             text_values = {key: _text(cell.value) for key, cell in mapped.items()}
+            nights_text = text_values.get("stay_nights")
+            if nights_text and (
+                not nights_text.isdecimal() or not 1 <= int(nights_text) <= 365
+            ):
+                raise ValueError("شب‌های تور باید عددی صحیح بین ۱ تا ۳۶۵ باشد.")
             hotel_code = text_values.get("hotel_code", "").upper()
             hotel_name = text_values.get("hotel_name", "")
             if not hotel_code and not hotel_name:
@@ -1193,6 +1204,7 @@ def parse_price_workbook(
                 PriceImportRow(
                     row_number=row_number,
                     hotel_code=hotel_code,
+                    stay_nights=int(nights_text) if nights_text else None,
                     departure_date=parse_departure_date(mapped["departure_date"].value),
                     hotel_name=hotel_name or None,
                     hotel_region=text_values.get("hotel_region") or None,
@@ -1543,10 +1555,21 @@ async def load_tour_price_template_context(
     return True, departure_dates, hotels
 
 
+def _departure_nights(departure: TourDeparture) -> int | None:
+    nights = getattr(departure, "nights", None)
+    if (
+        nights is None
+        and departure.departure_date
+        and getattr(departure, "return_date", None)
+    ):
+        nights = (departure.return_date - departure.departure_date).days
+    return nights if nights and nights > 0 else None
+
+
 def _sync_tour_projection_from_import(
     tour: Tour,
-    grouped_rows: dict[date, list[PriceImportRow]],
-    departures_by_date: dict[date, TourDeparture],
+    grouped_rows: dict[tuple[date, int | None], list[PriceImportRow]],
+    departures_by_date: dict[tuple[date, int | None], TourDeparture],
     hotels_by_code: dict[str, Hotel],
 ) -> None:
     """Keep legacy tour listing fields aligned with imported structured prices."""
@@ -1562,7 +1585,7 @@ def _sync_tour_projection_from_import(
         departure.price_amount = base_row.double_price
         departure.currency = base_row.double_currency or base_row.package_currency
 
-    primary_date = min(grouped_rows)
+    primary_date = min(grouped_rows, key=lambda key: key[0])
     primary_rows = grouped_rows[primary_date]
     primary_row = next(
         (row for row in primary_rows if row.is_base_package),
@@ -1571,7 +1594,7 @@ def _sync_tour_projection_from_import(
     primary_departure = departures_by_date[primary_date]
     primary_hotel = hotels_by_code[primary_row.hotel_code]
 
-    tour.departure_date = primary_date
+    tour.departure_date = primary_date[0]
     tour.hotel_id = primary_hotel.id
     tour.hotel_name = primary_hotel.name
     tour.price_amount = primary_row.double_price
@@ -1666,11 +1689,82 @@ async def upsert_tour_departure_prices(
     created_hotels: list[Hotel] = []
     errors: list[dict[str, Any]] = []
     identity_warnings: list[dict[str, Any]] = []
-    grouped_rows: dict[date, list[PriceImportRow]] = {}
-    offer_keys: set[tuple[date, str, str, str]] = set()
+    grouped_rows: dict[tuple[date, int | None], list[PriceImportRow]] = {}
+    target = (
+        next((item for item in departures if item.id == departure_id), None)
+        if departure_id
+        else None
+    )
+    known_nights = {_departure_nights(item) for item in departures} - {None}
+    file_nights: dict[date, set[int]] = {}
+    for row in rows:
+        if row.stay_nights:
+            file_nights.setdefault(row.departure_date, set()).add(row.stay_nights)
+    departures_by_date: dict[tuple[date, int | None], TourDeparture] = {}
+    offer_keys: set[tuple[date, int | None, str, str, str]] = set()
     resolved_rows: list[PriceImportRow] = []
     for source_row in rows:
         row = source_row
+        nights = row.stay_nights
+        candidates = [
+            item for item in departures if item.departure_date == row.departure_date
+        ]
+        if departure_id is not None:
+            if (
+                len(file_nights.get(row.departure_date, set())) > 1
+                or target is None
+                or target not in candidates
+                or (nights and _departure_nights(target) not in (None, nights))
+            ):
+                errors.append(
+                    {
+                        "row": row.row_number,
+                        "message": "تاریخ و شب فایل با پکیج انتخابی متفاوت است.",
+                    }
+                )
+                continue
+            candidates = [target]
+        elif nights:
+            if not (
+                len(candidates) == 1
+                and _departure_nights(candidates[0]) is None
+                and len(file_nights[row.departure_date]) == 1
+            ):
+                candidates = [
+                    item for item in candidates if _departure_nights(item) == nights
+                ]
+        elif (
+            row.departure_date in file_nights
+            or len(candidates) > 1
+            or (not candidates and len(known_nights) > 1)
+        ):
+            errors.append(
+                {
+                    "row": row.row_number,
+                    "message": "«شب‌های تور» را وارد یا نوبت را در پنل انتخاب کنید.",
+                }
+            )
+            continue
+        if len(candidates) > 1:
+            errors.append(
+                {
+                    "row": row.row_number,
+                    "message": "نوبت تکراری است؛ پکیج را در پنل انتخاب کنید.",
+                }
+            )
+            continue
+        if candidates:
+            nights = (
+                _departure_nights(candidates[0])
+                or nights
+                or next(iter(file_nights.get(row.departure_date, ())), None)
+            )
+            departures_by_date[(row.departure_date, nights)] = candidates[0]
+        elif nights is None:
+            nights = next(iter(known_nights), None) or getattr(
+                tour, "stay_nights", None
+            )
+        stay = (row.departure_date, nights)
         name = _text(row.hotel_name)
         matches = hotels_by_name.get(_hotel_identity_key(name), []) if name else []
         if len(matches) == 1:
@@ -1687,7 +1781,7 @@ async def upsert_tour_departure_prices(
         hotels_by_code[internal_key] = hotel
         resolved_rows.append(row)
         offer_key = (
-            row.departure_date,
+            *stay,
             row.hotel_code,
             *_offer_labels(row.room_type, row.service_type),
         )
@@ -1704,7 +1798,7 @@ async def upsert_tour_departure_prices(
             )
         else:
             offer_keys.add(offer_key)
-        grouped_rows.setdefault(row.departure_date, []).append(row)
+        grouped_rows.setdefault(stay, []).append(row)
     choices.validate_used(errors)
     rows = resolved_rows
     for departure_date, date_rows in grouped_rows.items():
@@ -1714,7 +1808,7 @@ async def upsert_tour_departure_prices(
                     "row": min(row.row_number for row in date_rows),
                     "message": (
                         "Only one base package is allowed for "
-                        f"{departure_date.isoformat()}."
+                        f"{departure_date[0].isoformat()}."
                     ),
                 }
             )
@@ -1722,49 +1816,24 @@ async def upsert_tour_departure_prices(
         await session.rollback()
         raise WorkbookValidationError(errors)
 
-    departures_by_date: dict[date, TourDeparture] = {}
-    if departure_id is not None:
-        target = next((item for item in departures if item.id == departure_id), None)
-        if target is None or set(grouped_rows) != {target.departure_date}:
-            raise WorkbookValidationError(
-                [
-                    {
-                        "row": 1,
-                        "message": (
-                            "تاریخ فایل باید با تاریخ پکیج انتخابی این تور یکسان باشد."
-                        ),
-                    }
-                ]
-            )
-    for departure in departures:
-        if departure.departure_date is None:
-            continue
-        if departure_id is not None and departure.id != departure_id:
-            continue
-        if (
-            departure.departure_date in grouped_rows
-            and departure.departure_date in departures_by_date
-        ):
-            raise WorkbookValidationError(
-                [
-                    {
-                        "row": grouped_rows[departure.departure_date][0].row_number,
-                        "message": (
-                            "این تاریخ چند پکیج دارد. تاریخ و مدت اقامت "
-                            "پکیج را در پنل انتخاب کنید."
-                        ),
-                    }
-                ]
-            )
-        departures_by_date.setdefault(departure.departure_date, departure)
+    if len(departures) + len(grouped_rows.keys() - departures_by_date.keys()) > 100:
+        raise WorkbookValidationError(
+            [{"row": 1, "message": "تعداد نوبت‌های تور نباید بیشتر از ۱۰۰ باشد."}]
+        )
 
     next_display_order = max(
         (departure.display_order for departure in departures),
         default=-1,
     )
     created_departures: list[TourDeparture] = []
-    for departure_date, date_rows in grouped_rows.items():
-        if departure_date in departures_by_date:
+    for stay, date_rows in grouped_rows.items():
+        departure_date, nights = stay
+        if stay in departures_by_date:
+            departure = departures_by_date[stay]
+            if nights and getattr(departure, "nights", None) is None:
+                departure.nights = nights
+            if nights and getattr(departure, "return_date", None) is None:
+                departure.return_date = departure_date + timedelta(days=nights)
             continue
         next_display_order += 1
         departure = TourDeparture(
@@ -1773,11 +1842,13 @@ async def upsert_tour_departure_prices(
                 f"\u062a\u0627\u0631\u06cc\u062e {_gregorian_to_jalali(departure_date)}"
             ),
             departure_date=departure_date,
+            nights=nights,
+            return_date=departure_date + timedelta(days=nights) if nights else None,
             currency=date_rows[0].double_currency or date_rows[0].package_currency,
             display_order=next_display_order,
         )
         session.add(departure)
-        departures_by_date[departure_date] = departure
+        departures_by_date[stay] = departure
         created_departures.append(departure)
 
     if created_hotels or created_departures:
@@ -1910,14 +1981,19 @@ async def upsert_tour_departure_prices(
     return {
         "rows": len(rows),
         "replaced": len(rows),
-        "dates": len(grouped_rows),
+        "dates": len({day for day, _ in grouped_rows}),
         "createdDepartures": created_count,
         "reusedDepartures": len(grouped_rows) - created_count,
         "createdHotels": len(created_hotels),
         "syncedRoomTypes": synced_room_types,
         "departureIds": affected_departure_ids,
         "tourId": tour_id,
-        "departureDates": [day.isoformat() for day in grouped_rows],
+        "stays": [
+            {"date": day.isoformat(), "nights": nights} for day, nights in grouped_rows
+        ],
+        "departureDates": [
+            day.isoformat() for day in sorted({day for day, _ in grouped_rows})
+        ],
         "retiredPrices": len(existing_prices) - len(retained_ids),
         "warnings": identity_warnings
         + [

@@ -25,6 +25,7 @@ from app.services.excel_pricing import (
     OPTIONAL_PRICE_HEADERS,
     PRICE_HEADERS,
     WorkbookValidationError,
+    _departure_nights,
     _gregorian_to_jalali,
     _import_data_rows,
     _import_sheet_and_headers,
@@ -609,8 +610,9 @@ async def upsert_combined_prices(
         package, assignments = candidates[0]
         if (
             selected
-            and selected.nights
-            and sum(item.nights for item in package.hotels) != selected.nights
+            and _departure_nights(selected)
+            and sum(item.nights for item in package.hotels)
+            != _departure_nights(selected)
         ):
             errors.append(
                 {
@@ -683,60 +685,81 @@ async def upsert_combined_prices(
                     }
                 )
         matched.append((row, package, assignments, resolved_prices))
-    by_date: dict[date, TourDeparture] = {}
-    for departure in departures:
-        if selected and departure.id != selected.id:
-            continue
-        if departure.departure_date is not None:
-            if departure.departure_date in by_date and any(
-                row.departure_date == departure.departure_date for row in rows
-            ):
-                errors.append(
-                    {
-                        "row": 1,
-                        "message": (
-                            "برای یک تاریخ چند نوبت در تور تعریف شده است؛ پیش از "
-                            "ورود، نوبت تکراری را اصلاح کنید."
-                        ),
-                    }
-                )
-            by_date[departure.departure_date] = departure
-    if len(set(by_date) | {row.departure_date for row in rows}) > 100:
+    stays = {
+        (row.departure_date, sum(hotel.nights for hotel in package.hotels))
+        for row, package, _, _ in matched
+    }
+    by_stay: dict[tuple[date, int], TourDeparture] = {}
+    for stay in sorted(stays):
+        day, nights = stay
+        same_day = [item for item in departures if item.departure_date == day]
+        candidates = [item for item in same_day if _departure_nights(item) == nights]
+        if selected:
+            candidates = [selected]
+        elif (
+            not candidates
+            and len(same_day) == 1
+            and _departure_nights(same_day[0]) is None
+            and sum(key[0] == day for key in stays) == 1
+        ):
+            candidates = same_day
+        if len(candidates) > 1:
+            errors.append(
+                {
+                    "row": 1,
+                    "message": "نوبت تکراری است؛ پکیج را در پنل انتخاب کنید.",
+                }
+            )
+        elif candidates:
+            by_stay[stay] = candidates[0]
+    if selected and len(stays) > 1:
         errors.append(
-            {"row": 1, "message": "تعداد تاریخ‌های تور نباید بیشتر از ۱۰۰ باشد."}
+            {"row": 1, "message": "مدت اقامت ترکیب‌ها با نوبت انتخابی یکسان نیست."}
+        )
+    if len(departures) + len(stays - by_stay.keys()) > 100:
+        errors.append(
+            {"row": 1, "message": "تعداد نوبت‌های تور نباید بیشتر از ۱۰۰ باشد."}
         )
     if errors:
         await session.rollback()
         raise WorkbookValidationError(errors)
     created = 0
     next_order = max((item.display_order for item in departures), default=-1) + 1
-    for row, package, _assignments, _resolved_prices in matched:
-        if row.departure_date not in by_date:
-            nights = sum(item.nights for item in package.hotels)
-            departure = TourDeparture(
-                tour_id=tour_id,
-                label=f"تاریخ {_gregorian_to_jalali(row.departure_date)}",
-                departure_date=row.departure_date,
-                return_date=row.departure_date + timedelta(days=nights),
-                nights=nights,
-                currency="IRT",
-                display_order=next_order,
-            )
-            session.add(departure)
-            by_date[row.departure_date] = departure
-            created += 1
-            next_order += 1
+    for stay in sorted(stays):
+        day, nights = stay
+        if stay in by_stay:
+            departure = by_stay[stay]
+            if departure.nights is None:
+                departure.nights = nights
+            if departure.return_date is None:
+                departure.return_date = day + timedelta(days=nights)
+            continue
+        departure = TourDeparture(
+            tour_id=tour_id,
+            label=f"تاریخ {_gregorian_to_jalali(day)}",
+            departure_date=day,
+            return_date=day + timedelta(days=nights),
+            nights=nights,
+            currency="IRT",
+            display_order=next_order,
+        )
+        session.add(departure)
+        by_stay[stay] = departure
+        created += 1
+        next_order += 1
     if created:
         await session.flush()
     existing = await load_combined_prices(
         session,
         [item.id for item in packages],
-        [by_date[row.departure_date].id for row in rows],
+        [departure.id for departure in by_stay.values()],
     )
     existing_by_key = {(item.package_id, item.departure_id): item for item in existing}
     previews: list[dict[str, Any]] = []
     for row, package, assignments, resolved_prices in matched:
-        departure = by_date[row.departure_date]
+        departure = by_stay[
+            (row.departure_date, sum(hotel.nights for hotel in package.hotels))
+        ]
         key = (package.id, departure.id)
         price = existing_by_key.get(key)
         if price is None:
@@ -792,6 +815,9 @@ async def upsert_combined_prices(
         "rows": sum(len(row.hotels) for row in rows),
         "packages": len(rows),
         "createdDepartures": created,
+        "stays": [
+            {"date": day.isoformat(), "nights": nights} for day, nights in sorted(stays)
+        ],
         "createdPackages": created_packages,
         "warnings": warnings,
         "combinations": previews,

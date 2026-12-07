@@ -111,14 +111,16 @@ export function DataTransferPanel() {
 
   const [tours, setTours] = useState<TourOption[]>([]);
   const [date, setDate] = useState("");
+  const [manualTarget, setManualTarget] = useState(false);
+  const [tourOptionsVersion, setTourOptionsVersion] = useState(0);
   const [targetDeparture, setTargetDeparture] = useState("");
   const [tourId, setTourId] = useState("");
   const [defaultCurrency, setDefaultCurrency] = useState("");
   const departures = tours.find(tour => String(tour.id) === tourId)?.departures ?? [];
-  const hasPackage = departures.some(item => String(item.id) === targetDeparture && item.departureDate === date);
+  const canImport = Boolean(tourId) && (!manualTarget || departures.some(item => String(item.id) === targetDeparture && item.departureDate === date));
   const priceParams = new URLSearchParams();
   if (defaultCurrency) priceParams.set("defaultCurrency", defaultCurrency);
-  if (targetDeparture) priceParams.set("departureId", targetDeparture);
+  if (manualTarget && targetDeparture) priceParams.set("departureId", targetDeparture);
   const priceImportPath = `/admin/excel/tours/${tourId}/prices/import${priceParams.size ? "?" + priceParams : ""}`;
 
   const [genericType, setGenericType] = useState<GenericType>("destinations");
@@ -143,11 +145,13 @@ export function DataTransferPanel() {
   }, []);
 
   useEffect(() => {
-    importClientFetch(`/admin/excel/tour-options`, { credentials: "include" })
+    let active = true;
+    importClientFetch(`/admin/excel/tour-options`, { credentials: "include", cache: "no-store" })
       .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((items: TourOption[]) => setTours(items))
-      .catch((error: unknown) => showError(error, "دریافت فهرست تورها ناموفق بود."));
-  }, [showError]);
+      .then((items: TourOption[]) => { if (active) setTours(items); })
+      .catch((error: unknown) => { if (active) showError(error, "دریافت فهرست تورها ناموفق بود."); });
+    return () => { active = false; };
+  }, [showError, tourOptionsVersion]);
 
   useEffect(() => {
     if (!needsLogin) return;
@@ -250,9 +254,13 @@ export function DataTransferPanel() {
           text: `${payload.packages} ترکیب از ${count} ردیف ${mode === "preview" ? "آماده ثبت است" : "ثبت شد"}. ${payload.createdPackages ?? 0} ترکیب جدید و ${payload.createdDepartures ?? 0} تاریخ جدید ${mode === "preview" ? "ساخته می‌شود" : "ساخته شد"}. ترتیب هتل‌ها، تعداد شب‌ها و قیمت تاریخ‌های دیگر حفظ می‌شود.`,
         });
       }
+      if (Array.isArray(payload.stays) && payload.stays.length) {
+        const labels = payload.stays.map((stay: { date: string; nights: number | null }) =>
+          formatPersianDate(stay.date) + (stay.nights ? " (" + stay.nights.toLocaleString("fa-IR") + " شب)" : ""));
+        setNotice(current => current && { ...current, text: current.text + " نوبت‌ها: " + labels.join("، ") });
+      }
       if (mode === "commit") {
-        if (Array.isArray(payload.departureDates)) setNotice(current => current ? { ...current, text: `${current.text} تاریخ‌های ثبت‌شده: ${payload.departureDates.map((day: string) => formatPersianDate(day)).join("، ")}.` } : current);
-        if (key === "price-commit") { setMatches([]); setHotelSelections({}); }
+        if (key === "price-commit") { setTourOptionsVersion(version => version + 1); setMatches([]); setHotelSelections({}); }
         router.refresh();
       }
     } catch (error) {
@@ -329,23 +337,26 @@ export function DataTransferPanel() {
         <p className="text-xs font-black text-brand/60">مرحله دوم</p>
         <h2 className="mt-1 text-xl font-black text-brand">الصاق جدول قیمت و تاریخ‌های تور</h2>
         <p className="mt-2 text-sm leading-7 text-foreground/70">
-          تور، تاریخ برگزاری و مدت اقامت را انتخاب کنید. تاریخ ردیف‌های اکسل باید با تاریخ انتخاب‌شده یکسان باشد.
+          تور را انتخاب کنید. هنگام ثبت، تاریخ‌های جدید از ستون تاریخ حرکت اکسل ساخته می‌شوند. برای تور تک‌مقصدی با چند مدت اقامت، ستون «شب‌های تور» را هم پر کنید.
         </p>
         {tours.find((tour) => String(tour.id) === tourId)?.isCombinedStay ? <p className="mt-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm leading-7 text-violet-900">
           تور ترکیبی: هر دو ردیف یک ترکیب هتل هستند؛ قیمت‌ها می‌توانند ادغام‌شده یا در دو ردیف تکرار شده باشند. قالب دو ردیفی تأمین‌کننده با ستون‌های hotel_id، departure_date، hotel_name و قیمت‌های ادغام‌شده پذیرفته می‌شود؛ نام‌های مخفف شناخته‌شده تطبیق داده می‌شوند. برای ترکیب جدید، تعداد شب از الگوی یکسان اقامت‌های همین تور خوانده می‌شود. ترکیب‌های قبلی بدون تغییر اقامت حفظ می‌شوند. هدرهای فارسی و انگلیسی، تاریخ شمسی و میلادی و مقدار خالی یا null پشتیبانی می‌شوند. اگر ستون flight child w bed خالی باشد، نرخ flight per person برای پرواز کودک با تخت استفاده می‌شود؛ صفر صریح یعنی بدون هزینه پرواز.
         </p> : null}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <label className="grid gap-2 text-sm font-bold text-brand">تور
-            <SiteSelect disabled={Boolean(busy)} ariaLabel="انتخاب تور" id="excel-tour" className={field} value={tourId} onValueChange={(id) => { setTourId(id); setDate(""); setTargetDeparture(""); clearReport(); }} searchable placeholder="انتخاب تور" options={tours.map((tour) => ({ value: String(tour.id), label: tour.title }))} />
+            <SiteSelect disabled={Boolean(busy)} ariaLabel="انتخاب تور" id="excel-tour" className={field} value={tourId} onValueChange={(id) => { setTourId(id); setManualTarget(false); setDate(""); setTargetDeparture(""); clearReport(); }} searchable placeholder="انتخاب تور" options={tours.map((tour) => ({ value: String(tour.id), label: tour.title }))} />
           </label>
           <button className={`${secondary} self-end`} disabled={!tourId} onClick={() => download(`/admin/excel/tour-prices/template?tourId=${tourId}`)} type="button">
             {tours.find((tour) => String(tour.id) === tourId)?.isCombinedStay ? "دانلود قالب ترکیبی این تور" : "دانلود قالب خالی قیمت تور"}
           </button>
         </div>
-        <DepartureFilters items={departures} date={date} id={targetDeparture} disabled={Boolean(busy)}
+        {departures.length > 0 && <label className="mt-4 flex items-center gap-2 text-sm font-bold">
+          <input type="checkbox" checked={manualTarget} disabled={Boolean(busy)} onChange={(event) => { setManualTarget(event.target.checked); setDate(""); setTargetDeparture(""); clearReport(); }} />
+          ثبت فقط برای یک تاریخ و مدت اقامت موجود
+        </label>}
+        {manualTarget && <DepartureFilters items={departures} date={date} id={targetDeparture} disabled={Boolean(busy)}
           onDate={day => { setDate(day); setTargetDeparture(""); clearReport(); }}
-          onStay={id => { setTargetDeparture(id); clearReport(); }} />
-        {tourId && !departures.length && <p className="text-sm text-muted">ابتدا تاریخ و مدت اقامت را در ویرایش تور ثبت کنید.</p>}
+          onStay={id => { setTargetDeparture(id); clearReport(); }} />}
         <button className={`${secondary} mt-3`} disabled={!tourId} onClick={() => download(`/admin/excel/tour-prices/template?tourId=${tourId}&combined=true`)} type="button">دانلود قالب ترکیبی مشابه فایل تأمین‌کننده</button>
         <div className="mt-4">
           <label className="grid gap-2 text-sm font-bold">ارز نرخ هتل و کودک بدون تخت برای اعداد بدون علامت<select className={field} value={defaultCurrency} onChange={(event) => setDefaultCurrency(event.target.value)}><option value="">طبق فایل (پیش‌فرض تومان)</option><option value="USD">دلار</option><option value="EUR">یورو</option><option value="IRT">تومان</option></select><span className="text-xs text-muted">نرخ پرواز و نوزاد همچنان تومان است؛ علامت ارز داخل سلول اولویت دارد.</span></label>
@@ -372,8 +383,8 @@ export function DataTransferPanel() {
           <button type="button" className={secondary} onClick={clearReport}>پاک کردن انتخاب‌های هتل</button>
         </fieldset>}
         <div className="mt-4 flex flex-wrap gap-3">
-          <button className={secondary} disabled={!hasPackage || Boolean(busy)} onClick={() => upload(priceImportPath, priceInput.current?.files?.[0], "preview", "price-preview")} type="button">{busy === "price-preview" ? "در حال بررسی…" : "پیش‌نمایش تاریخ‌ها و قیمت‌ها"}</button>
-          <button className={primary} disabled={!hasPackage || Boolean(busy) || matches.some(match => !hotelSelections[match.matchKey])} onClick={() => upload(priceImportPath, priceInput.current?.files?.[0], "commit", "price-commit")} type="button">{busy === "price-commit" ? "در حال ثبت…" : "ثبت تاریخ‌ها و قیمت‌های این تور"}</button>
+          <button className={secondary} disabled={!canImport || Boolean(busy)} onClick={() => upload(priceImportPath, priceInput.current?.files?.[0], "preview", "price-preview")} type="button">{busy === "price-preview" ? "در حال بررسی…" : "پیش‌نمایش تاریخ‌ها و قیمت‌ها"}</button>
+          <button className={primary} disabled={!canImport || Boolean(busy) || matches.some(match => !hotelSelections[match.matchKey])} onClick={() => upload(priceImportPath, priceInput.current?.files?.[0], "commit", "price-commit")} type="button">{busy === "price-commit" ? "در حال ثبت…" : "ثبت تاریخ‌ها و قیمت‌های این تور"}</button>
         </div>
       </article>
 
