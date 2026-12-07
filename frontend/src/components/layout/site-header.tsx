@@ -11,6 +11,7 @@ import { siteConfig } from "@/config/site";
 import { readCustomerSession } from "@/lib/customer-session";
 
 import { BrandLogo } from "./brand-logo";
+import { MobileHeaderBack } from "./mobile-header-back";
 import styles from "./site-header.module.css";
 import { PhoneIcon } from "./site-icons";
 
@@ -78,6 +79,7 @@ export function SiteHeader() {
   return (
     <header className={`site-header ${pathname === "/" ? styles.home : ""} relative z-50 w-full border-b border-white/45 bg-white/72 text-brand shadow-[0_10px_30px_rgba(1,37,105,0.12)] backdrop-blur-2xl transition-[background-color,box-shadow,border-color] duration-300 ${isScrolled ? "border-brand/15 shadow-[0_14px_34px_rgba(1,37,105,0.18)]" : ""}`}>
       <Container className={styles.bar}>
+        <Suspense fallback={null}><MobileHeaderBack /></Suspense>
         <Link href="/" aria-label={siteConfig.name} className={styles.logoMark}>
           <picture>
             <source media="(max-width: 639px)" srcSet="/images/brand/jahan-bastan-horizontal.webp" />

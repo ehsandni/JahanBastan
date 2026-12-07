@@ -68,6 +68,17 @@
     min-height: 4.25rem;
   }
   .compactMenu, .actions { display: none; }
+  :global(.public-shell .site-header):has(> .bar button[aria-label="بازگشت به صفحه قبل"]),
+  :global(.public-shell .site-header):has(> .bar button[aria-busy="true"]) { position: sticky; top: 0; background: white; }
+  :global(.public-shell .site-header) > .bar:global(.site-container):has(button[aria-busy]) {
+    height: 80px;
+    min-height: 80px;
+    padding-block: 0;
+  }
+  :global(.public-shell .site-header) > .bar:global(.site-container) {
+    padding-inline: 12px;
+    flex-wrap: nowrap;
+  }
   .logoMark { flex: 0 1 176px; width: 176px; height: 80px; }
   .bar.bar > .logoMark.logoMark :global(img.brand-logo) {
     inset: 0;

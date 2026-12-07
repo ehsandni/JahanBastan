@@ -1,0 +1,31 @@
+.button { display: none; }
+@media (max-width: 639px) {
+  .button.button.button {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent !important;
+    color: var(--brand) !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+    cursor: pointer;
+    z-index: 1;
+  }
+  .button.button.button:active { background: var(--brand-soft) !important; }
+  .button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .button:disabled { cursor: wait; }
+  .button svg { width: 24px; height: 24px; }
+  .spinner { animation: spin .8s linear infinite; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

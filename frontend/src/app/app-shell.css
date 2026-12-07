@@ -1,4 +1,7 @@
 .app-bottom-nav, .app-brand-copy, .app-header-cart { display: none; }
+@media (max-width: 639px) {
+  .public-shell main > nav[aria-label="مسیر بازگشت"] { display: none; }
+}
 
 
 @media (max-width: 63.99rem) {
