@@ -263,10 +263,10 @@
 .dateRange:hover, .dateRange:focus-visible { border-color: #6586af; }
 .dateArrow, .dateLink { color: #25466e; }
 @media (max-width: 600px) {
-  .countryResult .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .28rem; }
+  .countryResult .facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: .28rem; }
   .countryResult .facts > div { padding: .28rem .15rem; gap: .16rem; line-height: 1.45; }
   .countryResult .facts > div > svg { width: 1.45rem; height: 1.45rem; padding: .28rem; }
-  .countryResult .facts :is(strong, span) { font-size: .55rem; }
+  .countryResult .facts :is(strong, span) { font-size: .75rem; }
 }
 
 .hotelListCard[data-hotel-list-card] {

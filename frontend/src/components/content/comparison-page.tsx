@@ -111,13 +111,13 @@ export function ComparisonPage() {
                   key={label}
                 >
                   <dt className="text-xs font-black text-brand">{label}</dt>
-                  <dd className="text-xs leading-6 text-muted">
+                  <dd className="min-w-0 wrap-anywhere text-xs leading-6 text-muted">
                     {item.fields.find((field) => field.label === label)?.value ?? "—"}
                   </dd>
                 </div>
               ))}
             </dl>
-            <div className="grid grid-cols-[1fr_auto] gap-2 border-t border-border p-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-border p-4">
               <Link
                 className="flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-black text-white"
                 href={item.href}

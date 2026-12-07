@@ -1,48 +1,24 @@
-.hero { position:relative; isolation:isolate; z-index:20; padding:1rem 0 0; background:#fff; color:#102747; }
-.layout { --container-max:none; display:flex; flex-direction:column; padding-inline:0; width:100%; }
-.content { position:relative; z-index:2; width:calc(100% - 80px); max-width:var(--home-content-max, 90rem); min-width:0; margin:0 auto; }
-.serviceBanner {
-  position: relative;
-  width: calc(100% - 28px);
-  max-width: var(--home-content-max, 90rem);
-  aspect-ratio: 6 / 1;
-  margin: 0 auto .6rem;
-}
-.serviceBanner img { object-fit: cover; object-position: center 55%; }
-.search { position:relative; min-width:0; scroll-margin-top:6rem; }
-@media(max-width:1150px) { .content { width:calc(100% - 48px); } }
-@media(max-width:760px) {
- .hero { padding-top:.4rem; }
- .content { width:calc(100% - 28px); }
-}
+.hero { position: relative; isolation: isolate; z-index: 20; padding-block-start: 1rem; background: white; color: #102747; }
+.layout { --container-max: none; display: flex; flex-direction: column; padding-inline: 0; width: 100%; }
+.content { position: relative; z-index: 2; width: calc(100% - 80px); max-width: var(--home-content-max, 90rem); min-width: 0; margin-inline: auto; }
+.serviceBanner { width: calc(100% - 28px); max-width: var(--home-content-max, 90rem); margin: 0 auto .6rem; }
+.serviceBanner picture, .serviceBanner img { display: block; width: 100%; }
+.serviceBanner img { height: auto; }
+.search { position: relative; min-width: 0; scroll-margin-top: 6rem; }
 
-@media (max-width: 639px) {
-  .serviceBanner { width: 100%; aspect-ratio: 1672 / 940; margin-bottom: .35rem; }
-  .serviceBanner img { object-position: center; }
-  .content { width: calc(100% - 1.5rem); }
+@media (max-width: 1150px) {
+  .content { width: calc(100% - 48px); }
 }
-
-@media (max-width: 639px) {
-  .hero { background: #f2f5fa; padding-top: 0; }
-  .content { width: calc(100% - 24px); }
-  .serviceBanner { order: 1; width: calc(100% - 24px); margin: 0 auto; }
+@media (width < 1024px) {
+  .serviceBanner { max-width: 640px; }
 }
-
-@media (max-width: 639px) {
-  .serviceBanner { height: var(--mobile-hero-height, 268px); aspect-ratio: auto; background: white; }
-  .serviceBanner img { object-fit: contain; object-position: center; }
+@media (max-width: 760px) {
+  .hero { padding-block-start: .4rem; }
+  .content { width: calc(100% - 28px); }
 }
-
-@media (max-width: 639px) {
-  .serviceBanner { background: #f2f5fa; }
+@media (width < 640px) {
+  .hero { background: #f2f5fa; padding-block-start: 0; }
+  .content, .serviceBanner { width: calc(100% - 24px); }
+  .serviceBanner { order: 1; margin-block-end: 0; }
   .serviceBanner img { mix-blend-mode: multiply; }
-}
-
-@media (max-width: 639px) {
-  .serviceBanner { overflow: hidden; }
-  .serviceBanner img {
-    object-fit: cover;
-    transform: scale(1.18);
-    transform-origin: center;
-  }
 }

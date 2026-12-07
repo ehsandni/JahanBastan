@@ -2,7 +2,7 @@
 
 
 @media (max-width: 63.99rem) {
-  html { scroll-padding-top: 5.5rem; scroll-padding-bottom: 7rem; }
+  html { scroll-padding-top: 5.5rem; scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
   .public-shell { --app-nav-space: calc(5.25rem + env(safe-area-inset-bottom, 0px)); padding-top: 0; padding-bottom: var(--app-nav-space); background: #f6f8fc; }
   .public-shell .site-header { position: sticky; top: 0; padding-top: env(safe-area-inset-top, 0px); background: #fffffff5; border-bottom: 1px solid #e9edf4; box-shadow: none; backdrop-filter: blur(12px); }
   .public-shell .site-header > .site-container { min-height: 4.25rem; padding-inline: 1rem; gap: .75rem; }

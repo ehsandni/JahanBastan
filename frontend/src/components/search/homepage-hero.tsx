@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Image from "next/image";
 
 import {
@@ -21,6 +20,10 @@ const serviceBanners: Record<ServiceType, string> = {
   visa: "/images/hero/visa-line-panorama.webp",
 };
 
+const mobileBannerHeights: Record<ServiceType, number> = {
+  tour: 816, hotel: 980, flight: 612, bus: 612, train: 612, visa: 1224,
+};
+
 type Option = { label: string; value: string };
 
 type HomepageHeroProps = {
@@ -39,39 +42,16 @@ export function HomepageHero({
   tourTransportOptions,
 }: HomepageHeroProps) {
   const { serviceType, setServiceType, searchVisa } = useHomepageSearchService();
-  const heroRef = useRef<HTMLElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const hero = heroRef.current;
-    const content = contentRef.current;
-    const header = document.querySelector<HTMLElement>(".public-shell .site-header");
-    const navigation = document.querySelector<HTMLElement>('.app-bottom-nav[data-nav-layout="phone"]');
-    if (!hero || !content || !header) return;
-    const resize = () => {
-      if (!window.matchMedia("(max-width: 639px)").matches) return;
-      const bottom = navigation?.getBoundingClientRect().top ?? window.innerHeight - 80;
-      const height = Math.max(160, bottom - header.offsetHeight - content.offsetHeight - 6);
-      hero.style.setProperty("--mobile-hero-height", height + "px");
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(content);
-    observer.observe(header);
-    if (navigation) observer.observe(navigation);
-    window.addEventListener("resize", resize);
-    resize();
-    return () => { observer.disconnect(); window.removeEventListener("resize", resize); };
-  }, []);
-
   return (
-    <section ref={heroRef} data-homepage-hero className={styles.hero} aria-label="جستجوی خدمات سفر">
+    <section data-homepage-hero className={styles.hero} aria-label="جستجوی خدمات سفر">
       <Container className={styles.layout}>
         <div className={styles.serviceBanner}>
           <picture>
-            <source media="(max-width: 639px)" srcSet={`/images/hero/mobile/${serviceType}.webp`} />
-            <Image src={serviceBanners[serviceType]} alt="" fill unoptimized loading="eager" />
+            <source media="(width < 1024px)" width={1224} height={mobileBannerHeights[serviceType]} srcSet={`/images/hero/mobile/${serviceType}.webp`} />
+            <Image src={serviceBanners[serviceType]} alt="" width={2172} height={724} unoptimized loading="eager" />
           </picture>
         </div>
-        <div ref={contentRef} className={styles.content}>
+        <div className={styles.content}>
           <div id="trip-search" tabIndex={-1} data-home-search="true" className={styles.search}>
             <TravelSearch key={serviceType} visaCountries={visaCountries}
               destinations={destinations} departures={departures} transportOptions={transportOptions}

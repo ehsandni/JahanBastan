@@ -39,7 +39,7 @@
 .checkout > ol > li[aria-current="step"] { background: #eff4fa; color: #102747; }
 .checkout > ol > li[aria-current="step"] > span:first-child { background: #102747; color: white; }
 
-.columns { display: grid; gap: 1rem; align-items: start; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
 .formColumn { min-inline-size: 0; }
 
 .summary, .review, .status, .formColumn > [data-passenger-checkout-form] {
