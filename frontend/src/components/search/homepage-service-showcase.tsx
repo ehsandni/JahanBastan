@@ -6,6 +6,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useHomepageSearchService } from "./homepage-search-guide";
 import { CountryFlag } from "@/components/content/country-flag";
 import { BusIcon, PlaneIcon, TrainIcon } from "@/components/layout/site-icons";
+import { MobileVisaResults } from "./mobile-visa-results";
+import { MobileFlightPreview } from "./mobile-flight-preview";
+import type { FlightTimelineLeg } from "@/components/content/erp-flight-result-card";
 import transportStyles from "./homepage-transport-cards.module.css";
 import styles from "./homepage-showcase-rev48.module.css";
 
@@ -16,11 +19,13 @@ export type ShowcaseCard = {
   imageUrl: string | null;
   subtitle?: string | null;
   price?: string | null;
+  visaType?: string | null;
+  processingTime?: string | null;
   country?: string;
   flagId?: number | null;
   international?: boolean;
   stars?: number;
-  transport?: { carrier: string | null; logoUrl: string | null; travelClass: string | null; hours: string | null };
+  transport?: { flightLegs?: FlightTimelineLeg[]; carrier: string | null; logoUrl: string | null; travelClass: string | null; hours: string | null };
 };
 export type ShowcasePanel = { title: string; eyebrow: string; description: string; href: string; action: string; tiles: ShowcaseCard[]; recommendations: ShowcaseCard[] };
 function ShowcaseImage({ src, sizes }: { src: string | null; sizes: string }) {
@@ -30,11 +35,11 @@ function ShowcaseImage({ src, sizes }: { src: string | null; sizes: string }) {
 function CountryCard({ country }: { country: ShowcaseCard }) {
   return (
     <Link href={country.href} className={styles.countryCard}>
-      <div className={styles.countryPhoto}><ShowcaseImage src={country.imageUrl} sizes="(max-width:760px) 36vw, 160px" /></div>
+      <div className={styles.countryPhoto}><ShowcaseImage src={country.imageUrl} sizes="(max-width:639px) 60vw, (max-width:760px) 36vw, 160px" /></div>
       <div className={styles.countryCopy}>
         <h3><CountryFlag country={country.title} imageId={country.flagId} />{country.title}</h3>
         <div className={styles.countryFoot}>
-          <p>{country.subtitle}</p>
+          <p className={styles.countryDesktopDetail}><span className={styles.countryCount}>{country.subtitle}</span><span className={styles.countryLinkLabel}>مشاهده تورها<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg></span></p>
           <span className={styles.countryArrow} aria-hidden="true">←</span>
         </div>
       </div>
@@ -125,7 +130,8 @@ function TransportShowcase({ kind, panel }: { kind: keyof typeof transportKinds;
         <ul className={transportStyles.grid} aria-label={title}>
           {cards.map((card) => (
             <li key={card.id}>
-              <Link className={transportStyles.card} href={card.href}>
+              {kind === "flight" && <MobileFlightPreview card={card} />}
+              <Link className={`${transportStyles.card} ${kind === "flight" ? transportStyles.desktopFlight : ""}`} href={card.href}>
                 <div className={transportStyles.cardTop}>
                   <span className={transportStyles.carrier}>
                     {card.transport?.logoUrl ? (
@@ -174,8 +180,8 @@ export function HomepageServiceShowcase({ panels }: { panels: Record<string, Sho
     return <TransportShowcase kind={serviceType} panel={panel} />;
   }
   const isTour = serviceType === "tour";
-  return <section id={isTour ? "tour-countries" : undefined} data-service-showcase={serviceType} className={styles.section}><div className={styles.panel}>
-    <header className={styles.heading}><span>{panel.eyebrow}</span><h2>{panel.title}</h2>{panel.description ? <p>{panel.description}</p> : null}</header>
+  return <><MobileVisaResults cards={panel.recommendations} active={serviceType === "visa"} /><section id={isTour ? "tour-countries" : undefined} data-service-showcase={serviceType} className={`${styles.section} ${serviceType === "visa" ? styles.desktopVisa : ""}`}><div className={styles.panel}>
+    <header className={styles.heading}><span>{panel.eyebrow}</span><h2><span className={styles.wideTitle}>{panel.title}</span><span className={styles.phoneTitle}>{isTour ? "کشور مقصد سفرتان را انتخاب کنید" : serviceType === "hotel" ? "برای رزرو هتل، مقصد را انتخاب کنید" : "ویزای کدام کشور را می‌خواهید؟"}</span></h2>{panel.description ? <p>{panel.description}</p> : null}</header>
     {!isTour ? <div className={styles.controls}><Link href={panel.href}>همه کشورها</Link></div> : null}
     {isTour ? <div id="tour-country-grid" className={styles.countryGrid}>
       {cards.map(country => <CountryCard key={country.id} country={country} />)}
@@ -200,7 +206,7 @@ export function HomepageServiceShowcase({ panels }: { panels: Record<string, Sho
       <PopularHotels title="هتل‌های محبوب خارجی" cards={panel.recommendations.filter(card => card.international)} />
       <PopularHotels title="هتل‌های محبوب داخلی" cards={panel.recommendations.filter(card => !card.international)} />
     </>}
-  </div></section>;
+  </div></section></>;
 }
 
 export function HomepageServiceRecommendations({ panels }: { panels: Record<string, ShowcasePanel> }) {

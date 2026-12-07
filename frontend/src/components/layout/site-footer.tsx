@@ -108,49 +108,15 @@ export async function SiteFooter() {
       className={`${styles.footer} site-footer mt-auto text-right`}
     >
       <div className={styles.layout}>
+        <div className={styles.mobileIntro}>
+          <Link href="/" aria-label={siteName}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/brand/jahan-bastan-horizontal.webp" alt={siteName} width={176} height={36} />
+          </Link>
+          <div className={styles.contactLead}><span>مشاوره و پشتیبانی سفر</span><a href={`tel:${phone}`}><PhoneIcon width={20} height={20} /><bdi>{toPersianDigits(phone)}</bdi></a><small>{workingHours}</small></div>
+        </div>
 
         <Container className={styles.main}>
-          <section aria-label="مجوزها و پیوندهای رسمی" className="min-w-0">
-            <div className="grid max-w-64 grid-cols-4 gap-1.5" aria-label="پیوندهای سازمان‌های هواپیمایی و اینماد">
-              <EnamadSeal compact />
-              {[
-                { name: "انجمن بین‌المللی حمل‌ونقل هوایی (IATA)", href: "https://www.iata.org/", image: "/images/organizations/iata.svg" },
-                { name: "سازمان هواپیمایی کشوری", href: "https://www.caa.gov.ir/", image: "/images/organizations/caa.png" },
-                { name: "انجمن شرکت‌های هواپیمایی ایران", href: "https://www.aira.ir/members", image: "/images/organizations/aira.jpg" },
-              ].map((organization) => (
-                <a
-                  key={organization.href}
-                  href={organization.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={organization.name + " (باز شدن در تب جدید)"}
-                  title={organization.name}
-                  className="flex h-11 items-center justify-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm transition hover:-translate-y-1 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={organization.image} alt={organization.name} width={100} height={64} className={organization.image.endsWith("caa.png") ? "max-h-8 w-full object-contain brightness-0 opacity-80" : "max-h-8 w-full object-contain"} />
-                </a>
-              ))}
-            </div>
-            {licenses.length ? (
-              <div className="mt-2">
-                <h2 className="text-xs font-black text-white">مجوزها و استعلام رسمی</h2>
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {licenses.map((license) => (
-                    <a
-                      className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-[10px] font-bold text-white/80 transition hover:border-accent hover:text-white"
-                      href={license.url}
-                      key={license.title}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {license.title}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </section>
 
           <nav aria-label={footerQuickTitle} className={styles.column}>
             <h2 className="font-black text-white">{footerQuickTitle}</h2>
@@ -200,6 +166,49 @@ export async function SiteFooter() {
               </span>
             </address>
           </section>
+          <section aria-label="مجوزها و پیوندهای رسمی" className={styles.trust}>
+            <h2 className={styles.trustTitle}>پیوندهای رسمی و استعلام‌ها</h2>
+            <div className="grid max-w-64 grid-cols-4 gap-1.5" aria-label="پیوندهای سازمان‌های هواپیمایی و اینماد">
+              <EnamadSeal compact />
+              {[
+                { name: "انجمن بین‌المللی حمل‌ونقل هوایی (IATA)", href: "https://www.iata.org/", image: "/images/organizations/iata.svg" },
+                { name: "سازمان هواپیمایی کشوری", href: "https://www.caa.gov.ir/", image: "/images/organizations/caa.png" },
+                { name: "انجمن شرکت‌های هواپیمایی ایران", href: "https://www.aira.ir/members", image: "/images/organizations/aira.jpg" },
+              ].map((organization) => (
+                <a
+                  key={organization.href}
+                  href={organization.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={organization.name + " (باز شدن در تب جدید)"}
+                  title={organization.name}
+                  className="flex h-11 items-center justify-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm transition hover:-translate-y-1 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={organization.image} alt={organization.name} width={100} height={64} className={organization.image.endsWith("caa.png") ? "max-h-8 w-full object-contain brightness-0 opacity-80" : "max-h-8 w-full object-contain"} />
+                </a>
+              ))}
+            </div>
+            {licenses.length ? (
+              <div className="mt-2">
+                <h2 className="text-xs font-black text-white">مجوزها و استعلام رسمی</h2>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {licenses.map((license) => (
+                    <a
+                      className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-[10px] font-bold text-white/80 transition hover:border-accent hover:text-white"
+                      href={license.url}
+                      key={license.title}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {license.title}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </section>
+
         </Container>
 
         <div className="footer-bottom border-t border-white/15 bg-[#031d55]/65">

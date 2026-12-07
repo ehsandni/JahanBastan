@@ -1,8 +1,9 @@
+import { HotelBuildingIcon } from "../layout/hotel-building-icon";
 import type { SVGProps } from "react";
 
 const paths = {
   tour: "M10 10.5h12a2.5 2.5 0 0 1 2.5 2.5v10.8a2.5 2.5 0 0 1-2.5 2.5H10a2.5 2.5 0 0 1-2.5-2.5V13a2.5 2.5 0 0 1 2.5-2.5Z M12.5 10.5V7a1.8 1.8 0 0 1 1.8-1.8h3.4A1.8 1.8 0 0 1 19.5 7v3.5 M12 14v8.7 M20 14v8.7 M11 26.4v1.2 M21 26.4v1.2",
-  hotel: "M4.8 25V11.5a2 2 0 0 1 2-2h17.5a2 2 0 0 1 2 2v3.3 M4.8 21.5h22.4V18a3.2 3.2 0 0 0-3.2-3.2H8a3.2 3.2 0 0 0-3.2 3.2 M27.2 21.5V25 M11.4 14.8v-2.1h9.2v2.1",
+  hotelOriginal: "M4.8 25V11.5a2 2 0 0 1 2-2h17.5a2 2 0 0 1 2 2v3.3 M4.8 21.5h22.4V18a3.2 3.2 0 0 0-3.2-3.2H8a3.2 3.2 0 0 0-3.2 3.2 M27.2 21.5V25 M11.4 14.8v-2.1h9.2v2.1",
   flight: "M16 4.2c1.3 0 2.3 1.3 2.3 3.2v5.1l8.2 5.2v2.3l-8.2-2.4v5.2l2.6 2.2v1.9L16 25.5l-4.9 1.4V25l2.6-2.2v-5.2l-8.2 2.4v-2.3l8.2-5.2V7.4c0-1.9 1-3.2 2.3-3.2Z",
   bus: "M7.5 8.5h17a3 3 0 0 1 3 3V19a3 3 0 0 1-3 3h-.6m-4 0h-8m-4 0h-.4a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3Z M5 16.3h22 M11.5 9v7 M18 9v7 M25 9v7 M12.2 23.1a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0Z M24.2 23.1a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0Z",
   train: "M12.2 5.1h7.6A4.2 4.2 0 0 1 24 9.3v10.6a4.2 4.2 0 0 1-4.2 4.2h-7.6A4.2 4.2 0 0 1 8 19.9V9.3a4.2 4.2 0 0 1 4.2-4.2Z M8.4 15.4h15.2 M16 8.5v6.9 M11.5 24.2l-2.6 3.6 M20.5 24.2l2.6 3.6 M11.1 26h9.8 M12.1 19.7h.01 M19.9 19.7h.01",
@@ -15,9 +16,10 @@ const paths = {
   search: "M21.4 14a7.4 7.4 0 1 1-14.8 0 7.4 7.4 0 0 1 14.8 0Z M19.4 19.4l6 6",
 };
 
-type TravelSearchIconProps = SVGProps<SVGSVGElement> & { icon: keyof typeof paths };
+type TravelSearchIconProps = SVGProps<SVGSVGElement> & { icon: keyof typeof paths | "hotel" };
 
 export function TravelSearchIcon({ icon, ...props }: TravelSearchIconProps) {
+  if (icon === "hotel") return <><HotelBuildingIcon {...props} className={`hotel-icon-mobile ${props.className ?? ""}`} /><TravelSearchIcon {...props} icon="hotelOriginal" className={`hotel-icon-desktop ${props.className ?? ""}`} /></>;
   return (
     <svg
       viewBox="0 0 32 32"

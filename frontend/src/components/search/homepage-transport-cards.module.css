@@ -151,3 +151,21 @@
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }
 }
+
+@media (max-width: 639px) {
+  .countries { display: none; }
+  .section { position: relative; padding-bottom: 24px; }
+  .section::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: -14px;
+    width: calc(100% + 28px);
+    height: 6px;
+    background: #142d50;
+  }
+}
+
+@media (max-width: 639px) {
+  .desktopFlight { display: none; }
+}

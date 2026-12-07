@@ -79,7 +79,10 @@ export function SiteHeader() {
     <header className={`site-header ${pathname === "/" ? styles.home : ""} relative z-50 w-full border-b border-white/45 bg-white/72 text-brand shadow-[0_10px_30px_rgba(1,37,105,0.12)] backdrop-blur-2xl transition-[background-color,box-shadow,border-color] duration-300 ${isScrolled ? "border-brand/15 shadow-[0_14px_34px_rgba(1,37,105,0.18)]" : ""}`}>
       <Container className={styles.bar}>
         <Link href="/" aria-label={siteConfig.name} className={styles.logoMark}>
-          <BrandLogo decorative priority />
+          <picture>
+            <source media="(max-width: 639px)" srcSet="/images/brand/jahan-bastan-horizontal.webp" />
+            <BrandLogo decorative />
+          </picture>
         </Link>
         <nav aria-label="منوی اصلی" className={styles.compactMenu}>
           <ul>

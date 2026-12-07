@@ -88,3 +88,400 @@
   .app-page-loading__indicator { animation: app-page-loading-spin .8s linear infinite; }
 }
 @keyframes app-page-loading-spin { to { transform: rotate(360deg); } }
+
+.public-shell .app-bottom-nav[data-nav-layout="phone"], .mobile-magazine { display: none; }
+@media (max-width: 639px) {
+  .public-shell { background: white; color: #162e50; }
+  .public-shell .app-bottom-nav[data-nav-layout="wide"] { display: none; }
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] {
+    display: grid;
+    inset-inline: 0;
+    bottom: max(.6rem, env(safe-area-inset-bottom));
+    width: min(calc(100% - 1.5rem), 29rem);
+    margin-inline: auto;
+    border: 1px solid #d5dfed;
+    border-radius: 2rem;
+    padding: .25rem;
+    background: white;
+    box-shadow: 0 6px 24px #15275a24;
+  }
+  .public-shell .app-bottom-nav > a { min-height: 3rem; color: #475569; font-size: .71rem; gap: .12rem; border-radius: 2rem; }
+  .public-shell .app-bottom-nav__icon { width: auto; height: auto; }
+  .public-shell .app-bottom-nav__icon svg { width: 1.2rem; height: 1.2rem; }
+  .public-shell .app-bottom-nav > a[aria-current="page"] { color: #193d76; background: #e7effb; }
+  .public-shell [data-page-intro] { background: white; border-color: #e1e9f2; padding-block: 1.25rem; }
+  .public-shell [data-page-intro] h1 { font-size: 1.5rem; line-height: 1.55; }
+  .public-shell [data-page-intro] h1 + p { font-size: .9rem; line-height: 1.9; margin-top: .5rem; }
+  .public-shell nav[aria-label="مسیر بازگشت"] button { border-radius: 2rem; box-shadow: none; }
+  .public-shell .mobile-magazine { display: flex; align-items: center; gap: .85rem; margin: 1.25rem 1rem; padding: 1.1rem; color: #19493c; border-radius: 1.1rem; background: #edf5f0; border: 1px solid #cee2d5; }
+  .mobile-magazine strong, .mobile-magazine small { display: block; }
+  .mobile-magazine small { margin-top: .3rem; }
+  .mobile-magazine > :last-child { margin-inline-start: auto; }
+  .public-shell :where(input:not([type="checkbox"],[type="radio"]), select, textarea) { font-size: 1rem; }
+}
+
+@media (max-width: 639px) {
+  .public-shell .site-card { border-radius: 1rem; border-color: #dce5ef; background: white; box-shadow: none; }
+  .public-shell main > section:is(.py-12,.py-10,.py-16) { padding-block: 1.25rem; }
+  .public-shell .site-card h2 { font-size: 1.15rem; line-height: 1.7; }
+  .public-shell .site-card :is(h2,h3,p) { overflow-wrap: anywhere; }
+  .public-shell dialog[open] {
+    inset: auto 0 0;
+    width: 100%; max-width: 100%; max-height: 88dvh;
+    margin: 0; border-radius: 1.5rem 1.5rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior: contain;
+  }
+  .public-shell dialog button[aria-label="بستن پنجره"] { min-width: 2.75rem; min-height: 2.75rem; }
+  .public-shell [data-contract-payment] > div { background: white; box-shadow: none; border: 0; padding: 1rem; gap: 1rem; }
+  .public-shell [data-contract-payment] > div > div { padding: 1rem; border-radius: 1rem; }
+  .public-shell [data-contract-payment] h1 { font-size: 1.35rem; margin-top: .65rem; }
+  .public-shell [data-contract-payment] ul { margin-top: .75rem; }
+  .public-shell .site-footer { border-radius: 0; }
+}
+
+@media (max-width: 639px) {
+  .public-shell .magazine-featured,
+  .public-shell .magazine-featured > .relative { min-height: 18rem; }
+  .public-shell .magazine-featured > .relative { padding: 1.1rem; }
+  .public-shell .magazine-featured h2 { font-size: 1.35rem; line-height: 1.6; }
+  .public-shell .magazine-card { border-radius: 1rem; overflow: hidden; }
+  .public-shell .magazine-card-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .public-shell [data-destination-directory] { padding-block: 1rem; }
+  .public-shell [data-destination-directory] h2 { font-size: 1.15rem; }
+  .public-shell [data-destination-directory] .group { border-radius: 1rem; border-color: #dce5ef; background: white; box-shadow: none; }
+  .public-shell [data-destination-directory] .group > p { margin: 0; border: 0; text-align: start; box-shadow: none; }
+  .public-shell [data-account-page] { background: white; padding-block: 1rem; }
+  .public-shell [data-account-page] form { border-radius: 1rem; }
+  .public-shell [data-account-page] label { line-height: 1.75; }
+}
+
+@media (max-width: 639px) {
+  .mobile-filter-trigger, .mobile-filter-done { min-height: 2.85rem; width: 100%; padding: .5rem 1rem; border-radius: .85rem; font-weight: 700; }
+  .mobile-filter-trigger { background: #edf3fa; color: #173c70; }
+  .mobile-filter-done { margin-top: 1rem; background: #173c70; color: white; }
+}
+
+@media (max-width: 639px) {
+  .public-shell #contact-details { order: -1; padding-block: 1rem; border-bottom: 1px solid #dce5ef; }
+  .public-shell .site-container:has(> #contact-details) > h1 { order: -2; }
+  .public-shell #contact-details a:is([href^="tel:"],[href^="mailto:"]) { display: inline-flex; align-items: center; min-height: 2.75rem; }
+}
+
+@media (max-width: 639px) {
+  #trip-search .mobile-route-fields { grid-column: 1/-1; display: grid; gap: .4rem; }
+  .mobile-route-fields > button { display: flex; align-items: center; gap: .8rem; min-height: 3.5rem; border: 1px solid #d5deeb; border-radius: .8rem; text-align: start; padding: .5rem .85rem; color: #142d50; background: white; }
+  .mobile-route-fields small { display: block; color: #546782; font-size: .73rem; }
+  .public-shell .mobile-route-fields dialog[open] { inset: 0; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .mobile-location-options { display: grid; gap: .35rem; }
+  .mobile-location-options input { position: sticky; top: 0; padding: .8rem; background: white; border: 1px solid #becddd; border-radius: .7rem; }
+  .mobile-location-options button { min-height: 3rem; padding-inline: .75rem; text-align: start; border-bottom: 1px solid #e4e9f1; }
+}
+@media (max-width: 639px) {
+  #trip-search .mobile-route-fields { position: relative; }
+  .mobile-route-fields > .mobile-route-swap { position: absolute; inset-inline-end: .75rem; top: 50%; transform: translateY(-50%); justify-content: center; min-height: 2.75rem; width: 2.75rem; padding: 0; border-radius: 50%; }
+}
+@media (max-width: 639px) {
+  .mobile-room { padding-block: .7rem; border-top: 1px solid #d5deeb; }
+  .mobile-room legend { font-weight: 700; }
+  .mobile-room > div { display: flex; align-items: center; gap: .75rem; }
+  .mobile-room > div > span { margin-inline-end: auto; }
+  .mobile-room button { min-width: 44px; min-height: 44px; color: var(--brand); }
+  .mobile-room button:disabled { opacity: .4; }
+}
+
+.hotel-icon-mobile { display: none; }
+@media (max-width: 639px) {
+  .public-shell .hotel-icon-mobile { display: inline-block; }
+  .public-shell .hotel-icon-desktop { display: none; }
+}
+
+@media (max-width: 639px) {
+  .public-shell:has([data-homepage-hero]) .site-header { position: relative; top: auto; }
+  .home-fixed-service-bar { position: fixed; inset: 0 0 auto; z-index: 60; background: white; padding-top: env(safe-area-inset-top, 0px); }
+  .home-fixed-service-bar [data-service-tabs] { margin-inline: 0; }
+  .home-fixed-service-bar button[aria-pressed="true"] { background: white !important; color: #193d76 !important; box-shadow: inset 0 -2px #193d76; }
+  .home-fixed-service-bar button[aria-pressed="true"]::after { display: block; inset: auto 5px 0; height: 2px; background: #193d76 !important; }
+  .home-fixed-service-bar button[aria-pressed="true"] svg { color: #193d76; }
+}
+
+@media (max-width: 639px) {
+  [role="dialog"]:has(> .mobile-travel-calendar) { padding: 0; align-items: end; backdrop-filter: none; background: #10274770; }
+  .mobile-travel-calendar { width: 100%; max-height: 94dvh; overflow-y: auto; background: #edf2fa; color: #142d50; border-radius: 22px 22px 0 0; font-size: 15px; }
+  .mobile-travel-calendar header { padding: 16px; background: #142f55; color: white; }
+  .mobile-travel-calendar header > div { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .mobile-travel-calendar h2 { font-size: 20px; font-weight: 700; }
+  .mobile-travel-calendar header > div button { width: 44px; height: 44px; border: 1px solid #ffffff50; border-radius: 12px; font-size: 24px; }
+  .mobile-travel-calendar nav { display: flex; gap: 8px; }
+  .mobile-travel-calendar nav button { flex: 1; min-width: 0; text-align: start; padding: 10px 12px; border: 1px dashed #ffffff60; border-radius: 12px; }
+  .mobile-travel-calendar nav button[aria-pressed="true"] { background: #f7faff; color: #142d50; border-style: solid; }
+  .mobile-travel-calendar small { display: block; font-size: 12px; margin-bottom: 3px; }
+  .mobile-travel-calendar strong { font-size: 15px; }
+  .mobile-calendar-tools { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #d5deeb; }
+  .mobile-calendar-tools > div { display: flex; border: 1px solid #bdcce1; border-radius: 12px; }
+  .mobile-calendar-tools button { min-height: 44px; padding: 8px 14px; border: 1px solid #bdcce1; border-radius: 12px; background: #f7faff; font-size: 13px; }
+  .mobile-calendar-tools > div button { border: 0; }
+  .mobile-calendar-tools button[aria-pressed="true"] { background: #dce6f4; box-shadow: inset 0 0 0 1px #193d76; font-weight: 700; }
+  .mobile-calendar-month { margin: 10px 16px; padding: 8px 12px 12px; border: 1px solid #d5deeb; border-radius: 16px; background: #f7faff; box-shadow: 0 2px 6px #193d760a; }
+  .mobile-calendar-navigation { display: grid; grid-template-columns: 44px 1fr 1fr 44px; gap: 6px; }
+  .mobile-calendar-navigation button, .mobile-calendar-navigation select { min-width: 0; height: 44px; border: 1px solid #bdcce1; border-radius: 12px; background: transparent; padding: 4px; font-size: 14px; }
+  .mobile-calendar-week, .mobile-calendar-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); }
+  .mobile-calendar-week { padding-block: 8px; border-bottom: 1px solid #d5deeb; text-align: center; font-size: 12px; color: #526581; }
+  .mobile-calendar-days { grid-auto-rows: clamp(36px,5.1dvh,48px); }
+  .mobile-calendar-days button { position: relative; display: grid; place-items: center; width: 100%; min-height: 0; border-radius: 50%; font-size: 16px; font-weight: 700; }
+  .mobile-calendar-days button:disabled { color: #91a2bc; }
+  .mobile-calendar-days button[data-today] { outline: 1px solid #7188b4; outline-offset: -4px; }
+  .mobile-calendar-days button[aria-pressed="true"] { background: #193d76; color: white; }
+  .mobile-calendar-days button[data-range] { background: #dce6f4; border-radius: 0; }
+  .mobile-calendar-days i { position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: #c53769; }
+  .mobile-travel-calendar footer { padding: 10px 16px max(16px,env(safe-area-inset-bottom)); border-top: 1px solid #d5deeb; background: #f7faff; }
+  .mobile-travel-calendar footer button { width: 100%; min-height: 48px; border-radius: 12px; background: #193d76; color: white; font-size: 16px; font-weight: 700; }
+  .mobile-travel-calendar footer button:disabled { background: #dce6f4; color: #526581; }
+}
+
+@media (max-width: 639px) {
+  .public-shell dialog.passenger-sheet { max-height: 85dvh; border: 0; border-radius: 24px 24px 0 0; color: #142d50; background: white; box-shadow: none; }
+  .passenger-sheet > div:first-child { padding: 18px 22px; border: 0; align-items: center; }
+  .passenger-sheet h2 { font-size: 20px; line-height: 28px; font-weight: 700; }
+  .passenger-sheet > div:first-child p { font-size: 13px; margin-top: 6px; color: #526581; }
+  .passenger-sheet button[aria-label="بستن پنجره"] { width: 44px; height: 44px; border-radius: 50%; background: #f2f5fa; color: #193d76; font-size: 24px; }
+  .passenger-sheet > div:last-child { padding: 0; }
+  .passenger-sheet .mobile-room { padding: 0; border: 0; min-width: 0; }
+  .passenger-sheet .mobile-room legend { float: inline-start; width: 100%; padding: 12px 22px; background: #f2f5fa; font-size: 15px; font-weight: 700; }
+  .passenger-sheet .mobile-room > .passenger-row, .passenger-sheet .passenger-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-inline: 22px; padding-block: 12px; border-bottom: 1px solid #dce5ef; clear: both; }
+  .passenger-sheet .passenger-row strong, .passenger-sheet .passenger-row p:first-child { font-size: 15px; font-weight: 700; }
+  .passenger-sheet .passenger-row small, .passenger-sheet .passenger-row p + p { display: block; font-size: 12px; color: #8190a8; margin-top: 4px; }
+  .passenger-sheet .passenger-stepper { display: flex; align-items: center; justify-content: space-between; gap: 0; width: 122px; height: 46px; padding: 0; background: white; border: 1px solid #9aadd0; border-radius: 12px; flex-shrink: 0; }
+  .passenger-sheet .passenger-stepper button { width: 44px; min-width: 0; height: 44px; min-height: 44px; border: 0; background: transparent; font-size: 22px; color: #193d76; }
+  .passenger-sheet .passenger-stepper output { min-width: 24px; font-size: 16px; font-weight: 700; }
+  .passenger-sheet .passenger-stepper button:disabled { opacity: .4; }
+  .passenger-sheet .passenger-actions { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 22px max(12px,env(safe-area-inset-bottom)); border-top: 1px solid #dce5ef; background: white; }
+  .passenger-sheet .passenger-actions button { min-height: 50px; border-radius: 12px; margin: 0; padding: 8px 12px; font-size: 16px; }
+  .passenger-sheet .passenger-actions .mobile-filter-done { flex: 1.5; background: #193d76; color: white; font-weight: 700; }
+  .passenger-sheet .passenger-actions .mobile-filter-trigger { flex: 1; background: white; border: 1px solid #7188b4; color: #193d76; }
+  .passenger-sheet .mobile-room > button { margin: 4px 22px; font-size: 13px; }
+}
+
+@media (max-width: 639px) {
+  .mobile-calendar-days[data-complete-range] button[aria-pressed="true"] {
+    border-radius: 0;
+    background: #dce6f4;
+    isolation: isolate;
+  }
+  .mobile-calendar-days[data-complete-range] button[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 50%;
+    background: #193d76;
+  }
+}
+
+@media (max-width: 639px) {
+  .passenger-sheet .passenger-stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .passenger-sheet .passenger-stepper output { display: grid; place-items: center; width: 100%; min-width: 0; height: 44px; text-align: center; line-height: 1; margin: 0; padding: 0; }
+}
+
+@media (max-width: 639px) {
+  .mobile-calendar-days button[aria-pressed="true"] { outline: none; box-shadow: none; border: 0; }
+  .mobile-calendar-days[data-complete-range] button[data-range-start] {
+    background: linear-gradient(to left, #fff 50%, #dce6f4 50%);
+  }
+  .mobile-calendar-days[data-complete-range] button[data-range-end] {
+    background: linear-gradient(to right, #fff 50%, #dce6f4 50%);
+  }
+  .mobile-calendar-days button:focus-visible { outline: 2px solid #7188b4; outline-offset: -2px; border-radius: 50%; }
+}
+
+@media (max-width: 639px) {
+  .mobile-travel-calendar header > div > button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 0;
+    line-height: 1;
+  }
+}
+
+@media (max-width: 639px) {
+  .mobile-calendar-navigation > div { min-width: 0; }
+  .mobile-calendar-navigation [role="combobox"] { height: 44px; min-height: 44px; padding: 6px 12px; background: #f7faff; color: #142d50; border: 1px solid #bdcce1; font-size: 14px; font-weight: 400; }
+  .mobile-calendar-navigation [role="combobox"] > span:last-child { width: 10px; height: 6px; background: currentColor; clip-path: polygon(0 0,100% 0,50% 100%); }
+  .mobile-calendar-navigation [role="combobox"] > span:last-child svg { display: none; }
+  .mobile-calendar-navigation [role="option"] { height: auto; min-height: 40px; font-size: 14px; border: 0; }
+  .mobile-calendar-navigation [role="listbox"] { max-height: 190px; background: white; }
+  .mobile-travel-calendar footer { display: flex; gap: 8px; }
+  .mobile-travel-calendar footer > button:first-child { flex: 1.7; }
+  .mobile-travel-calendar footer > button.calendar-clear { flex: 1; background: #edf2fa; color: #193d76; border: 1px solid #7188b4; }
+  .public-shell .mobile-route-fields dialog.location-picker-sheet[open] { inset: auto 0 0; width: 100%; height: calc(100dvh - 44px); max-height: calc(100dvh - 44px); border: 0; border-radius: 22px 22px 0 0; background: #f7faff; color: #142d50; }
+  .location-picker-sheet > div:first-child { position: relative; display: flex; justify-content: center; align-items: center; min-height: 60px; padding: 8px 60px; border-bottom: 1px solid #e4eaf3; }
+  .location-picker-sheet h2 { font-size: 16px; font-weight: 400; }
+  .location-picker-sheet button[aria-label="بستن پنجره"] { position: absolute; inset-inline-start: 10px; top: 8px; width: 44px; height: 44px; padding: 0; font-size: 26px; color: #526581; }
+  .location-picker-sheet > div:last-child { padding: 20px 16px; }
+  .location-picker-sheet .mobile-location-options { gap: 0; }
+  .location-picker-prompt { text-align: center; font-size: 15px; margin-bottom: 12px; }
+  .location-picker-search { position: relative; }
+  .location-picker-search svg { position: absolute; inset-inline-start: 16px; top: 18px; z-index: 1; }
+  .location-picker-sheet .mobile-location-options input { width: 100%; min-height: 56px; padding: 12px 48px 12px 16px; background: #f0f4fa; border: 1px solid #7188b4; border-radius: 12px; box-shadow: none; font-size: 16px; }
+  .location-picker-sheet h3 { margin-top: 24px; margin-bottom: 12px; font-size: 13px; font-weight: 400; color: #526581; }
+  .location-picker-sheet .mobile-location-options > button { display: flex; align-items: center; gap: 12px; min-height: 56px; border: 0; padding: 8px; border-radius: 0; background: transparent; font-size: 16px; }
+}
+
+@media (max-width: 639px) {
+  .mobile-travel-calendar header > div > .calendar-add-return { flex: 0 0 auto; width: auto; max-width: none; padding: 8px 12px; margin-inline-start: auto; margin-inline-end: 8px; font-size: 13px; }
+  .mobile-travel-calendar header nav[hidden] { display: none; }
+  .mobile-travel-calendar header:has(nav[hidden]) > div { margin-bottom: 0; }
+  .mobile-travel-calendar footer > button:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+  .mobile-travel-calendar .calendar-confirm-date { font-size: 12px; font-weight: 500; border-inline-start: 1px solid #ffffff70; padding-inline-start: 8px; }
+}
+
+@media (max-width: 639px) {
+  .mobile-travel-calendar[data-single-date] footer .calendar-clear { display: none; }
+  .mobile-travel-calendar footer .calendar-confirm-label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .mobile-travel-calendar footer .calendar-confirm-date { font-size: 13px; line-height: 22px; white-space: nowrap; }
+  .mobile-travel-calendar[data-single-date] footer > button:first-child { width: 100%; flex: 1; }
+  .mobile-calendar-days button[aria-pressed="true"] { background: transparent; isolation: isolate; }
+  .mobile-calendar-days button[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    width: 38px;
+    height: 38px;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    z-index: -1;
+    background: #193d76;
+  }
+  .mobile-calendar-days[data-complete-range] button[aria-pressed="true"]::before { width: 38px; height: 38px; inset: 50% auto auto 50%; }
+}
+
+@media (max-width: 639px) {
+  .mobile-travel-calendar[data-single-date] footer .calendar-clear { display: block; }
+  .mobile-travel-calendar[data-single-date] footer > button:first-child { width: auto; flex: 1.7; }
+  .mobile-travel-calendar footer > button:first-child { overflow: hidden; }
+  .mobile-travel-calendar .calendar-confirm-date { animation: calendar-date-reveal 260ms ease-out both; }
+}
+@keyframes calendar-date-reveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-travel-calendar .calendar-confirm-date { animation: none; }
+}
+
+@media (max-width: 639px) {
+  .mobile-calendar-navigation .calendar-picker-toggle { position: relative; text-align: start; padding-inline: 12px 28px; }
+  .calendar-picker-toggle > span { position: absolute; inset-inline-end: 10px; top: 50%; width: 7px; height: 5px; background: currentColor; clip-path: polygon(0 0,100% 0,50% 100%); transform: translateY(-50%); }
+  .calendar-picker-toggle[aria-expanded="true"] > span { transform: translateY(-50%) rotate(180deg); }
+  .calendar-picker-toggle[aria-expanded="true"] { border-color: #193d76; background: #edf2fa; }
+  .calendar-picker-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-content: start; gap: 6px; height: 272px; overflow-y: auto; overscroll-behavior: contain; margin-top: 6px; padding: 8px 2px; border-top: 1px solid #d5deeb; scrollbar-width: thin; }
+  .calendar-picker-grid button { min-height: 46px; border: 1px solid #bdcce1; border-radius: 12px; font-size: 14px; background: #f7faff; }
+  .calendar-picker-grid button[aria-pressed="true"] { color: white; background: #193d76; border-color: #193d76; font-weight: 700; }
+}
+
+@media (max-width: 639px) {
+  .mobile-calendar-navigation .calendar-picker-toggle { text-align: center; padding-inline: 24px; }
+}
+
+@media (max-width: 639px) {
+  .calendar-picker-grid button:disabled { color: #97a5bc; background: #edf2f7; border-color: #e0e6ef; cursor: not-allowed; }
+}
+
+@media (max-width: 639px) {
+  .mobile-calendar-navigation > button[aria-label="ماه قبل"],
+  .mobile-calendar-navigation > button[aria-label="ماه بعد"] { color: #193d76; background: #f7faff; font-size: 24px; opacity: 1; cursor: pointer; }
+}
+
+@media (max-width: 639px) {
+  .mobile-travel-calendar footer > button.calendar-clear,
+  .mobile-travel-calendar[data-single-date] footer .calendar-clear { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .mobile-travel-calendar .calendar-clear svg { flex-shrink: 0; }
+}
+
+@media (max-width: 639px) {
+  .mobile-tour-rooms > button > span:last-child svg { width: 14px; height: 14px; transition: transform 160ms ease; }
+  .mobile-tour-rooms > button[aria-expanded="true"] > span:last-child svg { transform: rotate(180deg); }
+  .passenger-sheet .passenger-actions .mobile-filter-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .passenger-sheet .room-add-plus { font-size: 24px; font-weight: 400; line-height: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-tour-rooms > button > span:last-child svg { transition: none; }
+}
+
+@media (max-width: 639px) {
+  .mobile-tour-rooms > button > span:last-child svg { width: 20px; height: 20px; }
+  .passenger-sheet .mobile-room legend { float: none; padding: 0; }
+  .passenger-sheet .mobile-room legend > .room-heading { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-size: 15px; font-weight: 700; }
+  .passenger-sheet .mobile-room legend > .room-remove { float: inline-end; min-height: 46px; padding: 8px 22px; font-size: 14px; font-weight: 400; color: #b13c4c; background: transparent; }
+}
+
+@media (max-width: 639px) {
+  .passenger-sheet .mobile-room legend { scroll-margin-block-end: 90px; }
+}
+
+
+
+@media (max-width: 639px) {
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] { border-radius: 12px; }
+}
+
+@media (max-width: 639px) {
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a[aria-current="page"] { border-radius: 8px; }
+}
+
+@media (max-width: 639px) {
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] { align-items: center; padding-block: 5px; }
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a { align-self: center; margin-block: 0; }
+}
+
+@media (max-width: 639px) {
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+  }
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] .app-bottom-nav__icon {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+  }
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a > span:last-child {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    line-height: 20px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 639px) {
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] .app-bottom-nav__icon svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.8;
+  }
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a > span:last-child {
+    font-size: 12px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+}

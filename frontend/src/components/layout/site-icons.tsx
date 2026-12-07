@@ -1,3 +1,4 @@
+import { HotelBuildingIcon } from "./hotel-building-icon";
 import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -100,7 +101,7 @@ export function SuitcaseIcon(props: IconProps) {
 }
 
 export function HotelIcon(props: IconProps) {
-  return <IconBase {...props}><path d="M4 20V5h10v15M14 10h6v10M7 9h1M10 9h1M7 13h1M10 13h1M2 20h20" /></IconBase>;
+  return <><HotelBuildingIcon {...props} className={`hotel-icon-mobile ${props.className ?? ""}`} /><IconBase {...props} className={`hotel-icon-desktop ${props.className ?? ""}`}><path d="M4 20V5h10v15M14 10h6v10M7 9h1M10 9h1M7 13h1M10 13h1M2 20h20" /></IconBase></>;
 }
 
 export function BusIcon(props: IconProps) {

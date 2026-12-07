@@ -15,3 +15,34 @@
  .hero { padding-top:.4rem; }
  .content { width:calc(100% - 28px); }
 }
+
+@media (max-width: 639px) {
+  .serviceBanner { width: 100%; aspect-ratio: 1672 / 940; margin-bottom: .35rem; }
+  .serviceBanner img { object-position: center; }
+  .content { width: calc(100% - 1.5rem); }
+}
+
+@media (max-width: 639px) {
+  .hero { background: #f2f5fa; padding-top: 0; }
+  .content { width: calc(100% - 24px); }
+  .serviceBanner { order: 1; width: calc(100% - 24px); margin: 0 auto; }
+}
+
+@media (max-width: 639px) {
+  .serviceBanner { height: var(--mobile-hero-height, 268px); aspect-ratio: auto; background: white; }
+  .serviceBanner img { object-fit: contain; object-position: center; }
+}
+
+@media (max-width: 639px) {
+  .serviceBanner { background: #f2f5fa; }
+  .serviceBanner img { mix-blend-mode: multiply; }
+}
+
+@media (max-width: 639px) {
+  .serviceBanner { overflow: hidden; }
+  .serviceBanner img {
+    object-fit: cover;
+    transform: scale(1.18);
+    transform-origin: center;
+  }
+}

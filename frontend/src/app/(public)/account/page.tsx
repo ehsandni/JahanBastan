@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function AccountPage() {
   return (
-    <section className="min-h-[calc(100vh-12rem)] bg-[radial-gradient(circle_at_top,_#e8f2ff_0,_transparent_38%),linear-gradient(180deg,#f9fbff_0%,#ffffff_100%)] py-10 sm:py-16">
+    <section data-account-page className="min-h-[calc(100vh-12rem)] bg-[radial-gradient(circle_at_top,_#e8f2ff_0,_transparent_38%),linear-gradient(180deg,#f9fbff_0%,#ffffff_100%)] py-10 sm:py-16">
       <Container className="max-w-7xl">
         <Suspense fallback={<p role="status">در حال دریافت حساب کاربری…</p>}>
           <AccountDashboard />

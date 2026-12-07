@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileTravelCalendar } from "./mobile-travel-calendar";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadRouteCalendarDates } from "@/components/search/route-calendar-dates";
 import { TravelSearchIcon } from "@/components/search/travel-search-icon";
@@ -43,6 +45,9 @@ type TripType = "one_way" | "round_trip";
 type SelectionStep = "departure" | "return";
 
 type JalaliDateRangeInputProps = {
+  tripTypeHost?: HTMLDivElement | null;
+  mobileDateLabel?: string;
+  onComplete?: () => void;
   routeAvailability?: "tour" | "flight";
   routeLabels?: { origin: string; destination: string };
   compact?: boolean;
@@ -61,6 +66,9 @@ type JalaliDateRangeInputProps = {
 };
 
 export function JalaliDateRangeInput({
+  tripTypeHost,
+  mobileDateLabel,
+  onComplete,
   routeAvailability,
   routeLabels,
   compact = false,
@@ -158,8 +166,10 @@ export function JalaliDateRangeInput({
       if (returnDate && returnDate < isoValue) setReturnDate(null);
       setHoverDate(null);
       if (tripType === "one_way") {
+        if (mobileDateLabel) return;
         setOpen(false);
         applyFlightDates();
+        onComplete?.();
       } else {
         setSelectionStep("return");
       }
@@ -175,9 +185,11 @@ export function JalaliDateRangeInput({
     }
 
     setReturnDate(isoValue);
+    if (mobileDateLabel) return;
     setHoverDate(null);
     setOpen(false);
     applyFlightDates();
+    onComplete?.();
   }
 
   function openPicker(step: SelectionStep) {
@@ -204,8 +216,23 @@ export function JalaliDateRangeInput({
   const currentJalaliYear = todayJalali.year;
   const maximumJalaliYear = currentJalaliYear + 20;
   const canShowSecondMonth = secondView.year <= maximumJalaliYear;
+  const tripTypeControl = showTripType ? (
+<div className={`grid w-full min-w-0 ${allowAllTripTypes ? "grid-cols-3" : "grid-cols-2"} overflow-hidden rounded-xl p-1 shadow-inner ${controlTheme} ${controlSize} ${stackTripType ? "order-1" : ""}`} data-trip-type aria-label="نوع سفر">
+            {(["all", "one_way", "round_trip"] as const).filter((type) => allowAllTripTypes || type !== "all").map((type) => {
+              const selected = type === "all" ? !tripTypeChosen : tripTypeChosen && tripType === type;
+              return (
+                <button key={type} aria-pressed={selected} className={`h-full min-h-0 min-w-0 rounded-lg px-1.5 text-center text-xs font-black leading-5 whitespace-normal transition ${selected ? "bg-accent/70 text-brand shadow-sm" : "text-muted hover:bg-sky-50/80 hover:text-brand"}`} onClick={() => changeTripType(type)} type="button">
+                  {{ all: "همه", one_way: "یک‌طرفه", round_trip: mobileDateLabel ? "رفت‌وبرگشت" : "رفت و برگشت" }[type]}
+                </button>
+              );
+            })}
+          </div>
+  ) : null;
   const departureLabel = departure ? isoToJalaliInput(departure) : "";
   const returnLabel = returnDate ? isoToJalaliInput(returnDate) : "";
+  const stayNights = mobileDateLabel === "تاریخ ورود و خروج" && departure && returnDate
+    ? (Date.parse(returnDate) - Date.parse(departure)) / 86_400_000
+    : 0;
 
   return (
     <div ref={root} data-date-range data-date-layout={layout} className={`relative grid h-full min-w-0 gap-1 ${compact ? "col-span-full sm:col-span-2" : ""} ${className}`}>
@@ -224,19 +251,13 @@ export function JalaliDateRangeInput({
           }`}
           style={stackTripType ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}
         >
-          {showTripType ? (
-          <div className={`grid w-full min-w-0 ${allowAllTripTypes ? "grid-cols-3" : "grid-cols-2"} overflow-hidden rounded-xl p-1 shadow-inner ${controlTheme} ${controlSize} ${stackTripType ? "order-1" : ""}`} data-trip-type aria-label="نوع سفر">
-            {(["all", "one_way", "round_trip"] as const).filter((type) => allowAllTripTypes || type !== "all").map((type) => {
-              const selected = type === "all" ? !tripTypeChosen : tripTypeChosen && tripType === type;
-              return (
-                <button key={type} aria-pressed={selected} className={`h-full min-h-0 min-w-0 rounded-lg px-1.5 text-center text-xs font-black leading-5 whitespace-normal transition ${selected ? "bg-accent/70 text-brand shadow-sm" : "text-muted hover:bg-sky-50/80 hover:text-brand"}`} onClick={() => changeTripType(type)} type="button">
-                  {{ all: "همه", one_way: "یک‌طرفه", round_trip: "رفت و برگشت" }[type]}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-          <div data-date-values className={`grid w-full min-w-0 flex-1 ${tripType === "round_trip" ? compact ? "grid-cols-[minmax(3.75rem,1fr)_minmax(3.75rem,1fr)]" : "grid-cols-[minmax(4.75rem,1fr)_minmax(4.75rem,1fr)]" : "grid-cols-1"} overflow-hidden rounded-xl ${controlTheme} text-right shadow-sm ${controlSize} ${stackTripType ? "order-2 mt-1" : ""}`}>
+          {tripTypeHost && tripTypeControl ? createPortal(tripTypeControl, tripTypeHost) : tripTypeControl}
+          {mobileDateLabel ? <button data-mobile-date type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => openPicker(departure && !returnDate && tripType === "round_trip" ? "return" : "departure")}>
+            <TravelSearchIcon icon="calendar" />
+            <span>{mobileDateLabel === "تاریخ رفت" && tripType === "round_trip" ? "تاریخ رفت و برگشت" : mobileDateLabel}
+              {departureLabel && <strong><bdi>{departureLabel}</bdi>{returnLabel && <> تا <bdi>{returnLabel}</bdi></>}</strong>}
+            </span>
+          </button> : <div data-date-values className={`grid w-full min-w-0 flex-1 ${tripType === "round_trip" ? compact ? "grid-cols-[minmax(3.75rem,1fr)_minmax(3.75rem,1fr)]" : "grid-cols-[minmax(4.75rem,1fr)_minmax(4.75rem,1fr)]" : "grid-cols-1"} overflow-hidden rounded-xl ${controlTheme} text-right shadow-sm ${controlSize} ${stackTripType ? "order-2 mt-1" : ""}`}>
         <button aria-label="انتخاب تاریخ بلیت رفت" className={`flex min-w-0 flex-col justify-center px-3 text-right transition ${buttonTheme} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${tripType === "round_trip" ? "border-l-2 border-brand/15" : ""} ${open && selectionStep === "departure" ? "bg-accent/45" : ""}`} onClick={() => openPicker("departure")} type="button">
           <small className={"whitespace-nowrap text-[10px] " + (isDark ? "text-white/70" : "text-muted")}>{labels.departure}</small>
           {departureLabel ? <strong className="truncate font-bold">{departureLabel}</strong> : layout === "hero" ? <span data-date-placeholder>انتخاب تاریخ</span> : null}
@@ -249,15 +270,16 @@ export function JalaliDateRangeInput({
             {layout === "hero" ? <TravelSearchIcon icon="calendar" data-date-icon /> : null}
           </button>
         ) : null}
-      </div>
+      </div>}
         </div>
       </div>
       {showTripType ? <input name="tripType" type="hidden" value={tripTypeChosen || returnDate ? tripType : ""} /> : null}
       <input name="departureFrom" type="hidden" value={departure ?? ""} />
+      {stayNights > 0 && <output data-hotel-stay>مدت اقامت <strong>{stayNights.toLocaleString("fa-IR")} شب</strong></output>}
       <input name="departureTo" type="hidden" value={tripType === "round_trip" ? returnDate ?? "" : ""} />
       {open ? (
         <JalaliCalendarModal ariaLabel="انتخاب بازه تاریخ شمسی" fitViewport onClose={closePicker}>
-        <div
+        {mobileDateLabel ? <MobileTravelCalendar onRemoveReturn={() => {setTripType("one_way"); setTripTypeChosen(true); setReturnDate(null); setHoverDate(null); setAvailableDates(new Set()); setSelectionStep("departure");}} onAddReturn={showTripType ? () => {setTripType("round_trip"); setTripTypeChosen(true); setSelectionStep(departure ? "return" : "departure");} : undefined} onClear={() => {setDeparture(null); setReturnDate(null); setHoverDate(null); setAvailableDates(new Set()); setSelectionStep("departure");}} start={departure} end={returnDate} roundTrip={tripType === "round_trip"} step={selectionStep} available={availableDates} onStep={setSelectionStep} onSelect={selectDate} onClose={closePicker} onConfirm={() => {closePicker(); applyFlightDates(); onComplete?.();}} /> : <div
           className={`${styles.calendar} w-[calc(100vw-1rem)] rounded-2xl border border-border bg-white text-brand shadow-2xl ${calendarSize === "regular" ? "max-w-[25rem] md:max-w-[46rem]" : "max-w-[25rem]"}`}
           dir="rtl"
         >
@@ -316,9 +338,10 @@ export function JalaliDateRangeInput({
                 </p>
               )}
             </div>
-            <button className="min-h-8 shrink-0 rounded-lg bg-brand px-3 text-xs font-bold text-white disabled:opacity-40" disabled={!departure || (tripType === "round_trip" && !returnDate)} onClick={() => { closePicker(); applyFlightDates(); }} type="button">تأیید تاریخ</button>
+            <button className="min-h-8 shrink-0 rounded-lg bg-brand px-3 text-xs font-bold text-white disabled:opacity-40" disabled={!departure || (tripType === "round_trip" && !returnDate)} onClick={() => { closePicker(); applyFlightDates();
+        onComplete?.(); }} type="button">تأیید تاریخ</button>
           </footer>
-        </div>
+        </div>}
         </JalaliCalendarModal>
       ) : null}
     </div>
@@ -393,7 +416,7 @@ function MonthCalendar({
               disabled={disabled}
               key={day}
               onClick={() => onSelect(isoValue)}
-              onMouseEnter={() => { if (!disabled) onHover(isoValue); }}
+              onMouseEnter={() => { if (!disabled && window.matchMedia("(min-width: 640px) and (hover: hover)").matches) onHover(isoValue); }}
               role="gridcell"
               type="button"
             >

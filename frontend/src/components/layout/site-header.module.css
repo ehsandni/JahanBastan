@@ -20,7 +20,7 @@
   height: 43px;
   overflow: hidden;
 }
-.bar.bar > .logoMark.logoMark > :global(img.brand-logo) {
+.bar.bar > .logoMark.logoMark :global(img.brand-logo) {
   position: absolute;
   top: -7px;
   left: -28px;
@@ -55,4 +55,24 @@
 @media (min-width: 64rem) {
   :global(.public-shell .site-header) > .bar:global(.site-container) { min-height: 3.75rem; }
   .home > .bar { width: calc(100% - 5rem); max-width: 90rem; padding-inline: 0; }
+}
+
+
+@media (max-width: 639px) {
+  :global(.public-shell .site-header):has(> .bar) {
+    border-bottom: 0;
+    box-shadow: none;
+  }
+  :global(.public-shell .site-header) > .bar:global(.site-container) {
+    justify-content: center;
+    min-height: 4.25rem;
+  }
+  .compactMenu, .actions { display: none; }
+  .logoMark { flex: 0 1 176px; width: 176px; height: 80px; }
+  .bar.bar > .logoMark.logoMark :global(img.brand-logo) {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 }

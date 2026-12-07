@@ -248,3 +248,12 @@
   scrollbar-color: var(--border) transparent;
 }
 .sixRateGrid > .rateTile { grid-column: auto; }
+
+@media (max-width: 639px) {
+  .presentation { border-radius: 1rem; overflow-wrap: anywhere; }
+  .hotelHeading { align-items: flex-start; }
+  .galleryStage { aspect-ratio: 1.8; border-radius: 1rem; }
+  .rateGrid.sixRateGrid { scroll-snap-type: x proximity; gap: .6rem; padding-block-end: .6rem; }
+  .rateTile { border-radius: .85rem; scroll-snap-align: start; }
+  .galleryArrow, .rateControl button { min-width: 2.75rem; min-height: 2.75rem; }
+}

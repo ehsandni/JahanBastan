@@ -78,13 +78,13 @@
     padding-block: .9rem;
   }
 
-  .main > :first-child {
+  .main > .trust {
     grid-column: 1 / -1;
     padding-block-end: .85rem;
     border-block-end: 1px solid #ffffff2b;
   }
 
-  .main > :nth-child(2) { border-inline-start: 0; padding-inline-start: 0; }
+  .main > nav { border-inline-start: 0; padding-inline-start: 0; }
 
   .links {
     display: flex;
@@ -95,4 +95,93 @@
 
   .links a { gap: .25rem; }
   .installItem a { min-height: 1.25rem; }
+}
+
+@media (max-width: 639px) {
+  .footer .layout > .main { gap: 1.25rem; padding-block: 1.5rem; }
+  .footer .links { display: grid; grid-template-columns: 1fr; gap: .1rem; }
+  .footer .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+}
+
+.mobileIntro, .trustTitle { display: none; }
+@media (min-width: 640px) {
+  .footer .main > .trust { grid-column: 1; grid-row: 1; }
+  .footer .main > nav { grid-column: 2; grid-row: 1; }
+  .footer .main > section:not(.trust) { grid-column: 3; grid-row: 1; }
+}
+@media (min-width: 640px) and (width < 48rem) {
+  .footer .main > .trust { grid-column: 1 / -1; grid-row: 1; }
+  .footer .main > nav { grid-column: 1; grid-row: 2; }
+  .footer .main > section:not(.trust) { grid-column: 2; grid-row: 2; }
+}
+@media (max-width: 639px) {
+  .footer.footer { --footer-gutter: 20px; background: #f5f7fb !important; color: #142d50 !important; border-top: 4px solid #142d50; }
+  .mobileIntro { display: grid; gap: 28px; padding: 32px 20px 24px; }
+  .mobileIntro > a { display: inline-flex; width: fit-content; min-height: 44px; align-items: center; }
+  .mobileIntro img { width: 176px; height: auto; }
+  .contactLead { display: grid; gap: 8px; }
+  .contactLead > span { font-size: 15px; font-weight: 700; }
+  .footer .contactLead a { display: inline-flex; align-items: center; gap: 12px; width: fit-content; font-size: 26px; line-height: 36px; font-weight: 700; color: #142d50; min-height: 44px; }
+  .contactLead small { font-size: 13px; line-height: 22px; color: #526581; }
+  .footer .layout > .main { display: grid; grid-template-columns: minmax(0,1fr); gap: 28px; padding: 0 0 28px; }
+  .footer .main > .trust { grid-column: auto; border: 0; padding-block-end: 0; }
+  .footer .column { padding-inline-start: 0; border: 0; }
+  .footer .main h2 { margin: 0 0 10px; font-size: 16px; line-height: 26px; font-weight: 700; color: #142d50; }
+  .footer .links { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 16px; margin: 0; padding: 0; }
+  .footer .links a { min-height: 44px; font-size: 14px; line-height: 24px; font-weight: 400; color: #405673; padding-block: 8px; }
+  .footer .links a > span { display: none; }
+  .footer .installItem { grid-column: auto; }
+  .footer address { display: grid; gap: 14px; margin: 0; font-size: 14px; line-height: 26px; color: #405673; }
+  .footer address > span:last-child, .footer address a[href^="tel:"] { display: none; }
+  .footer address svg { width: 20px; height: 20px; color: #526581; margin-top: 3px; }
+  .footer address a { min-height: 44px; font-size: 14px; color: #405673; }
+  .footer .trust { min-width: 0; padding-top: 24px; border-top: 1px solid #dce5ef; }
+  .footer .trustTitle { display: block; }
+  .footer .trust > div:first-of-type { max-width: none; gap: 10px; }
+  .footer .trust > div:first-of-type > a { height: 64px; min-height: 64px; border-radius: 12px; border-color: #dce5ef; padding: 8px; box-shadow: none; background: white; }
+  .footer .trust img { max-height: 44px; opacity: 1; filter: none; }
+  .footer .trust > div:nth-of-type(2) a { color: #405673; border: 1px solid #dce5ef; background: white; font-size: 12px; }
+  .footer :global(.footer-bottom) { background: #edf2f8 !important; border-color: #dce5ef; }
+  :global(body:has(.support-chat-widget)) .footer :global(.footer-bottom) > div { padding: 20px 0 100px; }
+  .footer :global(.footer-bottom) > div { display: flex; gap: 20px; }
+  .footer :global(.footer-bottom) p { color: #526581; font-size: 12px; line-height: 24px; }
+  .footer :global(.footer-bottom) nav { gap: 16px; }
+  .footer :global(.footer-bottom) nav a { min-height: 44px; display: inline-flex; align-items: center; font-size: 13px; color: #405673; }
+  .footer [aria-label="شبکه‌های اجتماعی"] { gap: 10px; }
+  .footer [aria-label="شبکه‌های اجتماعی"] a { width: 44px; height: 44px; border: 1px solid #ccd8e7; color: #193d76; background: white; border-radius: 12px; }
+  .footer [aria-label="شبکه‌های اجتماعی"] svg { width: 20px; height: 20px; }
+  .footer a:focus-visible { outline: 2px solid #193d76; outline-offset: 3px; }
+}
+
+@media (max-width: 639px) {
+  .footer .trust img[src$="caa.png"] { filter: brightness(0); opacity: .8; }
+}
+
+@media (max-width: 639px) {
+  .footer.footer { background: #102747 !important; color: white !important; border-top: 0; }
+  .mobileIntro { display: none; }
+  .footer .layout > .main { padding-block: 20px; gap: 18px; }
+  .footer .main h2 { margin-bottom: 6px; color: white; font-size: 15px; line-height: 24px; }
+  .footer .links { gap: 0 12px; }
+  .footer .links a { min-height: 36px; padding-block: 6px; color: #e2eaf5; font-size: 13px; line-height: 22px; }
+  .footer address { gap: 8px; color: #e2eaf5; font-size: 13px; line-height: 23px; }
+  .footer address > span:last-child { display: inline-flex; color: #d3deed; }
+  .footer address a[href^="tel:"] { display: inline-flex; }
+  .footer address a { min-height: 32px; color: white; font-size: 13px; }
+  .footer address svg { width: 16px; height: 16px; color: #d3deed; }
+  .footer .trust { padding-top: 14px; border-color: #ffffff26; }
+  .footer .trustTitle { display: none; }
+  .footer .trust > div:first-of-type { gap: 8px; max-width: 280px; }
+  .footer .trust > div:first-of-type > a { height: 48px; min-height: 48px; padding: 6px; border-radius: 8px; }
+  .footer .trust img { max-height: 34px; }
+  .footer .trust > div:nth-of-type(2) a { color: white; background: transparent; border-color: #ffffff30; }
+  .footer :global(.footer-bottom) { background: #0c203b !important; border-color: #ffffff26; }
+  :global(body:has(.support-chat-widget)) .footer :global(.footer-bottom) > div { padding: 12px 0 88px; gap: 10px; }
+  .footer :global(.footer-bottom) p { color: #d3deed; font-size: 11px; line-height: 20px; }
+  .footer :global(.footer-bottom) nav { gap: 14px; }
+  .footer :global(.footer-bottom) nav a { min-height: 32px; color: #e2eaf5; font-size: 12px; }
+  .footer [aria-label="شبکه‌های اجتماعی"] { gap: 8px; }
+  .footer [aria-label="شبکه‌های اجتماعی"] a { width: 36px; height: 36px; color: white; border-color: #ffffff35; background: transparent; border-radius: 8px; }
+  .footer [aria-label="شبکه‌های اجتماعی"] svg { width: 18px; height: 18px; }
+  .footer a:focus-visible { outline-color: white; }
 }

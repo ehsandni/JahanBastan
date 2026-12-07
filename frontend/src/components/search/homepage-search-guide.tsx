@@ -9,13 +9,21 @@ import type { ServiceType } from "@/components/search/travel-search";
 import { searchGuides } from "@/lib/search-guides";
 
 const SearchServiceContext = createContext<{
+  visaCountry: string;
+  setVisaCountry: (country: string) => void;
+  visaSearchVersion: number;
+  searchVisa: (country: string) => void;
   serviceType: ServiceType;
   setServiceType: (service: ServiceType) => void;
 } | null>(null);
 
-export function HomepageSearchProvider({ children }: { children: ReactNode }) {
-  const [serviceType, setServiceType] = useState<ServiceType>("tour");
-  const value = useMemo(() => ({ serviceType, setServiceType }), [serviceType]);
+export function HomepageSearchProvider({ children, initialVisaCountry = "", initialVisa = false }: { children: ReactNode; initialVisaCountry?: string; initialVisa?: boolean }) {
+  const [serviceType, setServiceType] = useState<ServiceType>(initialVisa ? "visa" : "tour");
+  const [visaCountry, setVisaCountry] = useState(initialVisaCountry);
+  const [visaSearchVersion, setVisaSearchVersion] = useState(initialVisa ? 1 : 0);
+  const value = useMemo(() => ({ serviceType, setServiceType, visaCountry, setVisaCountry, visaSearchVersion,
+    searchVisa: (country: string) => { setVisaCountry(country); setVisaSearchVersion(version => version + 1); },
+  }), [serviceType, visaCountry, visaSearchVersion]);
   return <SearchServiceContext.Provider value={value}>{children}</SearchServiceContext.Provider>;
 }
 

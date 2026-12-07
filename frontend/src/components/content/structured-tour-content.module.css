@@ -780,3 +780,9 @@
   .sideLayout:has(> :global([data-active-tour-section="hotels"]))
     :global([data-tour-hotel-layout]) > :global([data-tour-hotel-main]) { grid-row: 1 / span 2; }
 }
+
+@media (max-width: 639px) {
+  .heroShell { margin-inline: .75rem; border-radius: 1rem; }
+  .heroShell > :global(.site-container) { min-height: 16rem; padding: 1rem; justify-content: space-between; }
+  .heroShell h1 { font-size: 1.45rem; line-height: 1.65; }
+}

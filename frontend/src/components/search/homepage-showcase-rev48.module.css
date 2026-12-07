@@ -95,3 +95,65 @@
   .popularGrid { grid-auto-columns:84%; gap:.75rem; }
 }
 @media(prefers-reduced-motion:reduce) { .hotelTile > img,.popularPhoto img { transition:none; } }
+
+.phoneTitle { display: none; }
+@media (max-width: 639px) {
+  .wideTitle, .heading > span { display: none; }
+  .phoneTitle { display: inline; }
+  .panel { width: 100%; padding: 1rem; border: 0; box-shadow: none; }
+  .heading h2 { font-size: 1.18rem; }
+  .countryGrid, .hotelGrid, .tiles { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(72vw,17rem); overflow-x: auto; gap: .75rem; padding-block: .25rem .75rem; scroll-snap-type: x proximity; }
+  .countryCard, .hotelTile, .tile { scroll-snap-align: start; border-radius: 1rem; }
+  .countryCard { display: flex; flex-direction: column; box-shadow: none; }
+  .countryPhoto { height: 8.5rem; }
+  .countryCopy { padding: .85rem; }
+  .countryCopy h3 { font-size: 1.15rem; }
+  .hotelTile:first-child { grid-column: auto; }
+}
+
+.countryLinkLabel { display: none; }
+@media (max-width: 639px) {
+  .countryLinkLabel { display: block; margin-top: .5rem; color: #173c70; font-size: .8rem; font-weight: 700; }
+}
+@media (max-width: 639px) {
+  .section[data-service-showcase="tour"], .section[data-service-showcase="tour"] .panel { background: white; }
+  .section[data-service-showcase="tour"] .panel { padding: 24px 16px; border-radius: 0; }
+  .section[data-service-showcase="tour"] .heading { padding: 0; margin-bottom: 32px; }
+  .section[data-service-showcase="tour"] .heading h2 { margin: 0; font-size: 20px; line-height: 30px; font-weight: 700; }
+  .countryGrid { grid-auto-columns: min(60vw, 256px); gap: 12px; padding: 0 0 16px; scrollbar-width: none; }
+  .countryGrid::-webkit-scrollbar { display: none; }
+  .countryCard { border: 1px solid #d5deeb; border-radius: 14px; background: white; }
+  .countryPhoto { flex: 0 0 144px; height: 144px; }
+  .countryCopy { padding: 14px 16px 16px; gap: 10px; }
+  .countryCopy h3 { font-size: 20px; line-height: 30px; font-weight: 500; }
+  .countryCopy h3 > :first-child { display: none; }
+  .countryFoot { margin-top: 0; padding-top: 0; border-top: 0; }
+  .countryDesktopDetail, .countryArrow { display: none; }
+}
+
+@media (max-width: 639px) {
+  .countryGrid { scroll-snap-type: x mandatory; scroll-padding-inline: 0; overscroll-behavior-x: contain; gap: 12px; }
+  .countryCard { scroll-snap-align: start; scroll-snap-stop: always; }
+  .countryDesktopDetail { display: block; width: 100%; font-size: 12px; line-height: 20px; }
+  .countryDesktopDetail .countryLinkLabel { display: block; margin-top: 12px; font-size: 13px; font-weight: 500; line-height: 24px; }
+}
+
+@media (max-width: 639px) {
+  .section[data-service-showcase] { border-bottom: 6px solid #142d50; }
+}
+
+.countryLinkLabel > svg { display: none; }
+@media (max-width: 639px) {
+  .countryDesktopDetail .countryLinkLabel { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .countryLinkLabel > svg { display: block; flex-shrink: 0; }
+  .countryDesktopDetail .countryCount { color: #526581; font-weight: 700; }
+}
+
+@media (max-width: 639px) {
+  .section[data-service-showcase="tour"] { padding-block-start: 1.15rem; }
+  .section[data-service-showcase="tour"] .panel { padding-block-start: 0; }
+}
+
+@media (max-width: 639px) {
+  .desktopVisa { display: none; }
+}

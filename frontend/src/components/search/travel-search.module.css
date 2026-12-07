@@ -314,3 +314,263 @@
   transform: translateY(-50%);
   font-size: .75rem;
 }
+
+@media (max-width: 639px) {
+  .search { padding: 0; border: none; box-shadow: none; }
+  .tabRow { grid-template-columns: repeat(6,minmax(0,1fr)); padding: .25rem; gap: .15rem; box-shadow: none; border-color: #e0e8f4; }
+  .tab { flex-direction: column; min-height: 3.25rem; padding: .2rem; gap: .25rem; border-radius: .65rem; }
+  .tabLabel { font-size: .68rem; }
+  .tab[aria-pressed="true"] { background: #153b76; color: white; }
+  .tab[aria-pressed="true"]::after { display: none; }
+  .body { padding: .8rem; border: 1px solid #dce5ef; border-radius: 1rem; box-shadow: none; }
+  .form[data-service] > .route { grid-template-columns: minmax(0,1fr) 2.75rem minmax(0,1fr); align-items: center; gap: .2rem; }
+  .form .route > button { width: 2.75rem; height: 2.75rem; margin: 0; transform: none; color: #214372; }
+  .form[data-service] > .submit { grid-column: 1/-1; }
+  .search .form[data-service] :global(.search-action) { min-height: 2.9rem; font-size: .9rem; }
+  :global(#trip-search) .form[data-service] .field :is([role="combobox"],[data-passenger-selector] > div > button), .form [data-date-values] > button { min-height: 2.85rem; }
+}
+
+@media (max-width: 639px) {
+  :global(#trip-search) .search .tab[aria-pressed="true"] { background: #193d76 !important; color: white !important; }
+  :global(#trip-search) .search .tab[aria-pressed="true"] .tabIcon { color: white; }
+}
+
+@media (max-width: 639px) {
+  .form[data-service] > [data-guests-field] { grid-column: 1 / -1; }
+  .form[data-service] > .route > button { color: #234675; }
+  .body { padding: 14px; background: white; }
+  .form[data-service] { gap: 16px; }
+  :global(#trip-search) .form :global(.mobile-route-fields) {
+    gap: 0;
+    padding-inline: 12px;
+    border: 1px solid #dce0e9;
+    border-radius: 12px;
+    background: white;
+  }
+  .form :global(.mobile-route-fields) > button[data-location] {
+    min-height: 56px;
+    padding: 6px 4px;
+    padding-inline-end: 52px;
+    gap: 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: 400;
+  }
+  .form :global(.mobile-route-fields) > button[data-location="destination"]:not(:first-of-type) {
+    border-block-start: 1px solid #dce5ef;
+    border-radius: 0;
+  }
+  .form :global(.mobile-route-fields) small {
+    font-size: 12px;
+    line-height: 16px;
+    color: #526581;
+  }
+  .form [data-date-values] {
+    gap: 8px;
+    overflow: visible;
+    min-height: 48px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :global(#trip-search) .form [data-date-values] > button {
+    min-height: 48px;
+    border: 1px solid #dce0e9 !important;
+    border-radius: 12px;
+    background: white;
+    padding: 6px 8px 6px 28px;
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: 400;
+  }
+  :global(#trip-search) .form [data-date-values] small {
+    font-size: 12px;
+    line-height: 16px;
+    color: #526581;
+  }
+  .form [data-date-values] strong { font-size: 16px; font-weight: 400; }
+  .form :global(.mobile-tour-rooms) > button {
+    min-height: 48px;
+    border: 1px solid #dce0e9;
+    border-radius: 12px;
+    background: white;
+    color: #142d50;
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: 400;
+    text-align: start;
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 639px) {
+  .body { padding: 14px; border-radius: 16px; }
+  .form[data-service] { gap: 12px; }
+  .form[data-service] > [data-date-range],
+  .form[data-service] > .field { grid-column: 1 / -1; margin-block-start: 0; }
+  .form [data-mobile-date] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 12px;
+    border: 1px solid #d5deeb;
+    border-radius: 12px;
+    background: white;
+    color: #142d50;
+    text-align: start;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .form [data-mobile-date] svg { width: 20px; height: 20px; }
+  .form [data-mobile-date] span:has(strong) { color: #526581; font-size: 13px; }
+  .form [data-mobile-date] strong { display: block; color: #142d50; font-size: 15px; }
+  .form :global(.mobile-room-label), .form :global(.mobile-route-heading) {
+    grid-column: 1 / -1;
+    color: #526581;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+  }
+  .form :global(.mobile-route-heading) { margin-bottom: -4px; }
+  .form :global(.mobile-room-label) { display: block; margin-bottom: 8px; }
+  .form :global(.mobile-tour-rooms) > button { display: flex; align-items: center; justify-content: space-between; }
+  .form[data-service] > .submit { margin: 2px -14px -14px; padding: 14px; border-top: 1px solid #edf0f6; }
+  .search .form[data-service] :global(.search-action) { min-height: 56px; border-radius: 12px; font-size: 16px; }
+}
+
+@media (max-width: 639px) {
+  .mobileTripType { grid-column: 1 / -1; display: grid; gap: 8px; }
+  .mobileTripType > span, .form [data-passenger-selector] > span {
+    position: static;
+    color: #526581;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+  }
+  .form .mobileTripType [data-trip-type] {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    height: 56px;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid #d5deeb;
+    border-radius: 12px;
+    background: #f5f8fc;
+  }
+  .form .mobileTripType [data-trip-type] button { border-radius: 8px; font-size: 14px; }
+  :global(#trip-search) .form .mobileTripType [data-trip-type] button[aria-pressed="true"] { background: #193d76 !important; color: white !important; }
+  .form[data-service] > .field[data-guests-field] { border: 0; background: transparent; }
+  .form [data-passenger-selector] { gap: 8px; }
+  .form [data-guests-field] > .fieldIcon { top: auto; bottom: 14px; transform: none; }
+  :global(#trip-search) .form[data-service] .field [data-passenger-selector] > div > button {
+    min-height: 48px;
+    border: 1px solid #d5deeb;
+    border-radius: 12px;
+    padding-inline: 34px 12px;
+    font-size: 16px;
+    text-align: start;
+  }
+  .form [data-passenger-selector] small { font-size: 12px; color: #526581; }
+  .form:is([data-service="hotel"], [data-service="visa"]) :global(.mobile-route-fields) > button[data-location] { min-height: 48px; padding-inline: 0; }
+}
+
+@media (max-width: 639px) {
+  .form [data-hotel-stay] { display: grid; gap: 8px; margin-top: 12px; color: #526581; font-size: 14px; }
+  .form [data-hotel-stay] strong { display: flex; align-items: center; min-height: 48px; padding-inline: 16px; border: 1px solid #d5deeb; border-radius: 12px; color: #142d50; background: #edf3fa; }
+}
+
+@media (max-width: 639px) {
+  .search { background: transparent; }
+  .tabRow { gap: 0; border: 0; border-radius: 0; padding: 0; background: white; }
+  .tab { height: 60px; padding: 4px 1px; border-radius: 0; color: #64748b; }
+  .tabLabel { font-size: 11px; }
+  :global(#trip-search) .search .tab[aria-pressed="true"] { background: white !important; color: #193d76 !important; box-shadow: inset 0 -2px #193d76; }
+  :global(#trip-search) .search .tab[aria-pressed="true"] .tabIcon { color: inherit; }
+  .body { margin-top: 14px; }
+  .mobileTripType > span, .form :global(.mobile-room-label), .form [data-passenger-selector] > span, .form [data-guests-field] > .fieldIcon { display: none; }
+  .form[data-service="hotel"] :global(.mobile-route-heading)[hidden],
+  .form[data-service="visa"] :global(.mobile-route-heading)[hidden] { display: block; visibility: hidden; height: 20px; }
+  .form .mobileTripType [data-trip-type] > button { font-size: 16px; }
+  .form :global(.mobile-route-swap) { width: 44px; height: 44px; min-height: 44px; }
+  .form [data-passenger-selector] { gap: 0; }
+  :global(#trip-search) .form[data-service] .field [data-passenger-selector] > div > button { height: 48px; padding-inline: 16px; }
+  .form [data-passenger-selector] small { margin-inline-start: 6px; }
+  .form :global(.mobile-tour-rooms) > button > span:last-child,
+  .form [data-passenger-selector] > div > button > span:last-child { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: #edf2fa; }
+}
+
+@media (max-width: 639px) {
+  :global(#trip-search) .form[data-service] > .submit { padding: 14px; }
+  :global(#trip-search) .form:is([data-service="hotel"], [data-service="visa"]) > :global(.mobile-route-heading)[hidden] { display: block !important; height: 20px; margin-bottom: -4px; }
+  .form:is([data-service="hotel"], [data-service="visa"]) :global(.mobile-route-fields) > button[data-location] { min-height: 46px; }
+}
+
+@media (max-width: 639px) {
+  .body:has(.form:is([data-service="hotel"], [data-service="visa"]) > :global(.mobile-route-heading)[hidden]) { padding-block-start: 42px; }
+}
+
+@media (max-width: 639px) {
+  .tabs { margin-inline: -12px; }
+  .tabRow { width: 100%; }
+  :global(#trip-search) .search .tab[aria-pressed="true"]::after {
+    display: block;
+    content: "";
+    position: absolute;
+    inset: auto 5px 0;
+    height: 2px;
+    border-radius: 0;
+    background: #193d76;
+  }
+}
+
+@media (max-width: 639px) {
+  :global(#trip-search) .search .tab[aria-pressed="true"]::after { background: #193d76 !important; }
+}
+
+@media (max-width: 639px) {
+  :global(#trip-search) .tabs,
+  :global(#trip-search) .tabRow,
+  :global(#trip-search) .tab,
+  :global(.home-fixed-service-bar) .tabs,
+  :global(.home-fixed-service-bar) .tabRow,
+  :global(.home-fixed-service-bar) .tab { background: #fff !important; }
+}
+
+@media (max-width: 639px) {
+  :global(#trip-search) .tab,
+  :global(.home-fixed-service-bar) .tab {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-image: none !important;
+    outline: none;
+  }
+  :global(#trip-search) .tab::before,
+  :global(.home-fixed-service-bar) .tab::before { display: none !important; }
+  :global(#trip-search) .tabIcon,
+  :global(.home-fixed-service-bar) .tabIcon {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  :global(#trip-search) .tab:focus-visible,
+  :global(.home-fixed-service-bar) .tab:focus-visible { outline: 2px solid #193d76; outline-offset: -3px; }
+}
+
+@media (max-width: 639px) {
+  .body:has(.form[data-service="hotel"]) { padding-block-start: 14px; }
+  :global(#trip-search) .form[data-service="hotel"] > :global(.mobile-route-heading)[hidden] { display: none !important; }
+}
+
+@media (max-width: 639px) {
+  .body:has(.form[data-service="hotel"]) { padding-block-start: 14px !important; }
+}

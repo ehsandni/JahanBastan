@@ -58,7 +58,7 @@ export default async function DestinationsPage({
   });
   const countryFlagImageIds = createCountryImageMap(countryFilters);
   return <><PageIntro compact title="مقاصد گردشگری" description="مقصدهای منتشرشده را بررسی و راهنمای کامل هر شهر و کشور را مطالعه کنید." />
-    <section className="py-12 sm:py-16"><Container className={catalogStyles.catalogContainer}>
+    <section data-destination-directory className="py-12 sm:py-16"><Container className={catalogStyles.catalogContainer}>
       <div className="mb-10">
         <div className="mb-4 flex items-center justify-between gap-4"><h2 className="text-2xl font-black">فیلتر بر اساس کشور</h2>{country ? <Link className="font-bold text-brand" href="/destinations/">نمایش همه</Link> : null}</div>
         <form action="/destinations/" className="mb-5 flex max-w-xl gap-2">

@@ -404,3 +404,14 @@
   .flightBoard [data-flight-date-arrow] { width: 1.5rem; }
   .flightBoard [data-flight-date-row] > div > div { min-width: 32rem; }
 }
+
+@media (max-width: 639px) {
+  .results { gap: .85rem; }
+  .row { border: 1px solid #dce6f1; border-radius: 1rem; padding: .9rem; gap: .75rem; background: white; }
+  .row h2 { font-size: 1.1rem; }
+  .photo { aspect-ratio: 2; border-radius: .8rem; }
+  .facts { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; margin-top: .85rem; }
+  .price { margin-top: .85rem; }
+  .details { min-height: 2.85rem; }
+  .heading h1 { font-size: 1.4rem; }
+}

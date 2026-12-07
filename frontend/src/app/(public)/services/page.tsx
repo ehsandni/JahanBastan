@@ -1,3 +1,4 @@
+import { MobileVisaHomeRedirect } from "@/components/search/mobile-visa-home-redirect";
 import { ResponsiveFilterPanel } from "@/components/content/responsive-filter-panel";
 import { CountryDirectory } from "@/components/content/country-directory";
 import { CountryCityFields } from "@/components/content/country-city-fields";
@@ -279,6 +280,7 @@ export default async function ServicesPage({
 
   return (
     <>
+      {isVisa && <MobileVisaHomeRedirect country={params.country} />}
       <PageIntro compact
         bannerSrc={isVisa ? "/images/service-banners/visa.webp" : selectedType === "train" ? "/images/service-banners/train.webp" : undefined}
         description={isTransport
@@ -471,15 +473,15 @@ export default async function ServicesPage({
           ) : isVisa && !params.country?.trim() && params.showResults !== "1" ? (
             <div className="space-y-6"><CountryDirectory title="ویزا بر اساس کشور" label="ویزا" countries={countryPayload.items} href="/services/?type=visa" offers={payload.items.map((service) => ({ id: service.id, country: service.country ?? "", imageUrl: service.imageId ? `${PUBLIC_API_BASE_URL}/media/${service.imageId}` : null, amount: service.basePrice, currency: service.currency }))} /><TransportGuide content={guideSettings["visaGuide"]} title="راهنمای ویزا" /></div>
           ) : (
-            <div className={catalogStyles.layout}>
-              <aside className={catalogStyles.sidebar}><h2>فیلتر {isVisa ? "ویزا" : "خدمات"}</h2><form action="/services/">
+            <div className={isVisa ? "w-full" : catalogStyles.layout}>
+              {!isVisa && <aside className={catalogStyles.sidebar}><h2>فیلتر {isVisa ? "ویزا" : "خدمات"}</h2><form action="/services/">
                 <input name="type" type="hidden" value={selectedType} />{params.visaType ? <input name="visaType" type="hidden" value={params.visaType} /> : null}<input name="showResults" type="hidden" value="1" />
                 <CountryCityFields id="service" countries={countryPayload.items} country={params.country} city={params.destination} cities={destinationPayload.items.map((item) => ({ title: item.title, value: item.title, country: item.country }))} />
                 <label>حداقل قیمت<input className={control} type="number" min={0} name="minPrice" defaultValue={params.minPrice} /></label>
                 <label>حداکثر قیمت<input className={control} type="number" min={0} name="maxPrice" defaultValue={params.maxPrice} /></label>
                 <div className="grid gap-2 text-sm font-bold"><span>مرتب‌سازی</span><SiteSelect id="visa-sort" ariaLabel="مرتب‌سازی خدمات" name="sort" defaultValue={params.sort || "recommended"} options={[{ label: "پیشنهادی", value: "recommended" }, { label: "ارزان‌ترین", value: "price-asc" }, { label: "گران‌ترین", value: "price-desc" }]} /></div>
                 <button type="submit">اعمال فیلترها</button><Link className="text-center text-xs" href={`/services/?type=${selectedType}&showResults=1`}>پاک کردن فیلترها</Link>
-              </form></aside>
+              </form></aside>}
               <div className={catalogStyles.content}><h2 className="mb-5 text-2xl font-black text-brand">{isVisa ? "ویزاهای" : "خدمات"} {params.country || "همه کشورها"}</h2>
             {payload.items.length ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3">

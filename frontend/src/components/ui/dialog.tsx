@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button } from "./button";
 
 type DialogProps = {
+  className?: string;
   open: boolean;
   compact?: boolean;
   title: string;
@@ -13,7 +14,7 @@ type DialogProps = {
   onClose: () => void;
 };
 
-export function Dialog({ open, title, description, children, onClose, compact = false }: DialogProps) {
+export function Dialog({ open, title, description, children, onClose, compact = false, className = "" }: DialogProps) {
   const id = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -29,7 +30,7 @@ export function Dialog({ open, title, description, children, onClose, compact = 
       ref={dialogRef}
       onCancel={onClose}
       onClose={onClose}
-      className={`m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-border bg-surface p-0 text-foreground shadow-2xl backdrop:bg-brand/45 ${compact ? "w-[min(27rem,calc(100%-2rem))] backdrop:backdrop-blur-sm" : "w-[min(42rem,calc(100%-2rem))]"}`}
+      className={`${className} m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-border bg-surface p-0 text-foreground shadow-2xl backdrop:bg-brand/45 ${compact ? "w-[min(27rem,calc(100%-2rem))] backdrop:backdrop-blur-sm" : "w-[min(42rem,calc(100%-2rem))]"}`}
       aria-labelledby={id + "-title"}
       aria-describedby={description ? id + "-description" : undefined}
     >

@@ -1,7 +1,10 @@
 "use client";
+import { HomeServiceBar } from "./home-service-bar";
 
+import { MobileTourRooms } from "./mobile-tour-rooms";
+import { MobileRouteFields } from "./mobile-route-fields";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useState, useRef, useSyncExternalStore } from "react";
 
 import { JalaliDateRangeInput } from "@/components/search/jalali-date-range-input";
 import { PassengerSelector } from "@/components/search/passenger-selector";
@@ -18,6 +21,12 @@ export type SearchOption = {
 };
 
 type Option = SearchOption;
+
+function subscribePhone(notify: () => void) {
+  const media = window.matchMedia("(max-width: 639px)");
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 
 type TransportServiceType = "flight" | "bus" | "train";
 
@@ -160,6 +169,7 @@ export function TravelSearch({
   visaCountries,
   serviceType,
   onServiceTypeChange,
+  onVisaSearch,
 }: {
   destinations: Option[];
   departures: Option[];
@@ -168,8 +178,19 @@ export function TravelSearch({
   visaCountries: Option[];
   serviceType: ServiceType;
   onServiceTypeChange: (serviceType: ServiceType) => void;
+  onVisaSearch?: (country: string) => void;
 }) {
   const router = useRouter();
+  const [tripTypeHost, setTripTypeHost] = useState<HTMLDivElement | null>(null);
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia("(max-width: 639px)").matches, () => false);
+  const formRef = useRef<HTMLFormElement>(null);
+  function advance(selector: string, open = true) {
+    requestAnimationFrame(() => {
+      const field = formRef.current?.querySelector<HTMLButtonElement>(selector);
+      field?.focus();
+      if (open) field?.click();
+    });
+  }
   const [searching, setSearching] = useState(false);
   const [routeOrigin, setRouteOrigin] = useState("");
   const [routeDestination, setRouteDestination] = useState("");
@@ -224,6 +245,10 @@ export function TravelSearch({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (phone && serviceType === "flight" && (!routeOrigin || !routeDestination)) {
+      advance(routeOrigin ? '[data-location="destination"]' : '[data-location="origin"]');
+      return;
+    }
     setSearching(true);
 
     const formData = new FormData(event.currentTarget);
@@ -288,6 +313,11 @@ export function TravelSearch({
       params.set("type", serviceType);
     }
 
+    if (phone && serviceType === "visa" && onVisaSearch) {
+      onVisaSearch(params.get("country") || "");
+      setSearching(false);
+      return;
+    }
     if (serviceType === "visa") params.set("showResults", "1");
     const query = params.toString();
     router.push(`${route}${query ? `?${query}` : ""}`);
@@ -298,7 +328,7 @@ export function TravelSearch({
       aria-label="جستجوی سفر"
       className={styles.search}
     >
-      <div
+      <HomeServiceBar><div
         className={styles.tabs}
         data-service-tabs
         role="group"
@@ -324,20 +354,25 @@ export function TravelSearch({
                   {tab.icon}
                 </span>
                 <span className={styles.tabLabel}>
-                  {tab.label}
+                  {phone ? ({tour:"تور",flight:"هواپیما",train:"قطار",hotel:"هتل",visa:"ویزا",bus:"اتوبوس"})[tab.key] : tab.label}
                 </span>
               </button>
             );
           })}
         </div>
       </div>
-      <div className={styles.body}>
+      </HomeServiceBar><div className={styles.body}>
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
           className={`travel-search-form ${styles.form}`}
           data-service={serviceType}
         >
-          {serviceType === "hotel" ? (
+          {phone && ["flight", "train", "bus"].includes(serviceType) && <div className={styles.mobileTripType} ref={setTripTypeHost}><span>نوع بلیط</span></div>}
+          {phone ? <MobileRouteFields service={serviceType} origins={transportOriginOptions}
+            destinations={serviceType === "visa" ? visaCountries : serviceType === "hotel" ? destinations.map(o => ({label:o.label, value:o.label})) : transportDestinationOptions}
+            origin={routeOrigin} destination={routeDestination} onOrigin={handleTransportOriginChange} onDestination={setRouteDestination}
+            advance={() => serviceType === "visa" ? advance('button[type="submit"]', false) : advance("[data-mobile-date]")} /> : serviceType === "hotel" ? (
             <div className={styles.field} data-country-field>
               <LocationIcon className={styles.fieldIcon} />
               <label htmlFor="hotel-query">نام شهر، هتل یا منطقه</label>
@@ -361,7 +396,7 @@ export function TravelSearch({
               destinationOptions={transportDestinationOptions}
               required={serviceType === "flight"} />
           )}
-          {serviceType === "visa" ? (
+          {serviceType === "visa" ? phone ? null : (
             <div className={styles.field}>
               <PassportIcon className={styles.fieldIcon} />
               <Select id="visa-type" name="visaType" label="نوع ویزا" placeholder="همه انواع ویزا"
@@ -371,27 +406,29 @@ export function TravelSearch({
                   { value: "student", label: "دانشجویی" },
                 ]} />
             </div>
-          ) : <JalaliDateRangeInput key={serviceType} compact layout="hero"
+          ) : <JalaliDateRangeInput key={serviceType} compact layout="hero" tripTypeHost={phone ? tripTypeHost : null} mobileDateLabel={phone ? (serviceType === "tour" ? (routeDestination ? "تاریخ رفت و برگشت" : "بازه تاریخ سفر") : serviceType === "hotel" ? "تاریخ ورود و خروج" : "تاریخ رفت") : undefined} onComplete={phone ? () => advance("[data-guests-field] button") : undefined}
             routeAvailability={serviceType === "tour" || serviceType === "flight" ? serviceType : undefined}
             routeLabels={{
               origin: transportOriginOptions.find(option => option.value === routeOrigin)?.label || routeOrigin,
               destination: transportDestinationOptions.find(option => option.value === routeDestination)?.label || "",
             }}
-            initialTripType={serviceType === "bus" ? "one_way" : "round_trip"}
+            initialTripType={(serviceType === "bus" || (phone && (serviceType === "flight" || serviceType === "train"))) ? "one_way" : "round_trip"}
             showTripType={["flight", "train", "bus"].includes(serviceType)}
             dateLabels={serviceType === "hotel"
               ? { departure: "تاریخ ورود", return: "تاریخ خروج", field: "تاریخ اقامت" }
               : serviceType === "tour"
                 ? { departure: "از تاریخ", return: "تا تاریخ", field: "بازهٔ تاریخ حرکت" }
                 : { departure: "تاریخ رفت", return: "تاریخ برگشت", field: "تاریخ سفر" }} />}
-          <div className={styles.field} data-guests-field>
+          {phone && serviceType === "tour" ? <MobileTourRooms onComplete={() => advance('button[type="submit"]', false)} /> : (!phone || serviceType !== "visa") && <div className={styles.field} data-guests-field>
             <UsersIcon className={styles.fieldIcon} />
-            <PassengerSelector labelUntilSelection={serviceType !== "flight"} tourAgeGroups={serviceType === "tour" || serviceType === "hotel"} label={serviceType === "visa" ? "تعداد متقاضیان" : "مسافران"} required={serviceType === "flight"} />
+            <PassengerSelector key={phone ? serviceType : "desktop"} initialAdults={phone && (serviceType === "hotel" || serviceType === "train") ? 2 : 1} mobileSheet={phone} onComplete={() => advance('button[type="submit"]', false)} labelUntilSelection={!phone && serviceType !== "flight"} tourAgeGroups={serviceType === "tour" || serviceType === "hotel"} label={serviceType === "visa" ? "تعداد متقاضیان" : phone ? "تعداد مسافر" : "مسافران"} required={serviceType === "flight"} />
           </div>
+          }
           <div className={styles.submit}>
             <Button type="submit" loading={searching} className="search-action w-full">
-              <SearchIcon className="size-4 shrink-0" />
-              <span>جستجو</span>
+              {phone && serviceType !== "tour" ? <TravelSearchIcon icon={serviceType} width={20} height={20} /> : <SearchIcon className="size-4 shrink-0" />}
+              <span className="hidden min-[640px]:inline">جستجو</span>
+              <span className="min-[640px]:hidden">جست‌وجوی {serviceTabs.find(tab => tab.key === serviceType)?.label}</span>
             </Button>
           </div>
         </form>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { BookIcon } from "@/components/layout/site-icons";
 import type { Metadata } from "next";
 
 import { groupCountryOffers, mergeCountryCounts, type CountryOffer } from "@/lib/country-catalog";
@@ -139,6 +141,7 @@ function flightShowcaseCard(flight: ErpFlightRate, departure: Date): ShowcaseCar
     subtitle: formatPersianDate(day),
     price: formatCurrency(flight.amount, flight.currency),
     transport: {
+      flightLegs: [flight, ...(flight.return_leg ? [flight.return_leg] : [])],
       carrier: flight.carrier,
       logoUrl: flight.carrier_logo_sha256 ? `${PUBLIC_API_BASE_URL}/erp/airline-logos/${flight.carrier_logo_sha256}` : null,
       travelClass: travelClass(flight.cabin_class_code, Boolean(flight.return_leg)),
@@ -147,7 +150,8 @@ function flightShowcaseCard(flight: ErpFlightRate, departure: Date): ShowcaseCar
   };
 }
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ travel_type?: string; country?: string }> }) {
+  const initialSearch = await searchParams;
   const [searchDestinationPayload, servicePayload, tourPayload, filterOptions, countryPayload, settings, allHotelDirectory, erpFlights] = await Promise.all([
     apiGet<{ items: HomeDestination[] }>("/destinations?pageSize=100", { cache: "no-store" }).catch(() => ({ items: [] })),
     loadAllPages<HomeService>((offset, limit) => apiGet(`/services?pageSize=${limit}&offset=${offset}`, { cache: "no-store" })).then((items) => ({ items })).catch(() => ({ items: [] })),
@@ -374,7 +378,7 @@ export default async function HomePage() {
   hotelCountriesTiles.sort(compareCountries);
   const showcasePanels: Record<string, ShowcasePanel> = {
     tour: { title: "تور بر اساس کشور", eyebrow: "مقصد بعدی شما", description: "", href: "/tours/", action: "مشاهده تورها", tiles: countryTiles, recommendations: spotlightTours.map((tour) => tourCards.find((card) => card.id === `tour-${tour.id}`)!).filter(Boolean) },
-    visa: { title: "ویزا بر اساس کشور", eyebrow: "خدمات ویزا", description: "", href: "/services/?type=visa&showResults=1", action: "مشاهده ویزا", tiles: visaTiles, recommendations: visaExplorerItems.map((visa) => ({ id: `visa-${visa.id}`, title: visa.title, href: visa.href, imageUrl: visa.imageUrl, subtitle: visa.country, price: visa.price })) },
+    visa: { title: "ویزا بر اساس کشور", eyebrow: "خدمات ویزا", description: "", href: "/services/?type=visa&showResults=1", action: "مشاهده ویزا", tiles: visaTiles, recommendations: visaExplorerItems.map((visa) => ({ id: `visa-${visa.id}`, title: visa.title, href: visa.href, imageUrl: visa.imageUrl, subtitle: visa.country, country: visa.country, price: visa.price, visaType: visa.visaType, processingTime: visa.details.find(detail => detail.label === "زمان بررسی")?.value })) },
     hotel: { title: "هتل بر اساس کشور", eyebrow: "اقامت بعدی شما", description: "", href: "/hotels/", action: "مشاهده هتل‌ها", tiles: hotelCountriesTiles, recommendations: hotelCards },
   };
   const countryForFlight = flightDestinationCountries(searchDestinationPayload.items);
@@ -441,7 +445,7 @@ export default async function HomePage() {
     };
   }
   return (
-    <HomepageSearchProvider>
+    <HomepageSearchProvider initialVisa={initialSearch.travel_type === "visa"} initialVisaCountry={typeof initialSearch.country === "string" ? initialSearch.country : ""}>
     <div className={styles.page} data-homepage-design="rev48">
       <h1 className="sr-only">{homeTitle}</h1>
       <script
@@ -458,6 +462,11 @@ export default async function HomePage() {
 
       <HomepagePromos settings={settings?.socialLinks} />
       <HomepageServiceShowcase panels={showcasePanels} />
+      <Link href="/articles/" className="mobile-magazine">
+        <BookIcon className="size-8" />
+        <span><strong>مجله گردشگری جهان باستان</strong><small>راهنمای مقصدها و دیدنی‌های سفر</small></span>
+        <span aria-hidden="true">←</span>
+      </Link>
       <HomepageSearchGuide content={Object.fromEntries(Object.entries(settings?.socialLinks ?? {}).filter(([key]) => key.startsWith("searchGuide")))} />
     </div>
     </HomepageSearchProvider>

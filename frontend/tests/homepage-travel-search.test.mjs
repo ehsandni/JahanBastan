@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { test } from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+import * as jsx from "react/jsx-runtime";
+
+const source = readFileSync(new URL("../src/components/search/travel-search.tsx", import.meta.url), "utf8");
+function load(serviceType, phone = false) {
+  const pushed = [], changed = [], visaSearches = [];
+  const child = () => null;
+  const components = { JalaliDateRangeInput: child, PassengerSelector: child, SearchableRouteSelect: child };
+  const modules = {
+    "./home-service-bar": { HomeServiceBar: child },
+    "./mobile-tour-rooms": { MobileTourRooms: child },
+    "./mobile-route-fields": { MobileRouteFields: child },
+    "react/jsx-runtime": jsx, react: { useRef: current => ({current}), useSyncExternalStore: (_subscribe, _get, server) => phone || server(), useState: value => [value, () => {}] },
+    "next/navigation": { useRouter: () => ({ push: value => pushed.push(value) }) },
+    "@/components/search/jalali-date-range-input": { JalaliDateRangeInput: child },
+    "@/components/search/passenger-selector": { PassengerSelector: child },
+    "@/components/search/searchable-route-select": { SearchableRouteSelect: child },
+    "@/components/search/travel-search-icon": { TravelSearchIcon: child },
+    "@/components/layout/site-icons": new Proxy({}, { get: () => child }),
+    "@/components/ui/button": { Button: child }, "@/components/ui/input": { Select: child },
+    "./travel-search.module.css": { default: {} },
+  };
+  const compiled = { exports: {} };
+  class FormData { constructor(values) { this.values = values; } get(key) { return this.values[key]; } }
+  runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, { module: compiled, exports: compiled.exports, require: name => modules[name], URLSearchParams, FormData });
+  const transport = Object.fromEntries(["flight", "bus", "train"].map(key => [key, { origins: [], destinations: [], routes: [] }]));
+  const tree = compiled.exports.TravelSearch({ serviceType, destinations: [], departures: [], hotelCountries: [], visaCountries: [], transportOptions: transport, tourTransportOptions: transport, onServiceTypeChange: key => changed.push(key), onVisaSearch: country => visaSearches.push(country) });
+  const nodes = [];
+  function walk(node) { if (!node || typeof node !== "object") return; if (Array.isArray(node)) return node.forEach(walk); nodes.push(node); walk(node.props?.children); }
+  walk(tree);
+  return { nodes, pushed, changed, components, visaSearches };
+}
+for (const service of ["tour", "hotel", "flight", "bus", "train", "visa"]) test(`homepage keeps all tabs and submits ${service} to its route`, () => {
+  const { nodes, pushed, changed } = load(service);
+  const tabs = nodes.filter(node => node.type === "button" && node.props["aria-pressed"] !== undefined);
+  assert.equal(tabs.length, 6);
+  assert.equal(tabs.filter(node => node.props["aria-pressed"]).length, 1);
+  tabs.at(-1).props.onClick();
+  assert.equal(changed[0], "visa");
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { country: "ترکیه", visaType: service === "visa" ? "tourist" : "", tripType: service === "bus" ? "one_way" : "round_trip", departureTo: "2027-02-01", adultCount: "2" } });
+  const url = new URL(pushed[0], "https://site.test");
+  assert.equal(url.pathname, service === "tour" ? "/tours/" : service === "hotel" ? "/hotels/" : service === "flight" ? "/services/flights/" : "/services/");
+  if (service === "bus") assert.equal(url.searchParams.has("departureTo"), false);
+  if (service === "visa") { assert.equal(url.searchParams.get("visaType"), "tourist"); assert.equal(url.searchParams.get("showResults"), "1"); }
+});
+test("every service has a separate lightweight panorama ready for deployment", () => {
+  const hero = readFileSync(new URL("../src/components/search/homepage-hero.tsx", import.meta.url), "utf8");
+  const banners = Object.fromEntries([...hero.matchAll(/(tour|hotel|flight|bus|train|visa): "(\/images\/hero\/[^"]+\.webp)"/g)].map(([, service, path]) => [service, path]));
+  assert.equal(new Set(Object.values(banners)).size, 6);
+  for (const service of ["tour", "hotel", "flight", "bus", "train", "visa"]) {
+    const path = new URL(`../public${banners[service]}`, import.meta.url);
+    assert.ok(existsSync(path));
+    assert.ok(statSync(path).size < 400_000);
+  }
+});
+
+test("mobile visa search stays on the homepage and passes the selected country to results", () => {
+  const { nodes, pushed, visaSearches } = load("visa", true);
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { country: "کانادا" } });
+  assert.deepEqual(visaSearches, ["کانادا"]);
+  assert.equal(pushed.length, 0);
+});
