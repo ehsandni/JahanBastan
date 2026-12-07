@@ -432,7 +432,15 @@
 }
 
 @media (max-width: 639px) {
-  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a[aria-current="page"] { border-radius: 8px; }
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a[aria-current="page"] {
+    border-radius: 8px;
+    background: var(--brand);
+    color: #fff;
+  }
+  .public-shell .app-bottom-nav[data-nav-layout="phone"] > a[aria-current="page"] .app-bottom-nav__icon {
+    background: transparent;
+    color: inherit;
+  }
 }
 
 @media (max-width: 639px) {
