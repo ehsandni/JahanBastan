@@ -48,7 +48,8 @@ type HotelMatch = {
   row: number;
   matchKey: string;
   sourceName: string;
-  candidates: { id: number; name: string; code: string; city: string }[];
+  suggestedCityId?: number | null;
+  candidates: { id: number; name: string; code: string; city: string; cityId: number }[];
 };
 
 type ImportWarning = { row: number; message: string };
@@ -133,9 +134,20 @@ export function DataTransferPanel() {
 
   const [matches, setMatches] = useState<(HotelMatch & { rows: number[] })[]>([]);
   const [hotelSelections, setHotelSelections] = useState<Record<string, number>>({});
+  const [matchCities, setMatchCities] = useState<Record<string, string>>({});
+
+  function chooseHotel(key: string, value: string) {
+    setHotelSelections(current => {
+      const next = { ...current };
+      if (value) next[key] = Number(value);
+      else delete next[key];
+      return next;
+    });
+    setNotice(null); setDetail(null); setWarnings([]); setCombinations([]);
+  }
 
   function clearReport() {
-    setMatches([]); setHotelSelections({});
+    setMatches([]); setHotelSelections({}); setMatchCities({});
     setNotice(null); setDetail(null); setWarnings([]); setCombinations([]);
   }
 
@@ -260,7 +272,7 @@ export function DataTransferPanel() {
         setNotice(current => current && { ...current, text: current.text + " نوبت‌ها: " + labels.join("، ") });
       }
       if (mode === "commit") {
-        if (key === "price-commit") { setTourOptionsVersion(version => version + 1); setMatches([]); setHotelSelections({}); }
+        if (key === "price-commit") { setTourOptionsVersion(version => version + 1); setMatches([]); setHotelSelections({}); setMatchCities({}); }
         router.refresh();
       }
     } catch (error) {
@@ -364,22 +376,32 @@ export function DataTransferPanel() {
         </div>
         {matches.length > 0 && <fieldset disabled={Boolean(busy)} className="mt-5 grid gap-3 rounded-2xl border border-border p-4">
           <legend className="px-2 font-bold text-brand">تطبیق هتل‌های فایل</legend>
-          {matches.map(match => <label key={match.matchKey} className="grid gap-1.5 text-sm font-bold">
-            <span>{match.rows.length === 1 ? "ردیف" : "ردیف‌های"} {match.rows.map(row => row.toLocaleString("fa-IR")).join("، ")} · <bdi>{match.sourceName}</bdi> · {match.candidates[0].city}</span>
-            <select className={field} value={hotelSelections[match.matchKey] ?? ""} onChange={event => {
-              const selected = event.target.value;
-              setHotelSelections(current => {
-                const next = { ...current };
-                if (selected) next[match.matchKey] = Number(selected);
-                else delete next[match.matchKey];
-                return next;
-              });
-              setNotice(null); setDetail(null); setWarnings([]); setCombinations([]);
-            }}>
-              <option value="">انتخاب هتل ثبت‌شده</option>
-              {match.candidates.map(hotel => <option key={hotel.id} value={hotel.id}>{hotel.name} · {hotel.code}</option>)}
-            </select>
-          </label>)}
+          {matches.map(match => {
+            const cities = new Map(match.candidates.map(h => [String(h.cityId), h.city]));
+            const suggestedCity = match.suggestedCityId ? String(match.suggestedCityId) : "";
+            const cityId = cities.size === 1 ? String(match.candidates[0].cityId) : (matchCities[match.matchKey] ?? suggestedCity);
+            const candidates = match.candidates.filter(h => String(h.cityId) === cityId);
+            return <fieldset key={match.matchKey} className="grid gap-2 text-sm">
+              <legend className="font-bold">{match.rows.length === 1 ? "ردیف" : "ردیف‌های"} {match.rows.map(row => row.toLocaleString("fa-IR")).join("، ")} · <bdi>{match.sourceName}</bdi></legend>
+              {cities.size > 1 && <label className="grid gap-1">شهر اقامت
+                <select className={field} value={cityId ?? ""} onChange={event => {
+                  const value = event.target.value;
+                  setMatchCities(current => ({ ...current, [match.matchKey]: value }));
+                  chooseHotel(match.matchKey, "");
+                }}>
+                  <option value="">انتخاب شهر</option>
+                  {[...cities].map(([id, name]) => <option key={id} value={id}>{name || id}</option>)}
+                </select>
+              </label>}
+              <label className="grid gap-1">هتل ثبت‌شده {cityId && cities.get(cityId)}
+                <select className={field} disabled={!cityId} value={hotelSelections[match.matchKey] ?? ""}
+                  onChange={event => chooseHotel(match.matchKey, event.target.value)}>
+                  <option value="">انتخاب هتل پیشنهادی</option>
+                  {candidates.map(hotel => <option key={hotel.id} value={hotel.id}>{hotel.name} · {hotel.code}</option>)}
+                </select>
+              </label>
+            </fieldset>;
+          })}
           <button type="button" className={secondary} onClick={clearReport}>پاک کردن انتخاب‌های هتل</button>
         </fieldset>}
         <div className="mt-4 flex flex-wrap gap-3">

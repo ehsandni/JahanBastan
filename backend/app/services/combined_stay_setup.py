@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Hotel, TourCombinedPackage, TourCombinedPackageHotel
+from app.models import (
+    Hotel,
+    PublicationStatus,
+    TourCombinedPackage,
+    TourCombinedPackageHotel,
+)
 from app.repositories.combined_excel import load_import_hotels
 from app.services.combined_hotel_names import combined_hotel_key
 from app.services.excel_pricing import WorkbookValidationError
@@ -43,12 +48,18 @@ async def prepare_stays(
     hotels = await load_import_hotels(session)
     by_name: dict[str, list[Hotel]] = {}
     for hotel in hotels:
+        if hotel.status == PublicationStatus.ARCHIVED:
+            continue
         by_name.setdefault(combined_hotel_key(hotel.name), []).append(hotel)
     configured_cities = defaultdict(set)
     observed_cities = defaultdict(set)
+    nights_by_city = defaultdict(set)
     for package in packages:
         for i, stay in enumerate(package.hotels):
             configured_cities[len(package.hotels), i].add(stay.hotel.destination_id)
+            nights_by_city[len(package.hotels), stay.hotel.destination_id].add(
+                stay.nights
+            )
     route_pairs = {
         frozenset(stay.hotel.destination_id for stay in p.hotels)
         for p in packages
@@ -72,17 +83,12 @@ async def prepare_stays(
         }
         inherited = next(iter(patterns)) if len(patterns) == 1 else None
         for position, entry in enumerate(row.hotels):
-            if entry.nights is None and inherited is not None:
-                entry = replace(entry, nights=inherited[position])
             candidates = by_name.get(combined_hotel_key(entry.hotel_name or ""), [])
             slot = (len(row.hotels), position)
             configured = configured_cities[slot]
             observed = observed_cities[slot]
-            cities = (
-                configured & observed
-                if configured and observed
-                else configured or observed
-            )
+            cities = (configured & observed) or configured or observed
+            review_conflict = False
             # Two-city workbooks can list the stays in the opposite order to the tour.
             if len(row.hotels) == 2 and len(pair_cities) == 2:
                 sibling = row.hotels[1 - position]
@@ -92,23 +98,51 @@ async def prepare_stays(
                         combined_hotel_key(sibling.hotel_name or ""), []
                     )
                 } & pair_cities
-                if len(sibling_cities) == 1:
+                own_cities = {h.destination_id for h in candidates} & pair_cities
+                if len(sibling_cities) == 1 and own_cities != sibling_cities:
                     cities = pair_cities - sibling_cities
-                elif observed:
-                    cities = pair_cities & observed
-            city_id = next(iter(cities)) if len(cities) == 1 else None
-            if len(candidates) == 1 and (
-                city_id is None or candidates[0].destination_id == city_id
-            ):
+                elif len(own_cities) == 1 and not sibling_cities:
+                    cities = own_cities
+                elif len(sibling_cities) == 1 and own_cities == sibling_cities:
+                    # Two exact names in one city conflict with the two-city route.
+                    cities = configured or pair_cities
+                    review_conflict = len(cities) > 1
+                else:
+                    cities = (pair_cities & (configured | observed)) or pair_cities
+            candidates = [h for h in candidates if h.destination_id in cities]
+            if len(candidates) == 1 and not review_conflict:
                 hotel = candidates[0]
             else:
                 hotel = choices.resolve(
-                    entry.row_number, entry.hotel_name or "", city_id, hotels, errors
+                    entry.row_number,
+                    entry.hotel_name or "",
+                    cities - {None},
+                    hotels,
+                    errors,
                 )
                 if hotel is None:
                     continue
+            if entry.nights is None:
+                if len(row.hotels) == 2 and len(pair_cities) == 2:
+                    nights = nights_by_city[2, hotel.destination_id]
+                    if len(nights) == 1:
+                        entry = replace(entry, nights=next(iter(nights)))
+                elif inherited is not None:
+                    entry = replace(entry, nights=inherited[position])
             resolved.append((entry, hotel))
         if len(resolved) != len(row.hotels):
+            continue
+        if (
+            len(resolved) == 2
+            and len(pair_cities) == 2
+            and {h.destination_id for _, h in resolved} != pair_cities
+        ):
+            errors.append(
+                {
+                    "row": row.row_number,
+                    "message": "از هر یک از دو شهر مسیر یک هتل انتخاب کنید.",
+                }
+            )
             continue
         rows[index] = replace(
             row,
