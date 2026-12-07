@@ -35,15 +35,32 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
   const locked = useRef(false);
   const restore = useRef<BackEntry | null>(null);
   const finishRef = useRef<() => void>(() => {});
+  const leaving = useRef(false);
+  const traversalFinished = useRef(true);
 
   useEffect(() => {
+    leaving.current = false;
+    let leavingTimer: number | undefined;
     const sync = () => {
-      if (!locked.current) savePages(rememberPage(readPages(), page()));
+      if (!locked.current && !leaving.current) savePages(rememberPage(readPages(), page()));
+    };
+    const captureDeparture = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const target = new URL(anchor.href, location.href);
+      if (target.origin !== location.origin || routeKey(target.href) === routeKey(location.pathname)) return;
+      sync();
+      leaving.current = true;
+      // Next may focus/scroll the departing page before committing the new route.
+      clearTimeout(leavingTimer);
+      leavingTimer = window.setTimeout(() => { leaving.current = false; }, 5000);
     };
     sync();
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("hashchange", sync);
     window.addEventListener("pagehide", sync);
+    document.addEventListener("click", captureDeparture, true);
     const clear = () => finishRef.current();
     window.addEventListener("pageshow", clear);
     return () => {
@@ -51,6 +68,8 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("pagehide", sync);
       window.removeEventListener("pageshow", clear);
+      document.removeEventListener("click", captureDeparture, true);
+      clearTimeout(leavingTimer);
     };
   }, [pathname, params]);
 
@@ -60,9 +79,14 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
     if (target && routeKey(target.url) !== routeKey(pathname)) return;
     let frame = 0;
     const started = performance.now();
+    let stableSince = started;
+    let lastHeight = document.documentElement.scrollHeight;
     const settle = () => {
+      const height = document.documentElement.scrollHeight;
+      if (height !== lastHeight || !traversalFinished.current) stableSince = performance.now();
+      lastHeight = height;
       if (target) window.scrollTo({ left: target.x, top: target.y, behavior: "instant" });
-      if (performance.now() - started < 500) frame = requestAnimationFrame(settle);
+      if (performance.now() - started < 3000 && (performance.now() - stableSince < 350 || performance.now() - started < 750)) frame = requestAnimationFrame(settle);
       else {
         finishRef.current();
         savePages(rememberPage(readPages(), page()));
@@ -106,11 +130,13 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
         return url.origin === location.origin && routeKey(url.href) !== routeKey(pathname);
       });
       if (navigation && previous?.url) {
+        traversalFinished.current = false;
         const url = new URL(previous.url);
         restore.current = saved && routeKey(saved.url) === routeKey(url.href) ? saved : null;
         void navigation.traverseTo(previous.key).finished.then(() => {
+          traversalFinished.current = true;
           if (!restore.current) finishRef.current();
-        }).catch(() => finishRef.current());
+        }).catch(() => { traversalFinished.current = true; finishRef.current(); });
         return;
       }
       restore.current = saved ?? { url: fallbackHref || backFallback(pathname), x: 0, y: 0 };
