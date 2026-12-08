@@ -1017,7 +1017,11 @@ def _resolve_unnamed_room_offers(
 
 
 def parse_price_workbook(
-    content: bytes, default_currency: str | None = None
+    content: bytes,
+    default_currency: str | None = None,
+    *,
+    target_date: date | None = None,
+    target_nights: int | None = None,
 ) -> list[PriceImportRow]:
     if default_currency is not None and default_currency not in {"IRT", "USD", "EUR"}:
         raise ValueError("Unsupported default currency")
@@ -1025,7 +1029,9 @@ def parse_price_workbook(
     sheet, header_row, indexes = _import_sheet_and_headers(
         workbook,
         {**PRICE_HEADERS, **OPTIONAL_PRICE_HEADERS},
-        REQUIRED_PRICE_COLUMNS,
+        REQUIRED_PRICE_COLUMNS - {"departure_date"}
+        if target_date
+        else REQUIRED_PRICE_COLUMNS,
     )
     if "hotel_code" not in indexes and "hotel_name" not in indexes:
         raise WorkbookValidationError(
@@ -1085,7 +1091,11 @@ def parse_price_workbook(
                     blank_flights.setdefault(flight_field, set()).add(row_number)
             warnings: list[str] = []
             text_values = {key: _text(cell.value) for key, cell in mapped.items()}
-            nights_text = text_values.get("stay_nights")
+            nights_text = (
+                str(target_nights)
+                if target_nights is not None
+                else text_values.get("stay_nights")
+            )
             if nights_text and (
                 not nights_text.isdecimal() or not 1 <= int(nights_text) <= 365
             ):
@@ -1205,7 +1215,8 @@ def parse_price_workbook(
                     row_number=row_number,
                     hotel_code=hotel_code,
                     stay_nights=int(nights_text) if nights_text else None,
-                    departure_date=parse_departure_date(mapped["departure_date"].value),
+                    departure_date=target_date
+                    or parse_departure_date(mapped["departure_date"].value),
                     hotel_name=hotel_name or None,
                     hotel_region=text_values.get("hotel_region") or None,
                     service_type=_text(mapped["service_type"].value) or "RO",

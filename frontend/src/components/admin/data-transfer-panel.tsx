@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { DepartureFilters } from "./departure-filters";
+import { JalaliDateInput } from "./jalali-date-input";
 import { SiteSelect } from "@/components/ui/site-select";
 
 import { adminClientFetch } from "@/lib/admin-client";
@@ -112,16 +113,24 @@ export function DataTransferPanel() {
 
   const [tours, setTours] = useState<TourOption[]>([]);
   const [date, setDate] = useState("");
-  const [manualTarget, setManualTarget] = useState(false);
+  const [targetMode, setTargetMode] = useState<"form" | "existing" | "file">("form");
+  const [nights, setNights] = useState("");
+  const targetForm = useRef<HTMLFormElement>(null);
   const [tourOptionsVersion, setTourOptionsVersion] = useState(0);
   const [targetDeparture, setTargetDeparture] = useState("");
   const [tourId, setTourId] = useState("");
   const [defaultCurrency, setDefaultCurrency] = useState("");
   const departures = tours.find(tour => String(tour.id) === tourId)?.departures ?? [];
-  const canImport = Boolean(tourId) && (!manualTarget || departures.some(item => String(item.id) === targetDeparture && item.departureDate === date));
+  const validFormTarget = Boolean(date) && /^\d+$/.test(nights) && Number(nights) >= 1 && Number(nights) <= 365;
+  const canImport = Boolean(tourId) && (targetMode === "file" || (targetMode === "form" ? validFormTarget :
+    departures.some(item => String(item.id) === targetDeparture && item.departureDate === date)));
   const priceParams = new URLSearchParams();
   if (defaultCurrency) priceParams.set("defaultCurrency", defaultCurrency);
-  if (manualTarget && targetDeparture) priceParams.set("departureId", targetDeparture);
+  if (targetMode === "existing" && targetDeparture) priceParams.set("departureId", targetDeparture);
+  if (targetMode === "form" && validFormTarget) {
+    priceParams.set("targetDate", date);
+    priceParams.set("targetNights", String(Number(nights)));
+  }
   const priceImportPath = `/admin/excel/tours/${tourId}/prices/import${priceParams.size ? "?" + priceParams : ""}`;
 
   const [genericType, setGenericType] = useState<GenericType>("destinations");
@@ -204,6 +213,7 @@ export function DataTransferPanel() {
   }
 
   async function upload(path: string, file: File | undefined, mode: "preview" | "commit", key: string) {
+    if (key.startsWith("price-") && targetForm.current && !targetForm.current.reportValidity()) return;
     if (!file) {
       setNotice({ tone: "error", text: "ابتدا فایل Excel با پسوند .xlsx را انتخاب کنید." });
       return;
@@ -349,24 +359,42 @@ export function DataTransferPanel() {
         <p className="text-xs font-black text-brand/60">مرحله دوم</p>
         <h2 className="mt-1 text-xl font-black text-brand">الصاق جدول قیمت و تاریخ‌های تور</h2>
         <p className="mt-2 text-sm leading-7 text-foreground/70">
-          تور را انتخاب کنید. هنگام ثبت، تاریخ‌های جدید از ستون تاریخ حرکت اکسل ساخته می‌شوند. برای تور تک‌مقصدی با چند مدت اقامت، ستون «شب‌های تور» را هم پر کنید.
+          تور را انتخاب کنید و مشخص کنید قیمت‌های فایل برای کدام نوبت ثبت شوند.
         </p>
         {tours.find((tour) => String(tour.id) === tourId)?.isCombinedStay ? <p className="mt-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm leading-7 text-violet-900">
           تور ترکیبی: هر دو ردیف یک ترکیب هتل هستند؛ قیمت‌ها می‌توانند ادغام‌شده یا در دو ردیف تکرار شده باشند. قالب دو ردیفی تأمین‌کننده با ستون‌های hotel_id، departure_date، hotel_name و قیمت‌های ادغام‌شده پذیرفته می‌شود؛ نام‌های مخفف شناخته‌شده تطبیق داده می‌شوند. برای ترکیب جدید، تعداد شب از الگوی یکسان اقامت‌های همین تور خوانده می‌شود. ترکیب‌های قبلی بدون تغییر اقامت حفظ می‌شوند. هدرهای فارسی و انگلیسی، تاریخ شمسی و میلادی و مقدار خالی یا null پشتیبانی می‌شوند. اگر ستون flight child w bed خالی باشد، نرخ flight per person برای پرواز کودک با تخت استفاده می‌شود؛ صفر صریح یعنی بدون هزینه پرواز.
         </p> : null}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <label className="grid gap-2 text-sm font-bold text-brand">تور
-            <SiteSelect disabled={Boolean(busy)} ariaLabel="انتخاب تور" id="excel-tour" className={field} value={tourId} onValueChange={(id) => { setTourId(id); setManualTarget(false); setDate(""); setTargetDeparture(""); clearReport(); }} searchable placeholder="انتخاب تور" options={tours.map((tour) => ({ value: String(tour.id), label: tour.title }))} />
+            <SiteSelect disabled={Boolean(busy)} ariaLabel="انتخاب تور" id="excel-tour" className={field} value={tourId} onValueChange={(id) => { setTourId(id); setTargetMode("form"); setDate(""); setNights(""); setTargetDeparture(""); clearReport(); }} searchable placeholder="انتخاب تور" options={tours.map((tour) => ({ value: String(tour.id), label: tour.title }))} />
           </label>
           <button className={`${secondary} self-end`} disabled={!tourId} onClick={() => download(`/admin/excel/tour-prices/template?tourId=${tourId}`)} type="button">
             {tours.find((tour) => String(tour.id) === tourId)?.isCombinedStay ? "دانلود قالب ترکیبی این تور" : "دانلود قالب خالی قیمت تور"}
           </button>
         </div>
-        {departures.length > 0 && <label className="mt-4 flex items-center gap-2 text-sm font-bold">
-          <input type="checkbox" checked={manualTarget} disabled={Boolean(busy)} onChange={(event) => { setManualTarget(event.target.checked); setDate(""); setTargetDeparture(""); clearReport(); }} />
-          ثبت فقط برای یک تاریخ و مدت اقامت موجود
-        </label>}
-        {manualTarget && <DepartureFilters items={departures} date={date} id={targetDeparture} disabled={Boolean(busy)}
+        {tourId && <fieldset disabled={Boolean(busy)} className="mt-4 flex flex-wrap gap-4 text-sm">
+          <legend className="mb-2 font-bold">تاریخ و مدت اقامت</legend>
+          {([["form", "ورود تاریخ و تعداد شب"], ["existing", "انتخاب نوبت موجود"], ["file", "خواندن نوبت‌ها از اکسل"]] as const)
+            .filter(([mode]) => mode !== "existing" || departures.length > 0)
+            .map(([mode, label]) => <label key={mode} className="flex items-center gap-2">
+              <input type="radio" name="excel-target-mode" checked={targetMode === mode} onChange={() => {
+                setTargetMode(mode); setDate(""); setNights(""); setTargetDeparture(""); clearReport();
+              }} />{label}
+            </label>)}
+        </fieldset>}
+        {tourId && targetMode === "form" && <form ref={targetForm} onSubmit={event => event.preventDefault()}>
+          <fieldset disabled={Boolean(busy)} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2 text-sm font-bold"><span>تاریخ برگزاری</span>
+              <JalaliDateInput ariaLabel="تاریخ برگزاری" className={field} value={date || null} required onChange={value => { setDate(value ?? ""); clearReport(); }} />
+            </div>
+            <label className="grid gap-2 text-sm font-bold">تعداد شب اقامت
+              <input className={field} inputMode="numeric" type="number" min={1} max={365} step={1} required value={nights}
+                onChange={event => { setNights(event.target.value); clearReport(); }} />
+            </label>
+          </fieldset>
+          <p className="mt-2 text-xs leading-6 text-muted">همهٔ قیمت‌های فایل برای همین تاریخ و تعداد شب ثبت می‌شوند، حتی اگر تاریخ دیگری در اکسل باشد. نوبت جدید هنگام ثبت قیمت‌ها ساخته می‌شود.</p>
+        </form>}
+        {targetMode === "existing" && <DepartureFilters items={departures} date={date} id={targetDeparture} disabled={Boolean(busy)}
           onDate={day => { setDate(day); setTargetDeparture(""); clearReport(); }}
           onStay={id => { setTargetDeparture(id); clearReport(); }} />}
         <button className={`${secondary} mt-3`} disabled={!tourId} onClick={() => download(`/admin/excel/tour-prices/template?tourId=${tourId}&combined=true`)} type="button">دانلود قالب ترکیبی مشابه فایل تأمین‌کننده</button>

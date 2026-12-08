@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -234,6 +235,10 @@ async def import_tour_prices(
         default=None, alias="defaultCurrency"
     ),
     departure_id: Annotated[int | None, Query(alias="departureId", gt=0)] = None,
+    target_date: Annotated[date | None, Query(alias="targetDate")] = None,
+    target_nights: Annotated[
+        int | None, Query(alias="targetNights", ge=1, le=365)
+    ] = None,
     hotel_selections: Annotated[
         str | None, Form(alias="hotelSelections", max_length=65536)
     ] = None,
@@ -241,6 +246,10 @@ async def import_tour_prices(
     _origin: TrustedOrigin = None,
 ) -> dict[str, Any]:
     try:
+        if (target_date is None) != (target_nights is None):
+            raise HTTPException(422, "تاریخ برگزاری و تعداد شب را با هم وارد کنید.")
+        if target_date is not None and departure_id is not None:
+            raise HTTPException(422, "فقط یکی از روش‌های انتخاب نوبت را مشخص کنید.")
         content = await _read_xlsx(file)
         try:
             selected = (
@@ -254,8 +263,9 @@ async def import_tour_prices(
             raise HTTPException(
                 422, "انتخاب هتل نامعتبر است؛ پیش‌نمایش را دوباره بگیرید."
             ) from exc
+        target = f"{target_date}/{target_nights}" if target_date else departure_id
         choices = ImportHotelChoices(
-            f"{tour_id}/{departure_id}/{hashlib.sha256(content).hexdigest()}", selected
+            f"{tour_id}/{target}/{hashlib.sha256(content).hexdigest()}", selected
         )
         if await uses_combined_prices(session, tour_id) or await asyncio.to_thread(
             has_combined_stay_columns, content
@@ -264,6 +274,7 @@ async def import_tour_prices(
                 parse_combined_workbook,
                 content,
                 default_currency if isinstance(default_currency, str) else None,
+                target_date=target_date,
             )
             result = await upsert_combined_prices(
                 session,
@@ -271,6 +282,7 @@ async def import_tour_prices(
                 combined_rows,
                 commit=mode == "commit",
                 departure_id=departure_id,
+                target_nights=target_nights,
                 choices=choices,
             )
             result = CombinedImportResult.model_validate(result).model_dump(
@@ -278,7 +290,11 @@ async def import_tour_prices(
             )
         else:
             rows = await asyncio.to_thread(
-                parse_price_workbook, content, default_currency
+                parse_price_workbook,
+                content,
+                default_currency,
+                target_date=target_date,
+                target_nights=target_nights,
             )
             result = await upsert_tour_departure_prices(
                 session,

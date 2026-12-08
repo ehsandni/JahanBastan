@@ -155,14 +155,19 @@ def _infant_components(cell: Cell) -> tuple[Decimal, str, Decimal, str] | None:
 
 
 def parse_combined_workbook(
-    content: bytes, default_currency: str | None = None
+    content: bytes,
+    default_currency: str | None = None,
+    *,
+    target_date: date | None = None,
 ) -> list[CombinedImportRow]:
     """Each merged price span is a package; unmerged templates use row pairs."""
     workbook = _load_excel_workbook(content)
     formulas = _load_excel_workbook(content, data_only=False)
     try:
         sheet, header_row, headers = _import_sheet_and_headers(
-            workbook, HEADERS, {"departure_date", "double_price"}
+            workbook,
+            HEADERS,
+            {"double_price"} if target_date else {"departure_date", "double_price"},
         )
         if "hotel_code" not in headers and "hotel_name" not in headers:
             raise WorkbookValidationError(
@@ -300,11 +305,16 @@ def parse_combined_workbook(
         parsed: list[CombinedImportRow] = []
         for numbers in groups:
             try:
-                dates = {
-                    parse_departure_date(cell_at(n, "departure_date").value)
-                    for n in numbers
-                    if _nullable_text(cell_at(n, "departure_date").value) is not None
-                }
+                dates = (
+                    {target_date}
+                    if target_date
+                    else {
+                        parse_departure_date(cell_at(n, "departure_date").value)
+                        for n in numbers
+                        if _nullable_text(cell_at(n, "departure_date").value)
+                        is not None
+                    }
+                )
                 if len(dates) != 1:
                     raise ValueError(
                         "تاریخ حرکت هتل‌های هر ترکیب باید یکسان و دست‌کم در یک "
@@ -534,6 +544,7 @@ async def upsert_combined_prices(
     *,
     commit: bool,
     departure_id: int | None = None,
+    target_nights: int | None = None,
     choices: ImportHotelChoices | None = None,
 ) -> dict[str, Any]:
     tour, packages, departures = await load_combined_import_context(session, tour_id)
@@ -593,6 +604,23 @@ async def upsert_combined_prices(
             for package in packages
             if (assignments := _matching_assignments(row, package)) is not None
         ]
+        if target_nights is not None and candidates:
+            candidates = [
+                (package, assignments)
+                for package, assignments in candidates
+                if sum(stay.nights for stay in package.hotels) == target_nights
+            ]
+            if not candidates:
+                errors.append(
+                    {
+                        "row": row.row_number,
+                        "message": (
+                            "مجموع شب‌های اقامت هتل‌های ترکیب با تعداد شب "
+                            f"واردشده ({target_nights}) یکسان نیست."
+                        ),
+                    }
+                )
+                continue
         if len(candidates) != 1:
             message = (
                 (
