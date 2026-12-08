@@ -1,6 +1,5 @@
 "use client";
 
-import { PlaneIcon } from "@/components/layout/site-icons";
 import Link from "next/link";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/currency";
@@ -37,7 +36,11 @@ export function MobileFlightRoutes({ cards }: { cards: ShowcaseCard[] }) {
         return <Link key={key} href={card.href} prefetch={false} className={styles.card}>
           <div className={styles.route}>
             <div><small>مبدأ</small><strong>{route.origin}</strong><span>{route.originCode}</span></div>
-            <PlaneIcon aria-hidden="true" width={28} height={28} />
+            <span className={styles.routeSymbol} aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5Z" transform="rotate(-90 12 12)" />
+              </svg>
+            </span>
             <div><small>مقصد</small><strong>{route.destination}</strong><span>{route.destinationCode}</span></div>
           </div>
           <div className={styles.price}><small>شروع قیمت از</small><strong>{Number.isFinite(amountOf(card)) ? formatCurrency(route.amount, route.currency) : "استعلام قیمت"}</strong></div>

@@ -8,11 +8,13 @@
   .track { display: flex; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-block: 22px 16px; }
   .track::-webkit-scrollbar { display: none; }
   .card { flex: 0 0 min(82%, 320px); min-width: 0; padding: 20px 16px; border: 1px solid #d5deeb; border-radius: 16px; background: white; color: #142d50; scroll-snap-align: start; scroll-snap-stop: always; }
-  .route { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); align-items: center; gap: 12px; text-align: center; }
+  .route { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: center; gap: 12px; text-align: center; }
   .route > div { display: grid; gap: 4px; min-width: 0; }
   .route small, .price small, .route span { color: #8190a8; font-size: 12px; line-height: 20px; }
   .route strong { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
-  .route svg { transform: rotate(180deg); }
+  .route .routeSymbol { position: relative; display: flex; align-items: center; justify-content: center; height: 24px; color: #193d76; line-height: 0; }
+  .routeSymbol::before { content: ""; position: absolute; inset-inline: 0; top: 50%; border-top: 1px dashed #c7d7ef; }
+  .routeSymbol svg { position: relative; flex-shrink: 0; box-sizing: content-box; width: 24px; height: 24px; padding-inline: 4px; background: white; }
   .price { display: grid; gap: 4px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e5eaf2; }
   .price strong { font-size: 18px; line-height: 30px; font-weight: 700; }
   .filters button:focus-visible, .card:focus-visible, .track:focus-visible { outline: 2px solid #193d76; outline-offset: -2px; }
