@@ -8,14 +8,15 @@ const source = readFileSync(new URL("../src/components/passenger-checkout-modal.
 const ast = ts.createSourceFile("modal.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const modal = ast.statements.find(node => node.name?.text === "PassengerCheckoutModal");
 const save = modal.body.statements.find(node => node.name?.text === "saveAndContinue");
-const script = ts.transpileModule(save.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+const buyerNameValidator = ast.statements.find(node => node.name?.text === "validBuyerName");
+const script = ts.transpileModule(buyerNameValidator.getText(ast) + "\n" + save.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
 test("when the live load rejects the group, no buyer or passenger is written", async () => {
   const calls = [];
   const notices = [];
   const context = {
     passengers: [{ birthDate: "1990-01-01" }, { birthDate: "2020-01-01" }],
-    tooManySeats: false, availableSeats: null, buyerContact: null,
+    tooManySeats: false, availableSeats: null, buyerContact: null, accountBuyerName: "Test Buyer",
     validate: () => true, setBusy() {}, setNotice: message => notices.push(message),
     async checkFlightCapacity(dates) {
       calls.push(Array.from(dates));

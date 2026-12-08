@@ -122,20 +122,29 @@ test("tour breakdown matches the published per-person conversion for mixed selec
   assert.equal(summarizeTourPrice(mixed, {}).foreign[0].rate, null);
 });
 
-test("calendar and hotel picks persist the exact ID without losing other URL parameters", () => {
+test("the departure picker preserves URL parameters and updates flights and hotels", () => {
   const h = componentHarness();
   const dates = [departure(1), departure(2)];
-  const calendar = h.render(h.load("components/content/tour-departure-calendar.tsx").TourDepartureCalendar, { departures: dates, initialDepartureId: 2 });
-  const selected = elements(calendar, n => n.type === "button" && n.props["aria-pressed"] === true);
-  assert.equal(selected.length, 1);
-  selected[0].props.onClick();
-  assert.equal(h.window.location.href, "https://example.test/tours/sample/?lang=fa&departureId=2#tour-dates");
+  const { TourDepartureSelect } = h.load("components/content/dated-combined-packages.tsx");
+  const picker = h.render(TourDepartureSelect, { departures: dates, packages: [], initialDepartureId: 2 });
+  assert.equal(picker.props.value, "2");
+  picker.props.onValueChange("1");
+  assert.equal(h.window.location.href, "https://example.test/tours/sample/?lang=fa&departureId=1#tour-booking");
+  const [departureChanged] = h.events;
+  assert.equal(departureChanged.detail.departureId, 1);
+
+  const { TourDepartureCalendar } = h.load("components/content/tour-departure-calendar.tsx");
+  const flightProps = { departures: dates, initialDepartureId: 2 };
+  assert.equal(h.render(TourDepartureCalendar, flightProps, true).props.children, "Flight 2");
+  h.listeners.get(departureChanged.type)(departureChanged);
+  assert.equal(h.render(TourDepartureCalendar, flightProps).props.children, "Flight 1");
+
   const props = { departures: dates, initialDepartureId: 2, tourId: 1, tourSlug: "test", exchangeRates: {}, isInstallmentAvailable: false };
   const Hotel = h.load("components/content/tour-hotel-filter.tsx").TourHotelFilter;
   const hotels = h.render(Hotel, props, true);
   assert.deepEqual(elements(hotels, n => n.type === "article").map(n => Number(n.key)), [2]);
-  elements(hotels, n => n.props.options && typeof n.props.onSelect === "function")[0].props.onSelect(1);
-  assert.equal(new URL(h.window.location.href).searchParams.get("departureId"), "1");
+  h.listeners.get(departureChanged.type)(departureChanged);
+  assert.deepEqual(elements(h.render(Hotel, props), n => n.type === "article").map(n => Number(n.key)), [1]);
   const stale = h.render(Hotel, { ...props, initialDepartureId: 999 }, true);
   assert.equal(elements(stale, n => n.type === "article").length, 0);
   assert.ok(elements(stale, n => n.props.role === "status").length);
