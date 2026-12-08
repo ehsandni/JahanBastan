@@ -102,7 +102,7 @@ export function FlightResultCard(props: FlightResultCardProps) {
     >
       <div data-flight-card-grid className="grid lg:grid-cols-[minmax(0,1fr)_10rem]">
         <div className="px-3 py-2 sm:px-4">
-          <FlightRouteCard
+          <FlightRouteCard mobilePreview
             label={directionLabel} carrier={props.provider || ""}
             logo={props.providerIconImageId ? PUBLIC_API_BASE_URL + "/media/" + props.providerIconImageId : undefined}
             flightNumber={flightNumber} duration={travelDuration || undefined}

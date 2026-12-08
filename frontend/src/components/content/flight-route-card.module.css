@@ -76,3 +76,8 @@
   padding: .22rem .45rem;
   background: var(--surface-muted);
 }
+.mobilePreview { display: none; }
+@media (max-width: 639px) {
+  .mobilePreview { display: block; }
+  .desktopPreview { display: none; }
+}

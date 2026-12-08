@@ -134,6 +134,7 @@ function flightShowcaseCard(flight: ErpFlightRate, departure: Date): ShowcaseCar
   }
   const departureClock = tehranClock.format(departure);
   return {
+    route: { origin: flight.origin, destination: flight.destination, originCode: flight.origin_airport?.code, destinationCode: flight.destination_airport?.code, amount: flight.amount, currency: flight.currency, international: flight.international },
     id: `erp-${flight.product_ids.join("-")}`,
     title: `${flight.origin} به ${flight.destination}`,
     href: `/services/flights/?${query}`,
@@ -405,6 +406,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         const departure = toPersianDigits(service.departureTime?.slice(0, 5) ?? "");
         const arrival = toPersianDigits(service.arrivalTime?.slice(0, 5) ?? "");
         return {
+          route: service.origin && service.destinationName ? { origin: service.origin, destination: service.destinationName, amount: service.basePrice, currency: service.currency, international: service.country ? normalizeCountryName(service.country) !== "ایران" : undefined } : undefined,
           id: `service-${service.id}`,
           title: service.origin && service.destinationName ? `${service.origin} به ${service.destinationName}` : service.title,
           href: `/services/${service.slug}/`,

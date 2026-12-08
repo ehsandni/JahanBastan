@@ -11,6 +11,7 @@ function render(serviceType, component = "HomepageServiceShowcase") {
   const compiled = { exports: {} };
   const modules = {
     "./mobile-visa-results": { MobileVisaResults: () => null },
+    "./mobile-flight-routes": { MobileFlightRoutes: () => null },
     "./mobile-flight-preview": { MobileFlightPreview: () => null },
     react,
     "react/jsx-runtime": jsx,

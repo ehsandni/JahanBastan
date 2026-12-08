@@ -1,16 +1,20 @@
 "use client";
 
+import { MobileFlightRoute } from "./mobile-flight-route";
 import Image from "next/image";
 import { useState } from "react";
 import { SuitcaseIcon } from "@/components/layout/site-icons";
 import styles from "./flight-route-card.module.css";
 
 type Endpoint = { city: string; code?: string | null; airport?: string | null; time: string; dateTime?: string; date?: string };
-type Props = { label: string; date?: string; carrier: string; logo?: string; flightNumber?: string | null; cabin?: string | null; duration?: string; baggage?: string | null; origin: Endpoint; destination: Endpoint; compact?: boolean };
+type Props = { label: string; date?: string; carrier: string; logo?: string; flightNumber?: string | null; cabin?: string | null; duration?: string; baggage?: string | null; origin: Endpoint; destination: Endpoint; compact?: boolean; mobilePreview?: boolean };
 
-export function FlightRouteCard({ label, date, carrier, logo, flightNumber, cabin, duration, baggage, origin, destination, compact = false }: Props) {
+export function FlightRouteCard({ label, date, carrier, logo, flightNumber, cabin, duration, baggage, origin, destination, compact = false, mobilePreview = false }: Props) {
   const [failedLogo, setFailedLogo] = useState<string | undefined>();
   return (
+    <div>
+    {mobilePreview && <div className={styles.mobilePreview}><MobileFlightRoute label={label} date={date} carrier={carrier} logo={logo} flightNumber={flightNumber} cabin={cabin} duration={duration} baggage={baggage} origin={origin} destination={destination} /></div>}
+    <div className={mobilePreview ? styles.desktopPreview : undefined}>
     <section className={compact ? `${styles.card} ${styles.compact}` : styles.card} aria-label={label} dir="rtl">
       <header className={styles.header}>
         <div className={styles.airline}>
@@ -51,6 +55,6 @@ export function FlightRouteCard({ label, date, carrier, logo, flightNumber, cabi
         </div>
       </div>
       {baggage ? <footer className={styles.footer}><SuitcaseIcon className="size-4 shrink-0" aria-hidden /><span>بار مجاز</span><strong>{baggage}</strong></footer> : null}
-    </section>
+    </section></div></div>
   );
 }

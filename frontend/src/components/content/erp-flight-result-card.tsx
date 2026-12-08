@@ -78,6 +78,7 @@ export function FlightTimeline({ leg, label, detailed = false, compact = false }
   ].filter(Boolean).join(" و ");
 
   return <FlightRouteCard
+    mobilePreview={detailed}
     compact={compact}
     label={label} date={date} carrier={leg.carrier}
     logo={leg.carrier_logo_sha256 ? PUBLIC_API_BASE_URL + "/erp/airline-logos/" + leg.carrier_logo_sha256 : undefined}
@@ -120,7 +121,7 @@ export function ErpFlightResultCard({
         </div>
         <aside data-flight-fare className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-brand/10 bg-slate-50 px-3 py-2 lg:flex lg:flex-col lg:justify-center lg:border-s lg:border-t-0">
           <div className="min-w-0 lg:text-center">
-            <span className="block text-xs leading-snug text-muted">{flight.return_leg ? "نرخ رفت‌وبرگشت یک بزرگسال" : "نرخ یک بزرگسال · یک‌طرفه"}</span>
+            <span className="hidden text-xs leading-snug text-muted sm:block">{flight.return_leg ? "نرخ رفت‌وبرگشت یک بزرگسال" : "نرخ یک بزرگسال · یک‌طرفه"}</span><span className="block text-xs text-muted sm:hidden">۱ بزرگسال</span>
             <strong className="block text-base leading-tight text-brand">{formatCurrency(flight.amount, flight.currency)}</strong>
           </div>
           <div className="grid gap-1 text-center lg:w-full">

@@ -185,7 +185,7 @@
   .hotelTile .hotelCount { position: static; margin: 0; padding: 0; background: transparent; color: #526581; font-size: 12px; line-height: 20px; font-weight: 400; }
   .hotelCountryAction { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; color: #173c70; font-size: 13px; font-weight: 500; line-height: 24px; }
   .hotelCountryAction svg { flex-shrink: 0; }
-  .section[data-service-showcase="hotel"] .controls { display: block; position: absolute; inset-inline-end: 16px; inset-inline-start: auto; top: 0; }
+  .section[data-service-showcase="hotel"] .controls { display: block; position: absolute; inset-inline-end: 16px; inset-inline-start: auto; top: 10px; }
   .section[data-service-showcase="hotel"] .controls a { display: inline-flex; gap: .35rem; min-height: 30px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--brand); font-size: .76rem; box-shadow: none; }
   .section[data-service-showcase="hotel"] .allCountriesArrow { display: inline; }
 }

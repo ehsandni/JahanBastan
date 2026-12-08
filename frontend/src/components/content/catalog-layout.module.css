@@ -415,3 +415,17 @@
   .details { min-height: 2.85rem; }
   .heading h1 { font-size: 1.4rem; }
 }
+@media (max-width: 639px) {
+  .flightBoard [data-flight-board-card] { border-radius: 12px; border: 1px solid #d5deeb; background: white; box-shadow: none; }
+  .flightBoard [data-flight-ticket-title] { display: none; }
+  .flightBoard [data-flight-card-grid] > div:first-child { padding: 0; }
+  .flightBoard [data-flight-card-legs] { margin: 0; }
+  .flightBoard [data-flight-card-legs] > :not(:first-child) { margin-top: 0; border-top: 0; }
+  .flightBoard [data-flight-fare] { padding: 14px 16px; background: white; border-top: 0; }
+  .flightBoard [data-flight-fare] strong { font-size: 18px; font-weight: 500; line-height: 26px; }
+  .flightBoard [data-flight-fare] a, .flightBoard [data-flight-fare] button { min-height: 44px; padding: 8px 16px; border-radius: 8px; font-size: 14px; }
+}
+.hotelDesktopPagination { display: contents; }
+@media (max-width: 639px) {
+  .hotelListIntro, .hotelDesktopPagination { display: none; }
+}

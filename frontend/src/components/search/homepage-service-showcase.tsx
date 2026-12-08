@@ -7,6 +7,7 @@ import { useHomepageSearchService } from "./homepage-search-guide";
 import { CountryFlag } from "@/components/content/country-flag";
 import { BusIcon, PlaneIcon, TrainIcon } from "@/components/layout/site-icons";
 import { MobileVisaResults } from "./mobile-visa-results";
+import { MobileFlightRoutes } from "./mobile-flight-routes";
 import { MobileFlightPreview } from "./mobile-flight-preview";
 import type { FlightTimelineLeg } from "@/components/content/erp-flight-result-card";
 import transportStyles from "./homepage-transport-cards.module.css";
@@ -24,6 +25,7 @@ export type ShowcaseCard = {
   country?: string;
   flagId?: number | null;
   international?: boolean;
+  route?: { origin: string; destination: string; originCode?: string | null; destinationCode?: string | null; amount: string | null; currency: string; international?: boolean | null };
   stars?: number;
   transport?: { flightLegs?: FlightTimelineLeg[]; carrier: string | null; logoUrl: string | null; travelClass: string | null; hours: string | null };
 };
@@ -124,6 +126,8 @@ function TransportShowcase({ kind, panel }: { kind: keyof typeof transportKinds;
 
   return (
     <section className={transportStyles.section} data-service-showcase={kind} aria-labelledby="homepage-transport-title">
+      {kind === "flight" && <MobileFlightRoutes cards={cards} />}
+      <div className={kind === "flight" ? transportStyles.desktopFlight : undefined}>
       <header className={transportStyles.header}>
         <h2 id="homepage-transport-title">{title}</h2>
         <Link href={panel.href}>{panel.action} <span aria-hidden="true">←</span></Link>
@@ -167,6 +171,7 @@ function TransportShowcase({ kind, panel }: { kind: keyof typeof transportKinds;
           </ul>
         </details>
       )}
+      </div>
     </section>
   );
 }
@@ -183,7 +188,7 @@ export function HomepageServiceShowcase({ panels }: { panels: Record<string, Sho
   }
   const isTour = serviceType === "tour";
   return <><MobileVisaResults cards={panel.recommendations} active={serviceType === "visa"} /><section id={isTour ? "tour-countries" : undefined} data-service-showcase={serviceType} className={`${styles.section} ${serviceType === "visa" ? styles.desktopVisa : ""}`}><div className={styles.panel}>
-    <header className={styles.heading}><span>{panel.eyebrow}</span><h2><span className={styles.wideTitle}>{panel.title}</span><span className={styles.phoneTitle}>{isTour ? "کشور مقصد سفرتان را انتخاب کنید" : serviceType === "hotel" ? "برای رزرو هتل، کشور مقصد را انتخاب کنید" : "ویزای کدام کشور را می‌خواهید؟"}</span></h2>{panel.description ? <p>{panel.description}</p> : null}</header>
+    <header className={styles.heading}><span>{panel.eyebrow}</span><h2><span className={styles.wideTitle}>{panel.title}</span><span className={styles.phoneTitle}>{isTour ? "کشور مقصد سفرتان را انتخاب کنید" : serviceType === "hotel" ? "هتل‌های کشورها" : "ویزای کدام کشور را می‌خواهید؟"}</span></h2>{panel.description ? <p>{panel.description}</p> : null}</header>
     {!isTour ? <div className={styles.controls}><Link href={panel.href}>همه کشورها<span className={styles.allCountriesArrow} aria-hidden="true">←</span></Link></div> : null}
     {isTour ? <div id="tour-country-grid" className={styles.countryGrid}>
       {cards.map(country => <CountryCard key={country.id} country={country} />)}
