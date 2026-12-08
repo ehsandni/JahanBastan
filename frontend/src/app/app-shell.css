@@ -195,15 +195,15 @@
 
 .hotel-icon-mobile { display: none; }
 @media (max-width: 639px) {
-  .public-shell .hotel-icon-mobile { display: inline-block; }
-  .public-shell .hotel-icon-desktop { display: none; }
+  .public-shell .hotel-icon-mobile, .home-fixed-service-bar .hotel-icon-mobile { display: inline-block; }
+  .public-shell .hotel-icon-desktop, .home-fixed-service-bar .hotel-icon-desktop { display: none; }
 }
 
 @media (max-width: 639px) {
   .public-shell:has([data-homepage-hero]) .site-header { position: relative; top: auto; }
   .home-fixed-service-bar { position: fixed; inset: 0 0 auto; z-index: 60; background: white; padding-top: env(safe-area-inset-top, 0px); }
   .home-fixed-service-bar [data-service-tabs] { margin-inline: 0; }
-  .home-fixed-service-bar button[aria-pressed="true"] { background: white !important; color: #193d76 !important; box-shadow: inset 0 -2px #193d76; }
+  .home-fixed-service-bar [data-service-tabs] button[aria-pressed="true"] { background: white !important; color: #193d76 !important; box-shadow: none !important; }
   .home-fixed-service-bar button[aria-pressed="true"]::after { display: block; inset: auto 5px 0; height: 2px; background: #193d76 !important; }
   .home-fixed-service-bar button[aria-pressed="true"] svg { color: #193d76; }
 }
