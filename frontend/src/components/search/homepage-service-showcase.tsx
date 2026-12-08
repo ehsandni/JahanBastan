@@ -49,9 +49,9 @@ function CountryCard({ country }: { country: ShowcaseCard }) {
   );
 }
 
-function HotelCountryGrid({ cards }: { cards: ShowcaseCard[] }) {
+function HotelCountryGrid({ cards, expanded }: { cards: ShowcaseCard[]; expanded: boolean }) {
   return <div className={styles.hotelGrid} role="region" aria-label="کشورهای هتل" tabIndex={0}>
-    {cards.map(card => <Link href={card.href} prefetch={false} key={card.id} className={styles.hotelTile}>
+    {cards.map((card, index) => <Link href={card.href} prefetch={false} key={card.id} className={`${styles.hotelTile} ${!expanded && index >= 5 ? styles.extraHotelCountry : ""}`}>
       <div className={styles.hotelCountryPhoto}><ShowcaseImage src={card.imageUrl} sizes="(max-width:639px) 60vw, 48vw" /></div>
       <div className={styles.hotelCountryCopy}>
         <h3><CountryFlag country={card.title} imageId={card.flagId} />{card.title}</h3>
@@ -192,7 +192,7 @@ export function HomepageServiceShowcase({ panels }: { panels: Record<string, Sho
     {!isTour ? <div className={styles.controls}><Link href={panel.href}>همه کشورها<span className={styles.allCountriesArrow} aria-hidden="true">←</span></Link></div> : null}
     {isTour ? <div id="tour-country-grid" className={styles.countryGrid}>
       {cards.map(country => <CountryCard key={country.id} country={country} />)}
-    </div> : serviceType === "hotel" ? <HotelCountryGrid cards={cards} /> : <div className={styles.tiles}>
+    </div> : serviceType === "hotel" ? <HotelCountryGrid cards={cards} expanded={expanded} /> : <div className={styles.tiles}>
       {cards.slice(0, expanded ? undefined : 6).map((card) => <Link href={card.href} key={card.id} className={styles.tile}>
         <ShowcaseImage src={card.imageUrl} sizes="(max-width:760px) 45vw, 30vw" />
         <div className={styles.overlay}><h3>{card.title}</h3>{card.subtitle ? <p>{card.subtitle}</p> : null}<span className={styles.tileAction}>←</span></div>
