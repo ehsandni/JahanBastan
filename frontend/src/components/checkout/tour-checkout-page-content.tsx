@@ -3,26 +3,37 @@
 import Link from "next/link";
 import { ArrowLeftIcon } from "@/components/layout/site-icons";
 import styles from "./tour-reservation.module.css";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { CombinedTourCheckout, type TourCheckoutSelection } from "./combined-tour-checkout";
 
 type SavedSelection = { selection: TourCheckoutSelection; returnHref: string };
 
-export function TourCheckoutPageContent({ selectionId }: { selectionId: string | null }) {
-  const [saved, setSaved] = useState<SavedSelection | null | undefined>(undefined);
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
 
-  useEffect(() => {
-    let stored: SavedSelection | null = null;
-    if (selectionId) {
-      try {
-        const raw = sessionStorage.getItem(`tour-checkout:${selectionId}`);
-        if (raw) stored = JSON.parse(raw);
-      } catch {
-        // The visitor can return to the tour list if the selection is unavailable.
-      }
-    }
-    setSaved(stored?.selection?.tourId ? stored : null);
-  }, [selectionId]);
+function readStorage(selectionId: string | null) {
+  try {
+    return selectionId ? sessionStorage.getItem(`tour-checkout:${selectionId}`) : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseSelection(raw: string | null | undefined): SavedSelection | null | undefined {
+  if (!raw) return raw === undefined ? undefined : null;
+  try {
+    const stored: SavedSelection | null = JSON.parse(raw);
+    return stored?.selection?.tourId ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+export function TourCheckoutPageContent({ selectionId }: { selectionId: string | null }) {
+  const raw = useSyncExternalStore(subscribeToStorage, () => readStorage(selectionId), () => undefined);
+  const saved = parseSelection(raw);
 
   const returnHref = saved?.returnHref && /^\/tours\/[^/\\?#]+\/?(?:\?[^#]*)?#tour-booking$/.test(saved.returnHref)
     ? saved.returnHref
@@ -42,7 +53,7 @@ export function TourCheckoutPageContent({ selectionId }: { selectionId: string |
       {saved === undefined ? (
         <p className={styles.status} role="status">در حال آماده‌سازی رزرو…</p>
       ) : saved ? (
-        <CombinedTourCheckout {...saved.selection} />
+        <CombinedTourCheckout key={selectionId} {...saved.selection} />
       ) : (
         <p className={styles.status}>برای ادامه، تور و اتاق موردنظر را دوباره انتخاب کنید.</p>
       )}

@@ -345,9 +345,13 @@ async def download_tour_package(
     tour = await TourRepository(session).get_available_by_slug(slug)
     if tour is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "tour not found")
-    if departure_id is not None and not any(item.id == departure_id for item in tour.departures):
+    if departure_id is not None and not any(
+        item.id == departure_id for item in tour.departures
+    ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "departure not found")
-    pdf = await create_tour_package_pdf(session, tour, include_internal_note=False, departure_id=departure_id)
+    pdf = await create_tour_package_pdf(
+        session, tour, include_internal_note=False, departure_id=departure_id
+    )
     return Response(
         content=pdf,
         media_type="application/pdf",

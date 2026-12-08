@@ -257,8 +257,9 @@ class ErpFlightCheckoutService:
                 if invalid:
                     raise HTTPException(
                         422,
-                        "لطفاً اطلاعات مسافر را با مدرک شناسایی تطبیق دهید و دوباره تلاش کنید. شمارهٔ مسافر در فرم: "
-                        + ", ".join(invalid),
+                        "لطفاً اطلاعات مسافر را با مدرک شناسایی تطبیق دهید "
+                        "و دوباره تلاش کنید. "
+                        "شمارهٔ مسافر در فرم: " + ", ".join(invalid),
                     )
             quote = await self.erp.quote(flight.product_ids, dates)
         except AvinaError as error:

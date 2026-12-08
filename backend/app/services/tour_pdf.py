@@ -22,11 +22,19 @@ from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
+from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfgen.canvas import Canvas
-from reportlab.platypus import CondPageBreak, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    CondPageBreak,
+    Image,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -101,7 +109,11 @@ def _price(value: object | None, currency: object | None) -> str:
 
 def _price_pair(amount, currency, flight, flight_currency) -> str:
     price = _price(amount, currency)
-    return f"{price} + {_price(flight, flight_currency)}" if amount is not None and flight and flight > 0 else price
+    return (
+        f"{price} + {_price(flight, flight_currency)}"
+        if amount is not None and flight and flight > 0
+        else price
+    )
 
 
 def _time(value: object | None) -> str:
@@ -113,7 +125,11 @@ def _date_label(value: date | None) -> str:
 
 
 def _return_date(departure):
-    if departure.return_date or not departure.departure_date or departure.nights is None:
+    if (
+        departure.return_date
+        or not departure.departure_date
+        or departure.nights is None
+    ):
         return departure.return_date
     return departure.departure_date + timedelta(days=departure.nights)
 
@@ -122,14 +138,32 @@ def _flight_label(tour: Tour, departure, returning: bool) -> str:
     prefix = "return_" if returning else "outbound_"
     fallback = "return_" if returning else ""
     parts = [
-        getattr(departure, f"{prefix}{field}", None) or getattr(tour, f"{fallback}{field}", None)
-        for field in ("airline_name", "flight_number", "origin_airport", "destination_airport", "departure_time", "arrival_time")
+        getattr(departure, f"{prefix}{field}", None)
+        or getattr(tour, f"{fallback}{field}", None)
+        for field in (
+            "airline_name",
+            "flight_number",
+            "origin_airport",
+            "destination_airport",
+            "departure_time",
+            "arrival_time",
+        )
     ]
     airline, number, origin, destination, takeoff, arrival = parts
     city = getattr(tour.destination, "title", None)
-    route = " به ".join(filter(None, [origin or (city if returning else tour.origin), destination or (tour.origin if returning else city)]))
+    route = " به ".join(
+        filter(
+            None,
+            [
+                origin or (city if returning else tour.origin),
+                destination or (tour.origin if returning else city),
+            ],
+        )
+    )
     times = f"{_time(takeoff)} تا {_time(arrival)}" if takeoff or arrival else None
-    return "\n".join(filter(None, [route, " · ".join(filter(None, [airline, number])), times]))
+    return "\n".join(
+        filter(None, [route, " · ".join(filter(None, [airline, number])), times])
+    )
 
 
 def _generated_at_jalali() -> str:
@@ -152,14 +186,20 @@ def _right_to_left_table(
 
 
 async def create_tour_package_pdf(
-    session: AsyncSession, tour: Tour, *, include_internal_note: bool, departure_id: int | None = None
+    session: AsyncSession,
+    tour: Tour,
+    *,
+    include_internal_note: bool,
+    departure_id: int | None = None,
 ) -> bytes:
     """Render a tour package using the selected departure and public branding."""
     airline_logo: Path | None = None
     phone = None
     if not include_internal_note:
         departures = tour.departures
-        featured_departure = next((item for item in departures if item.id == departure_id), None)
+        featured_departure = next(
+            (item for item in departures if item.id == departure_id), None
+        )
         if featured_departure is None and len(departures) == 1:
             featured_departure = departures[0]
         logo_id = (
@@ -169,22 +209,31 @@ async def create_tour_package_pdf(
         if logo_id is not None:
             asset = await session.get(MediaAsset, logo_id)
             if asset is not None:
-                root = Path(get_settings().MEDIA_ROOT).resolve()
-                path = (root / asset.storage_key).resolve()
+                root = await to_thread.run_sync(Path(get_settings().MEDIA_ROOT).resolve)
+                path = await to_thread.run_sync((root / asset.storage_key).resolve)
                 if root in path.parents:
                     airline_logo = path
         settings = await session.get(SiteSetting, 1)
         phone = settings.phone if settings else None
     return await to_thread.run_sync(
-        render_tour_package_pdf, tour, include_internal_note, departure_id, airline_logo, phone
+        render_tour_package_pdf,
+        tour,
+        include_internal_note,
+        departure_id,
+        airline_logo,
+        phone,
     )
 
 
-def combined_pdf_variants(tour: Tour, departure_id: int | None = None) -> list[SimpleNamespace]:
+def combined_pdf_variants(
+    tour: Tour, departure_id: int | None = None
+) -> list[SimpleNamespace]:
     """Project dated prices into PDF rows without mutating the saved packages."""
     departures = {item.id: item for item in tour.departures}
     variants = []
-    has_dated_prices = any(package.departure_prices for package in tour.combined_packages)
+    has_dated_prices = any(
+        package.departure_prices for package in tour.combined_packages
+    )
     fields = (
         "double",
         "single",
@@ -230,7 +279,9 @@ def combined_pdf_variants(tour: Tour, departure_id: int | None = None) -> list[S
             continue
         for rate in package.departure_prices:
             departure = departures.get(rate.departure_id)
-            if departure is None or (departure_id is not None and departure.id != departure_id):
+            if departure is None or (
+                departure_id is not None and departure.id != departure_id
+            ):
                 continue
             values = dict(base)
             for occupancy in ("double", "single"):
@@ -261,7 +312,13 @@ def _public_price(value, currency, flight=None, flight_currency=None) -> str:
     def formatted(amount, unit):
         if amount is None:
             return "-"
-        local_labels = {"IRT": "تومان", "TOMAN": "تومان", "TMN": "تومان", "IRR": "ریال", "RIAL": "ریال"}
+        local_labels = {
+            "IRT": "تومان",
+            "TOMAN": "تومان",
+            "TMN": "تومان",
+            "IRR": "ریال",
+            "RIAL": "ریال",
+        }
         code = str(unit or "").strip().upper()
         label = local_labels.get(code, {"EUR": "یورو", "USD": "دلار"}.get(code, code))
         number = format(amount, ",f")
@@ -273,7 +330,13 @@ def _public_price(value, currency, flight=None, flight_currency=None) -> str:
     if value is None or flight is None or flight <= 0:
         return price
     fare = formatted(flight, flight_currency)
-    if (flight_currency or "").strip().upper() in {"IRR", "IRT", "RIAL", "TOMAN", "TMN"}:
+    if (flight_currency or "").strip().upper() in {
+        "IRR",
+        "IRT",
+        "RIAL",
+        "TOMAN",
+        "TMN",
+    }:
         price, fare = fare, price
     return f"{price}\n+\n{fare}"
 
@@ -287,7 +350,9 @@ def _hotel_stars(rating: int) -> Drawing:
         for point in range(10):
             angle = pi / 2 + point * pi / 5
             radius = 3.7 if point % 2 == 0 else 1.55
-            points.extend((4 + index * 8 + radius * cos(angle), 4 + radius * sin(angle)))
+            points.extend(
+                (4 + index * 8 + radius * cos(angle), 4 + radius * sin(angle))
+            )
         drawing.add(Polygon(points, fillColor=_PUBLIC_STARS, strokeColor=None))
     return drawing
 
@@ -298,7 +363,11 @@ def _package_logo(path: Path | None) -> ImageReader | None:
             with PILImage.open(path) as source:
                 logo = source.convert("RGBA")
             # Airline uploads can have large transparent margins around the mark.
-            bounds = logo.getchannel("A").point(lambda opacity: 255 if opacity > 24 else 0).getbbox()
+            bounds = (
+                logo.getchannel("A")
+                .point(lambda opacity: 255 if opacity > 24 else 0)
+                .getbbox()
+            )
             if bounds:
                 return ImageReader(logo.crop(bounds))
         except (OSError, ValueError):
@@ -307,23 +376,48 @@ def _package_logo(path: Path | None) -> ImageReader | None:
 
 
 def _public_page_frame(
-    canvas: Canvas, doc: SimpleDocTemplate, *, tour: Tour, departure, departures,
-    brand_logo: ImageReader | None, airline_logo: ImageReader | None, phone: str | None,
+    canvas: Canvas,
+    doc: SimpleDocTemplate,
+    *,
+    tour: Tour,
+    departure,
+    departures,
+    brand_logo: ImageReader | None,
+    airline_logo: ImageReader | None,
+    phone: str | None,
 ) -> None:
     page_width, page_height = A4
     margin = doc.leftMargin
     band_bottom = page_height - 120
     center = page_width / 2
     airline = getattr(departure, "outbound_airline_name", None) or tour.airline_name
-    start = departure.departure_date if departure else tour.departure_date if not departures else None
-    end = _return_date(departure) if departure else tour.return_date if not departures else None
-    nights = departure.nights if departure and departure.nights is not None else tour.stay_nights
+    start = (
+        departure.departure_date
+        if departure
+        else tour.departure_date
+        if not departures
+        else None
+    )
+    end = (
+        _return_date(departure)
+        if departure
+        else tour.return_date
+        if not departures
+        else None
+    )
+    nights = (
+        departure.nights
+        if departure and departure.nights is not None
+        else tour.stay_nights
+    )
     days = nights + 1 if departure and nights is not None else tour.duration_days
 
     def text(value, x, y, *, size=9, color=_NAVY, bold=False, align="center"):
         canvas.setFont(_BOLD_FONT_NAME if bold else _FONT_NAME, size)
         canvas.setFillColor(color)
-        rendered = get_display(arabic_reshaper.reshape(str(value).translate(_PERSIAN_DIGITS)))
+        rendered = get_display(
+            arabic_reshaper.reshape(str(value).translate(_PERSIAN_DIGITS))
+        )
         if align == "right":
             canvas.drawRightString(x, y, rendered)
         else:
@@ -348,9 +442,12 @@ def _public_page_frame(
             route = canvas.beginPath()
             route.moveTo(center + direction * 104, band_bottom + 25)
             route.curveTo(
-                center + direction * 122, band_bottom + 25,
-                center + direction * 136, band_bottom + 44,
-                end_x, band_bottom + 44,
+                center + direction * 122,
+                band_bottom + 25,
+                center + direction * 136,
+                band_bottom + 44,
+                end_x,
+                band_bottom + 44,
             )
             canvas.setStrokeColor(_PUBLIC_ROUTE)
             canvas.setLineWidth(0.8)
@@ -364,7 +461,11 @@ def _public_page_frame(
         logo(brand_logo, brand_center, page_height - 36, 87, 49)
     else:
         text("جهان باستان", brand_center, page_height - 39, size=14, bold=True)
-    stay = " و ".join(part for part in (f"{nights} شب" if nights else "", f"{days} روز" if days else "") if part)
+    stay = " و ".join(
+        part
+        for part in (f"{nights} شب" if nights else "", f"{days} روز" if days else "")
+        if part
+    )
     if stay:
         text("مدت اقامت", brand_center, band_bottom + 37, color=_MUTED)
         text(stay, brand_center, band_bottom + 18, size=11, bold=True)
@@ -387,7 +488,13 @@ def _public_page_frame(
     for index, line in enumerate(title_lines[:2]):
         if index == 1 and len(title_lines) > 2:
             line = line.rstrip() + "…"
-        text(line, center, page_height - (44 if len(title_lines) == 1 else 37) - index * 20, size=17, bold=True)
+        text(
+            line,
+            center,
+            page_height - (44 if len(title_lines) == 1 else 37) - index * 20,
+            size=17,
+            bold=True,
+        )
     if airline:
         canvas.setFillColor(_PUBLIC_AIRLINE_BAND)
         canvas.roundRect(center - 96, band_bottom + 14, 192, 24, 5, fill=1, stroke=0)
@@ -396,23 +503,44 @@ def _public_page_frame(
     canvas.setStrokeColor(_BORDER)
     canvas.setLineWidth(0.55)
     canvas.line(margin, 40, page_width - margin, 40)
-    text("جهان باستان" + (f"  -  \u202a{phone}\u202c" if phone else ""), page_width - margin, 25,
-         color=_NAVY, align="right", size=8)
+    text(
+        "جهان باستان" + (f"  -  \u202a{phone}\u202c" if phone else ""),
+        page_width - margin,
+        25,
+        color=_NAVY,
+        align="right",
+        size=8,
+    )
     canvas.setFont(_FONT_NAME, 8)
     canvas.setFillColor(_NAVY)
-    canvas.drawString(margin, 25, get_display(arabic_reshaper.reshape(f"صفحه {doc.page}".translate(_PERSIAN_DIGITS))))
+    canvas.drawString(
+        margin,
+        25,
+        get_display(
+            arabic_reshaper.reshape(f"صفحه {doc.page}".translate(_PERSIAN_DIGITS))
+        ),
+    )
     canvas.drawCentredString(center, 25, "jahanbastan.ir")
-    canvas.linkURL("https://jahanbastan.ir/", (center - 45, 21, center + 45, 36), relative=0)
+    canvas.linkURL(
+        "https://jahanbastan.ir/", (center - 45, 21, center + 45, 36), relative=0
+    )
     canvas.restoreState()
 
 
 def render_tour_package_pdf(
-    tour: Tour, include_internal_note: bool, departure_id: int | None = None,
-    airline_logo_path: Path | None = None, phone: str | None = None,
+    tour: Tour,
+    include_internal_note: bool,
+    departure_id: int | None = None,
+    airline_logo_path: Path | None = None,
+    phone: str | None = None,
 ) -> bytes:
     """Render schedule, flight, hotel, and pricing data into an A4 PDF."""
     _register_fonts()
-    departures = [item for item in tour.departures if departure_id is None or item.id == departure_id]
+    departures = [
+        item
+        for item in tour.departures
+        if departure_id is None or item.id == departure_id
+    ]
     selected = departures[0] if departure_id is not None and departures else None
     public = not include_internal_note
     featured_departure = selected or (departures[0] if len(departures) == 1 else None)
@@ -481,7 +609,14 @@ def render_tour_package_pdf(
         textColor=_MUTED,
     )
     centered = ParagraphStyle("PackageCentered", parent=table_cell, alignment=TA_CENTER)
-    fact_value = ParagraphStyle("PackageFact", parent=body, fontName=_BOLD_FONT_NAME, fontSize=10, leading=16, textColor=_TABLE_BLUE)
+    fact_value = ParagraphStyle(
+        "PackageFact",
+        parent=body,
+        fontName=_BOLD_FONT_NAME,
+        fontSize=10,
+        leading=16,
+        textColor=_TABLE_BLUE,
+    )
     story: list[object] = []
 
     def paragraph(value: object | None, style: ParagraphStyle = body) -> Paragraph:
@@ -507,7 +642,9 @@ def render_tour_package_pdf(
         data = [[paragraph(header, table_header) for header in headers]]
         for row_number, row in enumerate(rows):
             cells = [
-                paragraph(value, table_cell if index >= len(row) - text_columns else centered)
+                paragraph(
+                    value, table_cell if index >= len(row) - text_columns else centered
+                )
                 for index, value in enumerate(row)
             ]
             if hotel_ratings and hotel_ratings[row_number]:
@@ -516,13 +653,29 @@ def render_tour_package_pdf(
         scale = (document.width - 12) / sum(widths)
         if not public:
             scale = min(1, scale)
-        rendered = Table(data, colWidths=[width * scale for width in widths], repeatRows=1, hAlign="RIGHT")
+        rendered = Table(
+            data,
+            colWidths=[width * scale for width in widths],
+            repeatRows=1,
+            hAlign="RIGHT",
+        )
         rendered.setStyle(
             TableStyle(
                 [
-                    ("BACKGROUND", (0, 0), (-1, 0), _PUBLIC_COLUMN_HEADER if public else _TABLE_BLUE),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _PUBLIC_ROW if public else _LIGHT_BLUE]),
-                    ("LINEBELOW", (0, 0), (-1, 0), 0.5, _BORDER) if public
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, 0),
+                        _PUBLIC_COLUMN_HEADER if public else _TABLE_BLUE,
+                    ),
+                    (
+                        "ROWBACKGROUNDS",
+                        (0, 1),
+                        (-1, -1),
+                        [colors.white, _PUBLIC_ROW if public else _LIGHT_BLUE],
+                    ),
+                    ("LINEBELOW", (0, 0), (-1, 0), 0.5, _BORDER)
+                    if public
                     else ("GRID", (0, 0), (-1, -1), 0.55, _BORDER),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                     ("ALIGN", (0, 0), (-1, -1), "CENTER" if public else "RIGHT"),
@@ -538,83 +691,159 @@ def render_tour_package_pdf(
     content_width = document.width - 12
     brand_logo = Path(__file__).resolve().parents[1] / "assets" / "tour-pdf-logo.png"
     if not public:
-        brand_name = ParagraphStyle("PackageBrand", parent=body, fontName=_BOLD_FONT_NAME, fontSize=15, leading=21, textColor=_NAVY)
-        page_title = ParagraphStyle("PackageTourTitle", parent=title, fontSize=19, leading=27)
+        brand_name = ParagraphStyle(
+            "PackageBrand",
+            parent=body,
+            fontName=_BOLD_FONT_NAME,
+            fontSize=15,
+            leading=21,
+            textColor=_NAVY,
+        )
+        page_title = ParagraphStyle(
+            "PackageTourTitle", parent=title, fontSize=19, leading=27
+        )
         logo_cell = ""
         if brand_logo.is_file():
             pixels_wide, pixels_high = ImageReader(str(brand_logo)).getSize()
             logo_height = 1.25 * cm
-            logo_cell = Image(str(brand_logo), width=logo_height * pixels_wide / pixels_high, height=logo_height, mask="auto")
+            logo_cell = Image(
+                str(brand_logo),
+                width=logo_height * pixels_wide / pixels_high,
+                height=logo_height,
+                mask="auto",
+            )
         brand = Table(
-            [[[paragraph("جهان باستان", brand_name), paragraph("آژانس گردشگری", muted)], logo_cell]],
+            [
+                [
+                    [
+                        paragraph("جهان باستان", brand_name),
+                        paragraph("آژانس گردشگری", muted),
+                    ],
+                    logo_cell,
+                ]
+            ],
             colWidths=[4.15 * cm, 1.65 * cm],
         )
         brand.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
         banner = Table(
-            [[[paragraph("پکیج تور", muted), paragraph(tour.title, page_title)], brand]],
+            [
+                [
+                    [paragraph("پکیج تور", muted), paragraph(tour.title, page_title)],
+                    brand,
+                ]
+            ],
             colWidths=[content_width - 6.5 * cm, 6.5 * cm],
             hAlign="RIGHT",
         )
-        banner.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), colors.white),
-            ("LINEBELOW", (0, 0), (-1, -1), 2.3, _NAVY),
-            ("LINEBELOW", (1, 0), (1, -1), 2.3, _ACCENT),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 13),
-        ]))
+        banner.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+                    ("LINEBELOW", (0, 0), (-1, -1), 2.3, _NAVY),
+                    ("LINEBELOW", (1, 0), (1, -1), 2.3, _ACCENT),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 13),
+                ]
+            )
+        )
         story.extend([banner, Spacer(1, 0.42 * cm)])
 
-        selected_nights = selected.nights if selected and selected.nights is not None else tour.stay_nights
-        duration = selected_nights + 1 if selected and selected.nights is not None else tour.duration_days
+        selected_nights = (
+            selected.nights
+            if selected and selected.nights is not None
+            else tour.stay_nights
+        )
+        duration = (
+            selected_nights + 1
+            if selected and selected.nights is not None
+            else tour.duration_days
+        )
         facts = [
             ("مقصد", getattr(tour.destination, "title", None)),
             ("مبدأ", tour.origin),
             ("مدت سفر", f"{duration} روز" if duration else None),
-            ("حمل و نقل", tour.transportation or ("هواپیما" if tour.airline_name else None)),
-            ("ایرلاین", (selected.outbound_airline_name if selected else None) or tour.airline_name),
-            ("امتیاز", f"{tour.rating_score} از ۵" if tour.rating_score is not None else None),
+            (
+                "حمل و نقل",
+                tour.transportation or ("هواپیما" if tour.airline_name else None),
+            ),
+            (
+                "ایرلاین",
+                (selected.outbound_airline_name if selected else None)
+                or tour.airline_name,
+            ),
+            (
+                "امتیاز",
+                f"{tour.rating_score} از ۵" if tour.rating_score is not None else None,
+            ),
         ]
         if include_internal_note:
-            facts.extend([
-                ("نوع تور", tour.tour_type),
-                ("قیمت پایه", _price(tour.price_amount, tour.currency) if tour.price_amount else None),
-                ("پرواز در پکیج", "بله" if tour.flight_included else "خیر"),
-                ("ترانسفر فرودگاهی", "بله" if tour.airport_transfer_included else "خیر"),
-            ])
-        cells = [[paragraph(label, muted), paragraph(value, fact_value)] for label, value in facts]
+            facts.extend(
+                [
+                    ("نوع تور", tour.tour_type),
+                    (
+                        "قیمت پایه",
+                        _price(tour.price_amount, tour.currency)
+                        if tour.price_amount
+                        else None,
+                    ),
+                    ("پرواز در پکیج", "بله" if tour.flight_included else "خیر"),
+                    (
+                        "ترانسفر فرودگاهی",
+                        "بله" if tour.airport_transfer_included else "خیر",
+                    ),
+                ]
+            )
+        cells = [
+            [paragraph(label, muted), paragraph(value, fact_value)]
+            for label, value in facts
+        ]
         cells += [""] * (-len(cells) % 3)
         facts_grid = Table(
-            [list(reversed(cells[i:i + 3])) for i in range(0, len(cells), 3)],
+            [list(reversed(cells[i : i + 3])) for i in range(0, len(cells), 3)],
             colWidths=[content_width / 3] * 3,
             hAlign="RIGHT",
         )
-        facts_grid.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), _LIGHT_BLUE),
-            ("GRID", (0, 0), (-1, -1), 0.55, _BORDER),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 7),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ]))
+        facts_grid.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), _LIGHT_BLUE),
+                    ("GRID", (0, 0), (-1, -1), 0.55, _BORDER),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 7),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ]
+            )
+        )
         story.append(facts_grid)
 
     def add_detail_row(label: str, value: str) -> None:
-        row = Table([[paragraph(value, fact_value), paragraph(label, muted)]],
-                    colWidths=[content_width * 0.58, content_width * 0.42], hAlign="RIGHT")
-        row.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), _PALE_CYAN),
-            ("BOX", (0, 0), (-1, -1), 0.55, _BORDER),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 7),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ]))
+        row = Table(
+            [[paragraph(value, fact_value), paragraph(label, muted)]],
+            colWidths=[content_width * 0.58, content_width * 0.42],
+            hAlign="RIGHT",
+        )
+        row.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), _PALE_CYAN),
+                    ("BOX", (0, 0), (-1, -1), 0.55, _BORDER),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 7),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ]
+            )
+        )
         story.extend([Spacer(1, 0.38 * cm), row])
 
     if not public:
         add_detail_row("تاریخ و ساعت تهیه فایل", _generated_at_jalali())
     if not public and tour.flight_price_amount:
-        add_detail_row("هزینه جداگانه پرواز", _price(tour.flight_price_amount, tour.flight_price_currency))
+        add_detail_row(
+            "هزینه جداگانه پرواز",
+            _price(tour.flight_price_amount, tour.flight_price_currency),
+        )
 
     flight_rows: list[list[object | None]] = []
     if any(
@@ -666,16 +895,36 @@ def render_tour_package_pdf(
             )
 
         if departures:
-            status_labels = {"open": "قابل رزرو", "sold_out": "تکمیل ظرفیت", "closed": "بسته", "cancelled": "لغوشده"}
+            status_labels = {
+                "open": "قابل رزرو",
+                "sold_out": "تکمیل ظرفیت",
+                "closed": "بسته",
+                "cancelled": "لغوشده",
+            }
             add_table(
-                "بازه انتخاب‌شده و اطلاعات مسیر" if selected else "تاریخ‌های برگزاری و اطلاعات مسیر",
-                ["تاریخ حرکت", "تاریخ پایان", "ظرفیت", "وضعیت", "مسیر رفت", "مسیر برگشت"],
+                "بازه انتخاب‌شده و اطلاعات مسیر"
+                if selected
+                else "تاریخ‌های برگزاری و اطلاعات مسیر",
+                [
+                    "تاریخ حرکت",
+                    "تاریخ پایان",
+                    "ظرفیت",
+                    "وضعیت",
+                    "مسیر رفت",
+                    "مسیر برگشت",
+                ],
                 [
                     [
                         _date_label(departure.departure_date),
                         _date_label(_return_date(departure)),
-                        departure.capacity_remaining if departure.capacity_remaining is not None else departure.capacity_total,
-                        "تکمیل ظرفیت" if departure.capacity_remaining == 0 else status_labels.get(departure.booking_status, departure.booking_status),
+                        departure.capacity_remaining
+                        if departure.capacity_remaining is not None
+                        else departure.capacity_total,
+                        "تکمیل ظرفیت"
+                        if departure.capacity_remaining == 0
+                        else status_labels.get(
+                            departure.booking_status, departure.booking_status
+                        ),
                         _flight_label(tour, departure, False),
                         _flight_label(tour, departure, True),
                     ]
@@ -691,47 +940,107 @@ def render_tour_package_pdf(
         hotel_ratings: list[int | None] = []
         for departure in departures:
             for offer in departure.hotel_prices:
-                if not include_internal_note and (not offer.is_available or offer.capacity_remaining == 0):
+                if not include_internal_note and (
+                    not offer.is_available or offer.capacity_remaining == 0
+                ):
                     continue
                 child_currency = offer.child_with_bed_currency or offer.package_currency
                 local_units = {"IRR", "IRT", "RIAL", "TOMAN", "TMN"}
                 child_flight = offer.child_with_bed_flight_price
                 hotel_ratings.append(offer.hotel.star_rating)
                 if public:
-                    hotel = offer.hotel.name if featured_departure else f"{_date_label(departure.departure_date)}\n{offer.hotel.name}"
+                    hotel = (
+                        offer.hotel.name
+                        if featured_departure
+                        else f"{_date_label(departure.departure_date)}\n{offer.hotel.name}"
+                    )
                     hotel_columns = [hotel, offer.service_type, offer.room_type]
                 else:
-                    hotel = f"{offer.hotel.name} ({offer.hotel.star_rating} ستاره)" if selected and offer.hotel.star_rating else offer.hotel.name if selected else f"{departure.label} | {offer.hotel.name}"
-                    hotel_columns = [hotel, " / ".join(filter(None, [offer.room_type, offer.service_type]))]
+                    hotel = (
+                        f"{offer.hotel.name} ({offer.hotel.star_rating} ستاره)"
+                        if selected and offer.hotel.star_rating
+                        else offer.hotel.name
+                        if selected
+                        else f"{departure.label} | {offer.hotel.name}"
+                    )
+                    hotel_columns = [
+                        hotel,
+                        " / ".join(filter(None, [offer.room_type, offer.service_type])),
+                    ]
                 departure_hotel_rows.append(
                     [
                         *hotel_columns,
-                        price_pair(offer.double_price, offer.double_currency or offer.package_currency, offer.double_flight_price if offer.double_flight_price is not None else offer.flight_price_per_person, offer.flight_currency),
-                        price_pair(offer.single_price, offer.single_currency or offer.package_currency, offer.single_flight_price if offer.single_flight_price is not None else offer.flight_price_per_person, offer.flight_currency),
-                        price_pair(offer.child_with_bed_price, child_currency, child_flight if (child_currency or "").upper() not in local_units else None, offer.child_with_bed_flight_currency),
-                        price_pair(offer.child_without_bed_price, offer.child_without_bed_currency, child_flight if (offer.child_without_bed_currency or "").upper() not in local_units else None, offer.child_with_bed_flight_currency),
+                        price_pair(
+                            offer.double_price,
+                            offer.double_currency or offer.package_currency,
+                            offer.double_flight_price
+                            if offer.double_flight_price is not None
+                            else offer.flight_price_per_person,
+                            offer.flight_currency,
+                        ),
+                        price_pair(
+                            offer.single_price,
+                            offer.single_currency or offer.package_currency,
+                            offer.single_flight_price
+                            if offer.single_flight_price is not None
+                            else offer.flight_price_per_person,
+                            offer.flight_currency,
+                        ),
+                        price_pair(
+                            offer.child_with_bed_price,
+                            child_currency,
+                            child_flight
+                            if (child_currency or "").upper() not in local_units
+                            else None,
+                            offer.child_with_bed_flight_currency,
+                        ),
+                        price_pair(
+                            offer.child_without_bed_price,
+                            offer.child_without_bed_currency,
+                            child_flight
+                            if (offer.child_without_bed_currency or "").upper()
+                            not in local_units
+                            else None,
+                            offer.child_with_bed_flight_currency,
+                        ),
                         price_value(offer.infant_price, offer.infant_currency),
                     ]
                 )
-        local_price_units = {
-            line.split()[-1]
-            for row in departure_hotel_rows
-            for fare in row[3:]
-            for line in fare.splitlines()
-            if line.endswith((" تومان", " ریال"))
-        } if public else set()
-        common_unit = next(iter(local_price_units)) if len(local_price_units) == 1 else None
+        local_price_units = (
+            {
+                line.split()[-1]
+                for row in departure_hotel_rows
+                for fare in row[3:]
+                for line in fare.splitlines()
+                if line.endswith((" تومان", " ریال"))
+            }
+            if public
+            else set()
+        )
+        common_unit = (
+            next(iter(local_price_units)) if len(local_price_units) == 1 else None
+        )
         if common_unit:
             for row in departure_hotel_rows:
                 row[3:] = [
-                    "\n".join(line.removesuffix(f" {common_unit}") for line in fare.splitlines())
+                    "\n".join(
+                        line.removesuffix(f" {common_unit}")
+                        for line in fare.splitlines()
+                    )
                     for fare in row[3:]
                 ]
         add_table(
             "جدول قیمت هتل‌ها",
             [
-                *(["هتل" if featured_departure else "تاریخ و هتل", "خدمات", "نوع اتاق"] if public
-                  else ["نام هتل" if selected else "تاریخ و هتل", "اتاق / خدمات"]),
+                *(
+                    [
+                        "هتل" if featured_departure else "تاریخ و هتل",
+                        "خدمات",
+                        "نوع اتاق",
+                    ]
+                    if public
+                    else ["نام هتل" if selected else "تاریخ و هتل", "اتاق / خدمات"]
+                ),
                 "اتاق دو تخته" if public else "دو تخته",
                 "اتاق یک تخته" if public else "یک تخته",
                 "کودک با تخت",
@@ -739,20 +1048,32 @@ def render_tour_package_pdf(
                 "نوزاد",
             ],
             departure_hotel_rows,
-            [101, 49, 105, 63, 61, 60, 54, 49] if public
+            [101, 49, 105, 63, 61, 60, 54, 49]
+            if public
             else [4.6 * cm, 4.0 * cm, 1.8 * cm, 1.8 * cm, 2.1 * cm, 2.1 * cm, 1.7 * cm],
             text_columns=0 if public else 2,
             show_title=not public,
             hotel_ratings=hotel_ratings if public else None,
         )
         if common_unit:
-            story.append(paragraph(f"مبالغ بدون واحد در جدول هتل‌ها به {common_unit} هستند.", muted))
+            story.append(
+                paragraph(
+                    f"مبالغ بدون واحد در جدول هتل‌ها به {common_unit} هستند.", muted
+                )
+            )
 
     combined_packages = combined_pdf_variants(tour, departure_id)
     if combined_packages:
         add_table(
             "پکیج های اقامت ترکیبی",
-            ["هتل‌ها و خدمات", "دو تخته", "یک تخته", "کودک با تخت", "کودک\nبدون تخت", "نوزاد"],
+            [
+                "هتل‌ها و خدمات",
+                "دو تخته",
+                "یک تخته",
+                "کودک با تخت",
+                "کودک\nبدون تخت",
+                "نوزاد",
+            ],
             [
                 [
                     "\n".join(
@@ -855,7 +1176,15 @@ def render_tour_package_pdf(
     if tour.hotel_packages:
         add_table(
             "پکیج های اقامت",
-            ["هتل", "اقامت", "دو تخته", "یک تخته", "کودک با تخت", "کودک\nبدون تخت", "نوزاد"],
+            [
+                "هتل",
+                "اقامت",
+                "دو تخته",
+                "یک تخته",
+                "کودک با تخت",
+                "کودک\nبدون تخت",
+                "نوزاد",
+            ],
             [
                 [
                     f"{package.hotel.name} | {package.hotel.star_rating or '-'} ستاره",
@@ -871,7 +1200,9 @@ def render_tour_package_pdf(
                     price_value(package.single_price, package.currency),
                     price_value(package.child_with_bed_price, package.currency),
                     price_value(package.child_without_bed_price, package.currency),
-                    price_value(getattr(package, "infant_price", None), package.currency),
+                    price_value(
+                        getattr(package, "infant_price", None), package.currency
+                    ),
                 ]
                 for package in tour.hotel_packages
             ],
@@ -892,48 +1223,109 @@ def render_tour_package_pdf(
         )
 
     def add_text_section(section_title: str, values) -> None:
-        lines = [line for value in values for line in _plain_text(value).splitlines() if line.strip()]
+        lines = [
+            line
+            for value in values
+            for line in _plain_text(value).splitlines()
+            if line.strip()
+        ]
         if not lines:
             return
         story.extend([CondPageBreak(54), paragraph(section_title, heading)])
         for line in lines:
             # Shape each line independently to preserve right-to-left reading order when it wraps.
-            logical_lines = simpleSplit(line, body.fontName, body.fontSize, content_width - 8)
+            logical_lines = simpleSplit(
+                line, body.fontName, body.fontSize, content_width - 8
+            )
             story.append(paragraph("\n".join(logical_lines)))
 
     if public:
-        story.extend([Spacer(1, 7), paragraph(f"زمان تهیه نرخ‌نامه: {_generated_at_jalali()}", muted)])
+        story.extend(
+            [
+                Spacer(1, 7),
+                paragraph(f"زمان تهیه نرخ‌نامه: {_generated_at_jalali()}", muted),
+            ]
+        )
         if tour.flight_price_amount:
-            story.append(paragraph(f"هزینه جداگانه پرواز: {price_value(tour.flight_price_amount, tour.flight_price_currency)}", muted))
+            story.append(
+                paragraph(
+                    f"هزینه جداگانه پرواز: {price_value(tour.flight_price_amount, tour.flight_price_currency)}",
+                    muted,
+                )
+            )
         if tour.itinerary_days:
-            add_text_section("برنامه سفر", (
-                " - ".join(filter(None, [f"روز {item.day_number}", item.title, _plain_text(item.description)]))
-                for item in sorted(tour.itinerary_days, key=lambda entry: entry.day_number)
-            ))
+            add_text_section(
+                "برنامه سفر",
+                (
+                    " - ".join(
+                        filter(
+                            None,
+                            [
+                                f"روز {item.day_number}",
+                                item.title,
+                                _plain_text(item.description),
+                            ],
+                        )
+                    )
+                    for item in sorted(
+                        tour.itinerary_days, key=lambda entry: entry.day_number
+                    )
+                ),
+            )
         elif tour.itinerary:
             add_text_section("برنامه سفر", [tour.itinerary])
         elif tour.travel_legs:
-            add_text_section("برنامه سفر", (
-                " - ".join(filter(None, [
-                    item.title, " به ".join(filter(None, [item.origin, item.destination])),
-                    _date_label(item.departure_date) if item.departure_date else None,
-                ]))
-                for item in tour.travel_legs
-            ))
+            add_text_section(
+                "برنامه سفر",
+                (
+                    " - ".join(
+                        filter(
+                            None,
+                            [
+                                item.title,
+                                " به ".join(
+                                    filter(None, [item.origin, item.destination])
+                                ),
+                                _date_label(item.departure_date)
+                                if item.departure_date
+                                else None,
+                            ],
+                        )
+                    )
+                    for item in tour.travel_legs
+                ),
+            )
         elif featured_departure:
-            add_text_section("برنامه سفر", (
-                " - ".join(filter(None, [
-                    "مسیر برگشت" if returning else "مسیر رفت",
-                    " · ".join(_flight_label(tour, featured_departure, returning).splitlines()),
-                ]))
-                for returning in (False, True)
-                if not returning or _return_date(featured_departure)
-            ))
+            add_text_section(
+                "برنامه سفر",
+                (
+                    " - ".join(
+                        filter(
+                            None,
+                            [
+                                "مسیر برگشت" if returning else "مسیر رفت",
+                                " · ".join(
+                                    _flight_label(
+                                        tour, featured_departure, returning
+                                    ).splitlines()
+                                ),
+                            ],
+                        )
+                    )
+                    for returning in (False, True)
+                    if not returning or _return_date(featured_departure)
+                ),
+            )
         add_text_section("مدارک لازم", [tour.required_documents])
         add_text_section("قوانین سفر", [tour.refund_policy, tour.tour_notes])
         add_text_section("خدمات تور", [tour.included_services])
         add_text_section("شرایط اقساط", [tour.installment_terms])
-        if not featured_departure or tour.itinerary_days or tour.itinerary or tour.travel_legs:
+        if (
+            not featured_departure
+            or tour.itinerary_days
+            or tour.itinerary
+            or tour.travel_legs
+        ):
             add_transport_tables()
 
     if not public and tour.itinerary_days:
@@ -983,9 +1375,18 @@ def render_tour_package_pdf(
         )
 
     if not public and tour.required_documents:
-        lines = [line.strip() for line in _plain_text(tour.required_documents).splitlines() if line.strip()]
-        add_table("مدارک لازم", ["ردیف", "مدرک"], [[index, line] for index, line in enumerate(lines, 1)],
-                  [1.3 * cm, 16.8 * cm], text_columns=2)
+        lines = [
+            line.strip()
+            for line in _plain_text(tour.required_documents).splitlines()
+            if line.strip()
+        ]
+        add_table(
+            "مدارک لازم",
+            ["ردیف", "مدرک"],
+            [[index, line] for index, line in enumerate(lines, 1)],
+            [1.3 * cm, 16.8 * cm],
+            text_columns=2,
+        )
 
     for section_title, column_title, value in [
         ("خدمات تور", "خدمات", tour.included_services),
@@ -994,7 +1395,9 @@ def render_tour_package_pdf(
         ("توضیحات تکمیلی", "توضیحات", tour.tour_notes),
     ]:
         if include_internal_note and value:
-            add_table(section_title, [column_title], [[value]], [18.3 * cm], text_columns=1)
+            add_table(
+                section_title, [column_title], [[value]], [18.3 * cm], text_columns=1
+            )
     if include_internal_note and tour.internal_note:
         add_table(
             "یادداشت داخلی مدیران", ["یادداشت"], [[tour.internal_note]], [18.3 * cm]
@@ -1022,8 +1425,14 @@ def render_tour_package_pdf(
 
         def page_frame(canvas: Canvas, doc: SimpleDocTemplate) -> None:
             _public_page_frame(
-                canvas, doc, tour=tour, departure=featured_departure, departures=departures,
-                brand_logo=brand_asset, airline_logo=airline_asset, phone=phone,
+                canvas,
+                doc,
+                tour=tour,
+                departure=featured_departure,
+                departures=departures,
+                brand_logo=brand_asset,
+                airline_logo=airline_asset,
+                phone=phone,
             )
 
     else:
