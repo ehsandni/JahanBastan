@@ -157,3 +157,32 @@
 @media (max-width: 639px) {
   .desktopVisa { display: none; }
 }
+
+.hotelCountryPhoto { position: absolute; inset: 0; }
+.hotelCountryPhoto img { object-fit: cover; }
+.hotelCountryCopy { display: contents; }
+.hotelCountryAction { display: none; }
+@media (max-width: 639px) {
+  .section[data-service-showcase="hotel"], .section[data-service-showcase="hotel"] .panel { background: white; }
+  .section[data-service-showcase="hotel"] { padding-block-start: 1.15rem; }
+  .section[data-service-showcase="hotel"] .panel { padding: 0 16px 24px; border-radius: 0; }
+  .section[data-service-showcase="hotel"] .heading { padding: 0; margin-bottom: 32px; }
+  .section[data-service-showcase="hotel"] .heading h2 { margin: 0; font-size: 20px; line-height: 30px; font-weight: 700; }
+  .section[data-service-showcase="hotel"] .heading > p,
+  .section[data-service-showcase="hotel"] .controls,
+  .section[data-service-showcase="hotel"] .more,
+  .section[data-service-showcase="hotel"] .popular { display: none; }
+  .hotelGrid { grid-auto-columns: min(60vw, 256px); gap: 12px; padding: 0 0 16px; scroll-snap-type: x mandatory; scroll-padding-inline: 0; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .hotelGrid::-webkit-scrollbar { display: none; }
+  .hotelTile { display: flex; flex-direction: column; min-height: 0; padding: 0; border: 1px solid #d5deeb; border-radius: 14px; background: white; color: #142d50; box-shadow: none; scroll-snap-align: start; scroll-snap-stop: always; }
+  .hotelTile, .hotelTile:nth-child(-n+2) { grid-column: auto; }
+  .hotelTile::before, .hotelTile::after { display: none; }
+  .hotelCountryPhoto { position: relative; inset: auto; flex: 0 0 144px; height: 144px; width: 100%; }
+  .hotelCountryPhoto img { object-fit: cover; }
+  .hotelCountryCopy { display: grid; gap: 10px; padding: 14px 16px 16px; width: 100%; }
+  .hotelTile .hotelCountryCopy h3 { position: static; margin: 0; font-size: 20px; line-height: 30px; font-weight: 500; color: #142d50; text-shadow: none; }
+  .hotelCountryCopy h3 > :first-child { display: none; }
+  .hotelTile .hotelCount { position: static; margin: 0; padding: 0; background: transparent; color: #526581; font-size: 12px; line-height: 20px; font-weight: 400; }
+  .hotelCountryAction { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; color: #173c70; font-size: 13px; font-weight: 500; line-height: 24px; }
+  .hotelCountryAction svg { flex-shrink: 0; }
+}

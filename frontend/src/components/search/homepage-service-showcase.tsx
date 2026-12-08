@@ -48,15 +48,17 @@ function CountryCard({ country }: { country: ShowcaseCard }) {
 }
 
 function HotelCountryGrid({ cards }: { cards: ShowcaseCard[] }) {
-  return <div className={styles.hotelGrid} role="region" aria-label="کشورهای هتل">
-    {cards.map(card => <Link href={card.href} key={card.id} className={styles.hotelTile}>
-      <ShowcaseImage src={card.imageUrl} sizes="(max-width:600px) 100vw, 48vw" />
-      <h3><CountryFlag country={card.title} imageId={card.flagId} />{card.title}</h3>
-      <span className={styles.hotelCount}>{card.subtitle}</span>
+  return <div className={styles.hotelGrid} role="region" aria-label="کشورهای هتل" tabIndex={0}>
+    {cards.map(card => <Link href={card.href} prefetch={false} key={card.id} className={styles.hotelTile}>
+      <div className={styles.hotelCountryPhoto}><ShowcaseImage src={card.imageUrl} sizes="(max-width:639px) 60vw, 48vw" /></div>
+      <div className={styles.hotelCountryCopy}>
+        <h3><CountryFlag country={card.title} imageId={card.flagId} />{card.title}</h3>
+        <span className={styles.hotelCount}>{card.subtitle}</span>
+        <span className={styles.hotelCountryAction}>مشاهده هتل‌ها<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg></span>
+      </div>
     </Link>)}
   </div>;
 }
-
 function PopularHotels({ cards, title }: { cards: ShowcaseCard[]; title: string }) {
   const track = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -181,11 +183,11 @@ export function HomepageServiceShowcase({ panels }: { panels: Record<string, Sho
   }
   const isTour = serviceType === "tour";
   return <><MobileVisaResults cards={panel.recommendations} active={serviceType === "visa"} /><section id={isTour ? "tour-countries" : undefined} data-service-showcase={serviceType} className={`${styles.section} ${serviceType === "visa" ? styles.desktopVisa : ""}`}><div className={styles.panel}>
-    <header className={styles.heading}><span>{panel.eyebrow}</span><h2><span className={styles.wideTitle}>{panel.title}</span><span className={styles.phoneTitle}>{isTour ? "کشور مقصد سفرتان را انتخاب کنید" : serviceType === "hotel" ? "برای رزرو هتل، مقصد را انتخاب کنید" : "ویزای کدام کشور را می‌خواهید؟"}</span></h2>{panel.description ? <p>{panel.description}</p> : null}</header>
+    <header className={styles.heading}><span>{panel.eyebrow}</span><h2><span className={styles.wideTitle}>{panel.title}</span><span className={styles.phoneTitle}>{isTour ? "کشور مقصد سفرتان را انتخاب کنید" : serviceType === "hotel" ? "برای رزرو هتل، کشور مقصد را انتخاب کنید" : "ویزای کدام کشور را می‌خواهید؟"}</span></h2>{panel.description ? <p>{panel.description}</p> : null}</header>
     {!isTour ? <div className={styles.controls}><Link href={panel.href}>همه کشورها</Link></div> : null}
     {isTour ? <div id="tour-country-grid" className={styles.countryGrid}>
       {cards.map(country => <CountryCard key={country.id} country={country} />)}
-    </div> : serviceType === "hotel" ? <HotelCountryGrid cards={cards.slice(0, expanded ? undefined : 5)} /> : <div className={styles.tiles}>
+    </div> : serviceType === "hotel" ? <HotelCountryGrid cards={cards} /> : <div className={styles.tiles}>
       {cards.slice(0, expanded ? undefined : 6).map((card) => <Link href={card.href} key={card.id} className={styles.tile}>
         <ShowcaseImage src={card.imageUrl} sizes="(max-width:760px) 45vw, 30vw" />
         <div className={styles.overlay}><h3>{card.title}</h3>{card.subtitle ? <p>{card.subtitle}</p> : null}<span className={styles.tileAction}>←</span></div>
