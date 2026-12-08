@@ -71,7 +71,20 @@ export default async function RootLayout({
                     c = e.getElementsByTagName("script")[0], s = e.createElement("script");
                 s.id = "ua-script-ZvOviJeW"; s.dataset.analyticsobject = n;
                 s.async = 1; s.type = "text/javascript";
-                s.src = "https://cdn.yektanet.com/rg_woebegone/scripts_v3/ZvOviJeW/rg.complete.js?v=" + r, c.parentNode.insertBefore(s, c)
+                s.src = "https://cdn.yektanet.com/rg_woebegone/scripts_v3/ZvOviJeW/rg.complete.js?v=" + r, c.parentNode.insertBefore(s, c);
+                e.addEventListener("click", function (event) {
+                    if (!event.isTrusted || !(event.target instanceof Element) ||
+                        /^\\/admin(\\/|$)/.test(t.location.pathname)) return;
+                    const link = event.target.closest('a[href^="tel:"]');
+                    if (!link) return;
+                    const phone = link.getAttribute("href").slice(4).replace(/[^0-9+]/g, "");
+                    if (!["02172075000", "+982172075000", "00982172075000"].includes(phone)) return;
+                    const tag = "028baa47-aee7-4ca0-9134-77045f76c639";
+                    try {
+                        if (typeof t[n]?.event === "function") t[n].event(tag);
+                        else (t.yektanetManualTags ??= []).push(tag);
+                    } catch { /* Analytics service outages must not affect the phone link. */ }
+                }, true);
             }(window, document, "yektanet");
           ` }} />
         )}
