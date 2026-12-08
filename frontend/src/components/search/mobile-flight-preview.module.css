@@ -3,8 +3,10 @@
   .card { display: block; min-width: 0; border: 1px solid #d5deeb; border-radius: 12px; background: white; color: #142d50; overflow: hidden; }
   .leg { padding: 18px 16px 22px; border-bottom: 1px solid #d5deeb; }
   .legHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 20px; font-size: 13px; }
-  .airline { display: flex; align-items: center; gap: 10px; }
-  .airline img { width: 32px; height: 32px; object-fit: contain; }
+  .airline { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .airline img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+  .airlineCopy { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .airlineCopy small { color: #526581; font-size: 11px; line-height: 18px; }
   .timeline { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr); align-items: center; gap: 8px; }
   .endpoint { display: grid; gap: 8px; text-align: center; }
   .endpoint > time { font-size: 24px; line-height: 32px; letter-spacing: 2px; font-weight: 500; }
@@ -22,7 +24,7 @@
   .fallbackSchedule { margin-top: 12px; color: #526581; font-size: 13px; }
 }
 @media (max-width: 639px) {
-  .detailsToggle { display: inline-flex; align-items: center; gap: 8px; padding-block: 8px; color: #193d76; background: transparent; border: 0; font-size: 12px; cursor: pointer; }
+  .detailsToggle { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; padding-block: 8px; color: #193d76; background: transparent; border: 0; font-size: 12px; cursor: pointer; }
   .detailsToggle span { width: 6px; height: 4px; background: currentColor; clip-path: polygon(0 0,100% 0,50% 100%); }
   .detailsToggle[aria-expanded="true"] span { transform: rotate(180deg); }
   .flightDetails { margin-top: 22px; padding-top: 10px; border-top: 1px solid #d5deeb; }
