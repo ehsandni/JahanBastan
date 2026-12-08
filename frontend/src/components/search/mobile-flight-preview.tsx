@@ -37,6 +37,6 @@ export function MobileFlightPreview({ card }: { card: ShowcaseCard }) {
   const roundTrip = Boolean(legs && legs.length > 1);
   return <article className={styles.card}>
     {legs?.length ? legs.map((leg, index) => <FlightLeg key={leg.departure + index} leg={leg} returning={index > 0} roundTrip={roundTrip} />) : <section className={styles.leg}><header className={styles.legHeader}><span>{card.transport?.carrier}</span><span>{card.transport?.travelClass}</span></header><h3>{card.title}</h3><p className={styles.fallbackSchedule}>{card.transport?.hours} · {card.subtitle}</p></section>}
-    <footer><div><small>{roundTrip ? "رفت‌وبرگشت · " : "برای "}۱ بزرگسال</small><strong>{card.price || "استعلام قیمت"}</strong></div><Link href={card.href}>انتخاب بلیط</Link></footer>
+    <footer><div><small>۱ بزرگسال</small><strong>{card.price || "استعلام قیمت"}</strong></div><Link href={card.href}>انتخاب بلیط</Link></footer>
   </article>;
 }

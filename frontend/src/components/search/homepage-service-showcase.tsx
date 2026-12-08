@@ -184,7 +184,7 @@ export function HomepageServiceShowcase({ panels }: { panels: Record<string, Sho
   const isTour = serviceType === "tour";
   return <><MobileVisaResults cards={panel.recommendations} active={serviceType === "visa"} /><section id={isTour ? "tour-countries" : undefined} data-service-showcase={serviceType} className={`${styles.section} ${serviceType === "visa" ? styles.desktopVisa : ""}`}><div className={styles.panel}>
     <header className={styles.heading}><span>{panel.eyebrow}</span><h2><span className={styles.wideTitle}>{panel.title}</span><span className={styles.phoneTitle}>{isTour ? "کشور مقصد سفرتان را انتخاب کنید" : serviceType === "hotel" ? "برای رزرو هتل، کشور مقصد را انتخاب کنید" : "ویزای کدام کشور را می‌خواهید؟"}</span></h2>{panel.description ? <p>{panel.description}</p> : null}</header>
-    {!isTour ? <div className={styles.controls}><Link href={panel.href}>همه کشورها</Link></div> : null}
+    {!isTour ? <div className={styles.controls}><Link href={panel.href}>همه کشورها<span className={styles.allCountriesArrow} aria-hidden="true">←</span></Link></div> : null}
     {isTour ? <div id="tour-country-grid" className={styles.countryGrid}>
       {cards.map(country => <CountryCard key={country.id} country={country} />)}
     </div> : serviceType === "hotel" ? <HotelCountryGrid cards={cards} /> : <div className={styles.tiles}>
