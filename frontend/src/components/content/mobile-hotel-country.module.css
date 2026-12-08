@@ -11,6 +11,8 @@
   .arrow[data-open="true"] { transform: rotate(180deg); }
   .filters { display: grid; gap: 10px; border-top: 1px solid #dfe4ef; padding: 16px; }
   .filterField { position: relative; min-width: 0; }
+  /* Lower fields open upward so their choices stay above the app navigation. */
+  .filters > .filterField:nth-last-of-type(-n+3) > div > div { top: auto; bottom: calc(100% + 8px); margin-top: 0; }
   .fieldIcon { position: absolute; z-index: 1; pointer-events: none; inset-inline-start: 12px; top: 15px; width: 16px; height: 18px; }
   .fieldIcon svg { width: 16px; height: 18px; }
   .pairedFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

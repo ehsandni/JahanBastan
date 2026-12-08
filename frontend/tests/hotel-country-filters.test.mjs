@@ -7,7 +7,7 @@ import ts from "typescript";
 const compiled = { exports: {} };
 const source = readFileSync(new URL("../src/lib/hotel-country-filters.ts", import.meta.url), "utf8");
 runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, { exports: compiled.exports, module: compiled });
-const { emptyHotelFilters, matchesHotelFilters } = compiled.exports;
+const { emptyHotelFilters, matchesHotelFilters, hotelMealTerms } = compiled.exports;
 const hotels = [
   { name: "Royal Hotel", destination: { slug: "antalya" }, starRating: 5, region: "لارا", serviceCategory: "ساحلی", diningDescription: "صبحانه|شام", amenitiesDescription: "استخر|وای‌فای" },
   { name: "City Hotel", destination: { slug: "istanbul" }, starRating: 4, region: "تکسیم", serviceCategory: "شهری", diningDescription: "صبحانه", amenitiesDescription: "وای‌فای|پارکینگ" },
@@ -28,4 +28,10 @@ test("clear restores all hotels including incomplete metadata", () => assert.equ
 test("missing metadata never fabricates a match or facility substring", () => {
   assert.deepEqual(result({ amenity: "پارک" }), []);
   assert.deepEqual(result({ meal: "ناهار" }), []);
+});
+test("imported board basis wins over restaurant prose and has a readable label", () => {
+  assert.deepEqual(Array.from(hotelMealTerms({ serviceType: "BB", diningDescription: "رستوران هتل غذاهای بین‌المللی ارائه می‌کند." })), ["BB"]);
+  assert.deepEqual(Array.from(hotelMealTerms({ diningDescription: "رستوران هتل غذاهای بین‌المللی ارائه می‌کند." })), []);
+  assert.ok(matchesHotelFilters({ ...hotels[0], serviceType: "UALL" }, { ...emptyHotelFilters, meal: "UALL" }));
+  assert.ok(!matchesHotelFilters({ ...hotels[0], serviceType: "BB" }, { ...emptyHotelFilters, meal: "شام" }));
 });

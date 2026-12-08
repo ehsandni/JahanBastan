@@ -8,12 +8,12 @@ import { CountryFlag } from "./country-flag";
 import { HotelStars } from "./hotel-stars";
 import { LocationIcon, HotelIcon, SearchIcon } from "@/components/layout/site-icons";
 import { SiteSelect } from "@/components/ui/site-select";
-import { emptyHotelFilters, hotelFilterTerms, matchesHotelFilters } from "@/lib/hotel-country-filters";
+import { emptyHotelFilters, hotelFilterTerms, hotelMealTerms, hotelMealLabels, matchesHotelFilters } from "@/lib/hotel-country-filters";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import styles from "./mobile-hotel-country.module.css";
 
 const emptyFilters = emptyHotelFilters;
-type FilterHotel = CatalogHotel & { serviceCategory?: string | null; amenitiesDescription?: string | null; diningDescription?: string | null };
+type FilterHotel = CatalogHotel & { serviceCategory?: string | null; amenitiesDescription?: string | null; diningDescription?: string | null; serviceType?: string | null };
 function FilterSymbol({ kind }: { kind: "star" | "meal" | "category" | "amenity" }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind === "star" ? <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" /> : kind === "meal" ? <><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 3v18M17 3c5 3 5 10 0 10" /></> : kind === "category" ? <path d="m3 6 4 5 5-7 5 7 4-5-2 13H5ZM6 16h12" /> : <><path d="M3 21V4h11v17M14 10h7v11M1 21h22M7 7h3M7 11h3M7 15h3M7 21v-3h3v3M17 13h1M17 17h1" /></>}</svg>;
 }
@@ -39,7 +39,10 @@ export function MobileHotelCountry({ country, passengerCount, selectedDestinatio
           const query = new URLSearchParams({ pageSize: "100", offset: String(items.length) });
           if (country) query.set("country", country);
           if (passengerCount) query.set("passengerCount", passengerCount);
-          const response = await fetch(`${PUBLIC_API_BASE_URL}/hotels?${query}`, { signal: controller.signal });
+          const response = await fetch(`${PUBLIC_API_BASE_URL}/hotels?${query}`, {
+            signal: controller.signal,
+            headers: { "x-mobile-hotel-catalog": "1" },
+          });
           if (!response.ok) throw new Error("Hotel request failed");
           const result = await response.json() as { items: FilterHotel[]; total: number };
           total = result.total;
@@ -72,7 +75,7 @@ export function MobileHotelCountry({ country, passengerCount, selectedDestinatio
         {selectField("stars", "تعداد ستاره", [5,4,3,2,1].map(star => ({ value: String(star), label: `${star.toLocaleString("fa-IR")} ستاره` })), <FilterSymbol kind="star" />)}
         {selectField("region", "منطقهٔ هتل", regions.map(region => ({ value: region, label: region })), <LocationIcon />, true)}
       </div>
-      {selectField("meal", "وعده‌های غذایی", terms("diningDescription").map(value => ({ value, label: value })), <FilterSymbol kind="meal" />)}
+      {selectField("meal", "وعده‌های غذایی", [...new Set(hotels.flatMap(hotelMealTerms))].map(value => ({ value, label: hotelMealLabels[value] ?? value })), <FilterSymbol kind="meal" />)}
       {selectField("category", "دسته‌بندی هتل", terms("serviceCategory").map(value => ({ value, label: value })), <FilterSymbol kind="category" />)}
       {selectField("amenity", "امکانات هتل", terms("amenitiesDescription").map(value => ({ value, label: value })), <FilterSymbol kind="amenity" />, true)}
       <button className={styles.apply} disabled={loading || error} type="submit">اعمال فیلترها</button>

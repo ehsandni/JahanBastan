@@ -376,6 +376,7 @@ class HotelSummary(CatalogSchema):
     region: str | None = None
     amenities_description: str | None = None
     dining_description: str | None = None
+    service_type: str | None = None
     address: str | None
     image_id: int | None
     image_alt_text: str | None = None

@@ -32,8 +32,10 @@ def test_hotel_list_preserves_filter_metadata() -> None:
             "amenities_description": "استخر|وای‌فای",
             "dining_description": "صبحانه|شام",
             "service_category": "ساحلی",
+            "service_type": "UALL",
         }
     ).model_dump(by_alias=True)
     assert hotel["amenitiesDescription"] == "استخر|وای‌فای"
     assert hotel["diningDescription"] == "صبحانه|شام"
     assert hotel["serviceCategory"] == "ساحلی"
+    assert hotel["serviceType"] == "UALL"

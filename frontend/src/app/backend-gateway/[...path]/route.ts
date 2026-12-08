@@ -69,7 +69,12 @@ async function proxyPublicRequest(
   const body = isUnsafeMethod(request.method)
     ? await request.arrayBuffer()
     : undefined;
-  const candidates = [...new Set([API_BASE_URL, INTERNAL_API_BASE_URL])];
+  // Keep the read-only local preview exclusive to the mobile hotel list.
+  const previewOrigin = process.env.NODE_ENV === "development"
+    && request.method === "GET" && encodedPath === "hotels"
+    && request.headers.get("x-mobile-hotel-catalog") === "1"
+    ? process.env.MOBILE_HOTEL_CATALOG_API_BASE_URL : undefined;
+  const candidates = previewOrigin ? [previewOrigin] : [...new Set([API_BASE_URL, INTERNAL_API_BASE_URL])];
 
   const fetchUpstream = (baseUrl: string) => {
     const url = new URL(`${baseUrl.replace(/\/$/, "")}/${encodedPath}`);
