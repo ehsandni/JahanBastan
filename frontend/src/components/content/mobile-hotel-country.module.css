@@ -11,15 +11,7 @@
   .arrow[data-open="true"] { transform: rotate(180deg); }
   .filters { display: grid; gap: 10px; border-top: 1px solid #dfe4ef; padding: 16px; }
   .filterField { position: relative; min-width: 0; }
-  /* Lower fields open upward so their choices stay above the app navigation. */
-  .filters > .filterField:nth-last-of-type(-n+3) > div > div { top: auto; bottom: calc(100% + 8px); margin-top: 0; }
-  .fieldIcon { position: absolute; z-index: 1; pointer-events: none; inset-inline-start: 12px; top: 15px; width: 16px; height: 18px; }
-  .fieldIcon svg { width: 16px; height: 18px; }
   .pairedFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .page .filters .selectTrigger { min-height: 48px; padding-inline: 38px 12px; border-radius: 12px; font-size: 14px; font-weight: 400; box-shadow: none; }
-  .selectTrigger > span:first-child { color: var(--brand); }
-  .selectTrigger > span:last-child svg { display: none; }
-  .selectTrigger > span:last-child::after { content: ""; display: block; width: 8px; height: 5px; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
   .apply { width: 100%; min-height: 44px; margin-top: 4px; padding: 10px 16px; border-radius: 12px; background: var(--brand); color: white; font-size: 14px; font-weight: 700 !important; }
   .apply:disabled { opacity: .5; }
   .clear { min-height: 44px; color: var(--brand); font-size: 13px; }

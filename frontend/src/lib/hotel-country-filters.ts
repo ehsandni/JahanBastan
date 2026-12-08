@@ -9,7 +9,7 @@ export type HotelFilterRecord = {
   serviceType?: string | null;
 };
 
-export const emptyHotelFilters = { name: "", city: "", stars: "", region: "", meal: "", category: "", amenity: "" };
+export const emptyHotelFilters = { name: "", city: "", stars: "", region: "", meal: "", category: "", amenity: "" as string | string[] };
 export type HotelCountryFilters = typeof emptyHotelFilters;
 
 export function normalizeHotelText(value: string): string {
@@ -46,5 +46,5 @@ export function matchesHotelFilters(hotel: HotelFilterRecord, filters: HotelCoun
     && (!filters.region || normalizeHotelText(hotel.region ?? "") === normalizeHotelText(filters.region))
     && (!filters.meal || hotelMealTerms(hotel).some(term => normalizeHotelText(term) === normalizeHotelText(filters.meal)))
     && includes(hotel.serviceCategory, filters.category)
-    && includes(hotel.amenitiesDescription, filters.amenity);
+    && (Array.isArray(filters.amenity) ? filters.amenity.every(amenity => includes(hotel.amenitiesDescription, amenity)) : includes(hotel.amenitiesDescription, filters.amenity));
 }

@@ -25,6 +25,11 @@ test("combined filters intersect, rather than union, results", () => {
   assert.deepEqual(result({ city: "istanbul", meal: "شام" }), []);
 });
 test("clear restores all hotels including incomplete metadata", () => assert.equal(result(emptyHotelFilters).length, 3));
+test("multiple facilities require all selected facilities on the same hotel", () => {
+  assert.deepEqual(result({ amenity: ["استخر", "وای‌فای"] }), ["Royal Hotel"]);
+  assert.deepEqual(result({ amenity: ["استخر", "پارکینگ"] }), []);
+  assert.equal(result({ amenity: [] }).length, 3);
+});
 test("missing metadata never fabricates a match or facility substring", () => {
   assert.deepEqual(result({ amenity: "پارک" }), []);
   assert.deepEqual(result({ meal: "ناهار" }), []);

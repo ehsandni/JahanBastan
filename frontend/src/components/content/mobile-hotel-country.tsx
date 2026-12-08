@@ -7,7 +7,7 @@ import type { CatalogHotel } from "./hotel-catalog";
 import { CountryFlag } from "./country-flag";
 import { HotelStars } from "./hotel-stars";
 import { LocationIcon, HotelIcon, SearchIcon } from "@/components/layout/site-icons";
-import { SiteSelect } from "@/components/ui/site-select";
+import { MobileHotelFilterPicker } from "./mobile-hotel-filter-picker";
 import { emptyHotelFilters, hotelFilterTerms, hotelMealTerms, hotelMealLabels, matchesHotelFilters } from "@/lib/hotel-country-filters";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import styles from "./mobile-hotel-country.module.css";
@@ -59,8 +59,10 @@ export function MobileHotelCountry({ country, passengerCount, selectedDestinatio
   const regions = [...new Set(hotels.map(hotel => hotel.region).filter((value): value is string => Boolean(value)))];
   const terms = (key: "diningDescription" | "serviceCategory" | "amenitiesDescription") => [...new Set(hotels.flatMap(hotel => hotelFilterTerms(hotel[key])))].sort((a, b) => a.localeCompare(b, "fa"));
   const selectField = (key: "name" | "city" | "stars" | "region" | "meal" | "category" | "amenity", label: string, values: { value: string; label: string }[], icon: React.ReactNode, searchable = false) => <div className={styles.filterField}>
-    <span className={styles.fieldIcon}>{icon}</span>
-    <SiteSelect ariaLabel={label} id={`hotel-filter-${key}`} value={draft[key]} placeholder={label} searchable={searchable} className={styles.selectTrigger} options={[{ value: "", label, description: values.length ? "همه موارد" : "اطلاعاتی برای این فیلتر ثبت نشده است" }, ...values]} onValueChange={value => setDraft(current => ({ ...current, [key]: value }))} />
+    <MobileHotelFilterPicker label={label} allLabel={key === "name" ? "همهٔ هتل‌ها" : key === "city" ? "همهٔ شهرها" : key === "stars" ? "همه" : key === "region" ? "همهٔ مناطق" : key === "meal" ? "همهٔ خدمات پذیرایی" : "همهٔ دسته‌بندی‌ها"} icon={icon} value={draft[key]} searchable={searchable} multiple={key === "amenity"} allowText={key === "name"} options={key === "stars" ? values : [...values].sort((a,b) => a.label.localeCompare(b.label,"fa"))} onChange={value => {
+      if (key === "amenity") setDraft(current => ({ ...current, amenity: value }));
+      else if (typeof value === "string") setDraft(current => ({ ...current, [key]: value }));
+    }} />
   </div>;
   const groups = cities.map(city => ({ city, hotels: hotels.filter(hotel => hotel.destination.slug === city.slug && matchesHotelFilters(hotel, filters)) })).filter(group => group.hotels.length);
   const count = groups.reduce((sum, group) => sum + group.hotels.length, 0);
@@ -79,7 +81,7 @@ export function MobileHotelCountry({ country, passengerCount, selectedDestinatio
       {selectField("category", "دسته‌بندی هتل", terms("serviceCategory").map(value => ({ value, label: value })), <FilterSymbol kind="category" />)}
       {selectField("amenity", "امکانات هتل", terms("amenitiesDescription").map(value => ({ value, label: value })), <FilterSymbol kind="amenity" />, true)}
       <button className={styles.apply} disabled={loading || error} type="submit">اعمال فیلترها</button>
-      {Object.values(draft).some(Boolean) && <button className={styles.clear} type="button" onClick={() => { setDraft(emptyFilters); setFilters(emptyFilters); }}>پاک کردن فیلترها</button>}
+      {Object.values(draft).some(value => Array.isArray(value) ? value.length : Boolean(value)) && <button className={styles.clear} type="button" onClick={() => { setDraft(emptyFilters); setFilters(emptyFilters); }}>پاک کردن فیلترها</button>}
     </form>}
     </div>
     {error && <div className={styles.message}><p>دریافت هتل‌ها انجام نشد.</p><button type="button" onClick={() => setRetry(value => value + 1)}>تلاش دوباره</button></div>}
