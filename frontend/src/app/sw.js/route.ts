@@ -8,7 +8,8 @@ export const dynamic = "force-static";
 export async function GET() {
   let source: string;
   try {
-    source = await readFile(join(process.cwd(), "src/pwa/service-worker.js"), "utf8");
+    const worker = process.env.NODE_ENV === "development" ? "development-service-worker.js" : "service-worker.js";
+    source = await readFile(join(process.cwd(), "src/pwa", worker), "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });

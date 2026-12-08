@@ -1,6 +1,7 @@
 "use client";
 
 import { sendYektanetEvent, YEKTANET_INSTALL_TAG } from "@/lib/yektanet-events";
+import { clearDevelopmentPwa } from "@/pwa/development-cache";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
@@ -57,7 +58,11 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !window.isSecureContext || !("serviceWorker" in navigator)) return;
+    if (!window.isSecureContext || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production") {
+      void clearDevelopmentPwa().catch(() => { /* Cache cleanup must not prevent local development. */ });
+      return;
+    }
     let stopped = false;
     let registration: ServiceWorkerRegistration | undefined;
     let installingWorker: ServiceWorker | null = null;

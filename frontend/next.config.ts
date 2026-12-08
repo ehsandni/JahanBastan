@@ -5,6 +5,7 @@ import { getSiteUrl } from "./src/lib/site-url";
 const publicSiteUrl = new URL(getSiteUrl());
 
 const nextConfig: NextConfig = {
+  distDir: process.env.NODE_ENV === "development" ? ".next-local" : ".next",
   output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
