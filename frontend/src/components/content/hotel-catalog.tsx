@@ -5,7 +5,9 @@ import styles from "./catalog-layout.module.css";
 import { ResponsiveFilterPanel } from "./responsive-filter-panel";
 import { CountryCityFields } from "./country-city-fields";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { MobileHotelCountry } from "./mobile-hotel-country";
+function subscribeMobile(notify: () => void) { const media = window.matchMedia("(max-width: 639px)"); media.addEventListener("change", notify); return () => media.removeEventListener("change", notify); }
 
 import { HotelCard } from "@/components/content/hotel-card";
 import { HotelStars } from "@/components/content/hotel-stars";
@@ -41,6 +43,7 @@ function normalizeHotelQuery(value: string) {
 
 export function HotelCatalog({ hotels, destinations, selectedDestinationSlug, country, passengerCount, countryFlagImageIds, countries }: { countries: { name: string }[]; hotels: CatalogHotel[]; destinations: DestinationOption[]; selectedDestinationSlug: string; country: string; passengerCount: string; countryFlagImageIds: Record<string, number | null> }) {
   const router = useRouter();
+  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia("(max-width: 639px)").matches, () => false);
   const [selectedStars, setSelectedStars] = useState<number[]>([]);
   const [hotelQuery, setHotelQuery] = useState("");
   const [sort, setSort] = useState("recommended");
@@ -72,6 +75,7 @@ export function HotelCatalog({ hotels, destinations, selectedDestinationSlug, co
     );
   };
 
+  if (mobile) return <MobileHotelCountry key={country + selectedDestinationSlug} country={country} passengerCount={passengerCount} selectedDestinationSlug={selectedDestinationSlug} flagId={countryFlagImageIds[normalizeCountryName(country)]} />;
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
       <aside className={styles.hotelListFilters}>

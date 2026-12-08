@@ -1,0 +1,28 @@
+.page { display: none; }
+@media (max-width: 639px) {
+  .page { display: block; color: var(--brand); padding: 16px 0 32px; }
+  .heading { margin-bottom: 16px; text-align: start; }
+  .heading h1 { display: flex; align-items: center; gap: 12px; font-size: 28px; line-height: 44px; font-weight: 800 !important; }
+  .heading h1 img { width: 60px; height: 40px; border-radius: 6px; object-fit: cover; }
+  .heading p { color: #8190a8; font-size: 13px; margin-top: 6px; }
+  .filterToggle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 16px; min-height: 50px; border: 1px solid #dfe4ef; border-radius: 18px; background: white; color: var(--brand); box-shadow: 0 2px 3px #10274716; font-size: 14px; }
+  .filterToggle span { font-size: 12px; }
+  .filters { display: grid; gap: 12px; margin-top: 14px; padding: 16px; border: 1px solid #dfe4ef; border-radius: 18px; }
+  .filters label { display: grid; gap: 6px; font-size: 13px; }
+  .filters input,.filters select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #dfe4ef; border-radius: 12px; padding: 8px; background: white; }
+  .filters > div { display: flex; gap: 8px; }.filters button { padding: 10px 16px; border-radius: 12px; background: var(--brand); color: white; }
+  .city { margin-top: 22px; border: 1px solid #dfe4ef; border-radius: 30px; padding: 18px 16px; box-shadow: 0 1px 3px #10274712; background: white; }
+  .city > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .city h2 { display: flex; align-items: center; gap: 6px; font-size: 18px; line-height: 28px; }
+  .city header > span { font-size: 13px; color: #8190a8; }
+  .track { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+  .track::-webkit-scrollbar { display: none; }
+  .card { position: relative; flex: 0 0 92%; min-width: 0; height: 340px; border-radius: 26px; overflow: hidden; scroll-snap-align: start; color: white; background: #dce5ef; }
+  .card > img { object-fit: cover; }.card::after { position: absolute; inset: 0; content: ""; background: linear-gradient(180deg,transparent 15%,#10274720 35%,#071623e8 100%); }
+  .placeholder { position: absolute; width: 80px; height: 80px; top: 20%; left: calc(50% - 40px); color: #8190a8; }
+  .copy { position: absolute; z-index: 1; bottom: 18px; inset-inline: 16px; display: grid; justify-items: start; gap: 10px; }
+  .copy h3 { font-size: 20px; font-weight: 700 !important; line-height: 30px; overflow-wrap: anywhere; }
+  .view { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 13px; background: white; color: var(--brand); font-size: 12px; font-weight: 700 !important; }
+  .message { padding: 24px 0; font-size: 14px; }.message button { text-decoration: underline; }
+  .page :is(button,input,select,a,.track):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+}

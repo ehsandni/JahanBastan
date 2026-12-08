@@ -73,12 +73,12 @@ export default async function HotelsPage({
               title="هتلی در این کشور منتشر نشده است"
             />
           )}
-          <Pagination
+          <div className={catalogStyles.hotelDesktopPagination}><Pagination
             basePath="/hotels/"
             currentPage={currentPage}
             searchParams={{ country, passengerCount, destinationSlug, hotelQuery: hotelSearch }}
             totalPages={Math.ceil(hotelPayload.total / pageSize)}
-          />
+          /></div>
         </Container>
       </section>
     </>
