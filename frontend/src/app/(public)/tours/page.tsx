@@ -44,6 +44,7 @@ type ApiTour = {
   currency: string | null;
   transportation: string | null;
   airlineName: string | null;
+  airlineLogoImageId?: number | null;
   tourType: string | null;
   summary: string | null;
   destination: { title: string; country: string } | null;
@@ -260,7 +261,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
         {hasFilters && <Link className={styles.tourSearchReset} href="/tours/">پاک کردن فیلترها</Link>}
       </form>}
       <div className={styles.content}>
-        <div className={styles.sort}>
+        <div className={`${styles.sort} ${styles.tourSort}`}>
           <span className="text-sm text-muted">{payload.total.toLocaleString("fa-IR")} تور موجود</span>
           <TourSortSelect value={sort} options={sortOptions.map((option) => ({
             ...option,
@@ -273,12 +274,14 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
             return <TourResultRow
               key={tour.slug}
               title={tour.title}
+              summary={tour.summary}
               slug={tour.slug}
               imageUrl={tour.imageUrl || (tour.imageId ? `${PUBLIC_API_BASE_URL}/media/${tour.imageId}` : null)}
               destination={tour.destination?.title ?? "با استعلام"}
               date={tour.departureDate ? formatPersianDate(tour.departureDate) : "با استعلام"}
               duration={tour.durationDays}
               airline={tour.airlineName?.trim() || "با استعلام"}
+              airlineLogoUrl={tour.airlineLogoImageId ? `${PUBLIC_API_BASE_URL}/media/${tour.airlineLogoImageId}` : null}
               price={price ?? "استعلام قیمت"}
               countryLayout={Boolean(country)}
               dateRanges={{ native: !tour.slug.startsWith("departures/"), departure: tour.departureDate, returning: tour.returnDate ?? null, price }}
@@ -288,7 +291,14 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
         {pageCount > 1 ? <nav aria-label="صفحه‌بندی تورها" className="mt-8 flex flex-wrap justify-center gap-2">{Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => <Link aria-current={number === page ? "page" : undefined} className={`grid size-11 place-items-center rounded-xl border text-sm font-black ${number === page ? "bg-brand text-white" : "text-brand"}`} href={hrefWith(current, { page: String(number) })} key={number}>{number.toLocaleString("fa-IR")}</Link>)}</nav> : null}
       </div>
     </div>
+    {country && <section className={styles.mobileCountryGuide} aria-label={`راهنمای تورهای ${country}`}>
+      <h2>راهنمای انتخاب تور {country}</h2>
+      <p>پکیج‌های سفر به {country} را بر اساس مقصد، تاریخ حرکت، مدت اقامت و خدمات مقایسه کنید. برای بررسی هتل‌ها و قیمت هر پکیج، بازه‌های سفر همان تور را باز کنید.</p>
+      <div className={styles.mobileGuideCities}>{destinations.items.filter(city => normalizeCountryName(city.country) === country).map(city => <div key={city.slug}><h3><Link href={`/destinations/${encodeURIComponent(city.slug)}/`}>سفر به {city.title}</Link></h3><p>راهنمای مقصد و اطلاعات سفر به {city.title}</p></div>)}</div>
+      <h3>قیمت و خدمات پکیج</h3>
+      <p>هنگام مقایسه، ارز قیمت، تاریخ رفت و برگشت، نوع اتاق، هتل و خدمات شامل پکیج را بررسی کنید. مبلغ هر پکیج با ارز خودش نمایش داده می‌شود. ظرفیت و قیمت نهایی پیش از رزرو توسط کارشناسان تأیید می‌شود.</p>
+    </section>}
   </Container>
-    <div className="mt-8"><FooterNewsletter /></div>
+    <div className="mt-8"><FooterNewsletter mobileCountry={Boolean(country)} /></div>
   </section>;
 }

@@ -429,3 +429,59 @@
 @media (max-width: 639px) {
   .hotelListIntro, .hotelDesktopPagination { display: none; }
 }
+
+.mobileTourSummary, .dateMobileLabel, .dateMobileParts, .mobileDateHeader, .mobileDateAction, .mobileCountryGuide { display: none; }
+.dateRangePrice small, .datePoint .dateFullText { font: inherit; color: inherit; }
+@media (max-width: 639px) {
+  .countryPage { padding-top: 32px; background: white; }
+  .countryPage > .catalogContainer { width: calc(100% - 32px); }
+  .countryHero { display: block; min-height: 0; margin-bottom: 20px; overflow: visible; border-radius: 0; background: transparent; color: var(--brand); }
+  .countryHeroPhoto, .countryHeroCopy > a, .countryHeroCopy > p { display: none; }
+  .countryHeroCopy { padding: 0; }
+  .countryHeroTitle { gap: 12px; margin: 0; }
+  .countryHeroTitle h1 { font-size: 28px; line-height: 40px; font-weight: 800; font-variation-settings: "wght" 800; }
+  .countryHeroTitle > img { width: 60px; height: 40px; border: 0; border-radius: 7px; object-fit: cover; }
+  .countryPage .tourExtraFilters, .countryPage .tourSort { display: none; }
+  .countryResults { gap: 20px; margin-top: 0; }
+  .tourCard[data-country-tour-row] { border: 1px solid #d5deeb; border-radius: 16px; background: white; box-shadow: 0 2px 6px #1027470a; overflow: hidden; }
+  .tourCard[data-country-tour-row]:has(.dateDisclosure[open]) { border-color: #b7c8df; }
+  .tourCard[data-country-tour-row] .countryResultMain { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: 0; background: white; color: var(--brand); }
+  .tourCard[data-country-tour-row] .countryResultMain .photo { order: -1; width: 100%; min-height: 0; aspect-ratio: 1.85; border-radius: 0; }
+  .tourCard[data-country-tour-row] .countryResultMain .photo:empty { display: none; }
+  .tourCard[data-country-tour-row] .tourInformation { padding: 16px; }
+  .tourCard[data-country-tour-row] .tourInformation h2 { margin: 0; color: var(--brand); font-size: 14px; font-weight: 700; font-variation-settings: "wght" 700; line-height: 22px; }
+  .tourCard[data-country-tour-row] .tourInformation .mobileTourSummary { display: block; margin-top: 10px; color: #526581; font-size: 12px; font-weight: 400; line-height: 21.6px; text-align: center; }
+  .tourCard[data-country-tour-row] .facts, .tourCard[data-country-tour-row] .tourInformation > .price { display: none; }
+  .tourCard[data-country-tour-row] .dateToggle { justify-content: flex-start; gap: 10px; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 0; background: var(--brand); color: white; font-size: 13px; font-weight: 700; line-height: 24px; }
+  .tourCard[data-country-tour-row] .dateDesktopLabel, .tourCard[data-country-tour-row] .dateFullText { display: none; }
+  .tourCard[data-country-tour-row] .dateMobileLabel { display: inline; }
+  .tourCard[data-country-tour-row] .dateToggle::after { margin-inline: auto 0; }
+  .tourCard[data-country-tour-row] .dateDisclosure summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
+  .tourCard[data-country-tour-row] .dateBody { padding: 16px 12px; background: #f6f8fc; }
+  .tourCard[data-country-tour-row] .dateHeading { margin-bottom: 12px; font-size: 14px; font-weight: 700; line-height: 24px; }
+  .tourCard[data-country-tour-row] .dateRanges { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tourCard[data-country-tour-row] .dateRange { border: 1px solid #dce4ed; border-radius: 16px; background: white; box-shadow: 0 2px 6px #10274708; }
+  .tourCard[data-country-tour-row] .mobileDateHeader { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 14px 14px 4px; }
+  .tourCard[data-country-tour-row] .dateAirline { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid #e8edf5; border-radius: 50%; color: var(--brand); background: white; }
+  .tourCard[data-country-tour-row] .dateAirline img { width: 32px; height: 32px; object-fit: contain; }
+  .tourCard[data-country-tour-row] .mobileDateHeader > .dateNights { gap: 5px; padding: 5px 8px; border-radius: 6px; background: #f0f3f9; color: #526581; font-size: 12px; line-height: 20px; }
+  .tourCard[data-country-tour-row] .datePoint { gap: 6px; padding: 8px 8px 16px; }
+  .tourCard[data-country-tour-row] .datePoint > span { color: #526581; font-size: 12px; line-height: 20px; }
+  .tourCard[data-country-tour-row] .dateMobileParts { display: grid; gap: 4px; }
+  .tourCard[data-country-tour-row] .dateMobileParts strong { color: var(--brand); font-size: 18px; line-height: 28px; font-weight: 750; }
+  .tourCard[data-country-tour-row] .dateMobileParts small { color: #526581; font-size: 12px; line-height: 20px; }
+  .tourCard[data-country-tour-row] .dateArrow { color: #8190a8; font-size: 20px; }
+  .tourCard[data-country-tour-row] .dateCardFooter { display: block; margin-inline: 14px; padding: 12px 0; border-top: 1px dashed #dce4ed; }
+  .tourCard[data-country-tour-row] .dateCardFooter > .dateNights { display: none; }
+  .tourCard[data-country-tour-row] .dateRangePrice { display: grid; gap: 8px; text-align: right; }
+  .tourCard[data-country-tour-row] .dateRangePrice small { color: #526581; font-size: 12px; line-height: 20px; }
+  .tourCard[data-country-tour-row] .dateRangePrice strong { color: var(--brand); font-size: 14px; font-weight: 750; font-variation-settings: "wght" 750; line-height: 26px; overflow-wrap: anywhere; }
+  .tourCard[data-country-tour-row] .mobileDateAction { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 0 14px 14px; padding: 10px 12px; border-radius: 10px; background: var(--brand); color: white; font-size: 13px; line-height: 24px; font-weight: 700; }
+  .mobileCountryGuide { display: block; margin-top: 28px; padding: 20px; border: 1px solid #d5deeb; border-radius: 16px; background: #f8faff; color: var(--brand); }
+  .mobileCountryGuide h2 { margin-bottom: 12px; font-size: 20px; font-weight: 700; line-height: 32px; }
+  .mobileCountryGuide h3 { margin-top: 20px; margin-bottom: 8px; font-size: 16px; line-height: 26px; font-weight: 600; }
+  .mobileCountryGuide p { color: #526581; font-size: 14px; line-height: 30px; }
+  .mobileGuideCities { display: grid; gap: 12px; margin-block: 20px; }
+  .mobileGuideCities > div { padding: 14px; border: 1px solid #e1e8f3; border-radius: 12px; background: white; }
+  .mobileGuideCities h3 { margin-top: 0; }
+}

@@ -1,6 +1,7 @@
 .newsletter {
   padding: 0 0 1.75rem;
 }
+.mobileOptional { display: none; }
 
 .wrap {
   width: min(1200px, calc(100% - 2rem));
@@ -156,4 +157,37 @@
   .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fields > [data-date-range] { grid-column: 1 / -1; grid-row: 3; }
   .bottom > button { width: 100%; }
+}
+
+@media (max-width: 639px) {
+  .countryNewsletter { padding-bottom: 32px; }
+  .countryNewsletter .wrap { width: calc(100% - 32px); padding: 0; border: 1px solid #d5deeb; border-radius: 16px; background: white; box-shadow: none; overflow: hidden; }
+  .countryNewsletter .wrap > header { align-items: flex-start; gap: 12px; margin: 0; padding: 20px 16px; background: var(--brand); }
+  .countryNewsletter .icon { width: 40px; height: 40px; border: 1px solid #ffffff40; border-radius: 12px; background: #ffffff10; color: white; }
+  .countryNewsletter .icon svg { width: 20px; height: 20px; }
+  .countryNewsletter .wrap > header h2 { margin: 0 0 6px; font-size: 20px; font-weight: 750; line-height: 30px; }
+  .countryNewsletter .wrap > header p { color: #e2eaf5; font-size: 13px; font-weight: 400; line-height: 23px; }
+  .countryNewsletter .wrap > form { padding: 20px 16px; border: 0; border-radius: 0; }
+  .countryNewsletter .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .countryNewsletter .fields > label { gap: 8px; }
+  .countryNewsletter .fields > label:first-child,
+  .countryNewsletter .fields > label:last-child { grid-column: 1 / -1; }
+  .countryNewsletter .fields > [data-date-range] { grid-column: 1 / -1; grid-row: auto; }
+  .countryNewsletter .fields > label > span,
+  .countryNewsletter .fields [data-date-range] > div > span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--brand); font-size: 13px; font-weight: 600; line-height: 20px; }
+  .countryNewsletter .mobileOptional { display: inline; font-size: 12px; font-weight: 400; color: #526581; }
+  .countryNewsletter .fields > label > input,
+  .countryNewsletter .fields [data-date-values] { min-height: 48px; border: 1px solid #b7c8df; border-radius: 10px; background: white; color: var(--brand); box-shadow: none; }
+  .countryNewsletter .fields > label > input { padding: 10px 12px; font-size: 16px; line-height: 24px; }
+  .countryNewsletter .fields input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .countryNewsletter .fields [data-date-values] > button { padding: 10px 12px; }
+  .countryNewsletter .fields [data-date-values] > button strong { font-size: 14px; }
+  .countryNewsletter .bottom { margin-top: 20px; }
+  .countryNewsletter .bottom > button { width: 100%; min-height: 48px; border-radius: 10px; padding: 10px 14px; background: var(--brand); font-size: 14px; line-height: 24px; }
+  .countryNewsletter .success, .countryNewsletter .error { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 23px; }
+  .countryNewsletter .error { background: #fff1f4; }
+  .countryNewsletter .success { background: #eff8f3; }
+}
+@media (max-width: 360px) {
+  .countryNewsletter .fields { grid-template-columns: minmax(0, 1fr); }
 }

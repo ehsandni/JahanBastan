@@ -9,7 +9,7 @@ import { PhoneIcon } from "./site-icons";
 import styles from "./footer-newsletter.module.css";
 
 type Request = { phone: string; origin: string; destination: string; departure: string; returnDate: string; budget: string };
-export function FooterNewsletter() {
+export function FooterNewsletter({ mobileCountry = false }: { mobileCountry?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [login, setLogin] = useState(false);
   const [message, setMessage] = useState("");
@@ -46,18 +46,18 @@ export function FooterNewsletter() {
     if (!pending.current.departure) { setError("تاریخ رفت را انتخاب کنید."); return; }
     void sendRequest();
   }
-  return <section className={styles.newsletter} aria-labelledby="footer-newsletter-title">
+  return <section className={`${styles.newsletter} ${mobileCountry ? styles.countryNewsletter : ""}`} aria-labelledby="footer-newsletter-title">
     <div className={styles.wrap}>
-      <header><span className={styles.icon}><PhoneIcon /></span><div><h2 id="footer-newsletter-title">اعلان موجودی تور</h2><p>درخواستتان را ثبت کنید تا وقتی تور دلخواهتان موجود شد، باخبر شوید.</p></div></header>
+      <header><span className={styles.icon} aria-hidden="true"><PhoneIcon /></span><div><h2 id="footer-newsletter-title">اعلان موجودی تور</h2><p>درخواستتان را ثبت کنید تا وقتی تور دلخواهتان موجود شد، باخبر شوید.</p></div></header>
       <form onSubmit={submit}>
         <div className={styles.fields}>
           <label><input name="phone" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder=" " required maxLength={32} /><span>شماره موبایل</span></label>
           <label><input name="origin" placeholder=" " required maxLength={120} /><span>مبدأ</span></label>
           <label><input name="destination" placeholder=" " required maxLength={120} /><span>مقصد</span></label>
           <JalaliDateRangeInput compact showTripType={false} dateLabels={{ departure: "تاریخ رفت", return: "تاریخ برگشت", field: "تاریخ سفر" }} />
-          <label><input type="number" name="budget" dir="ltr" min="1" step="1" placeholder=" " /><span>سقف بودجه (تومان)</span></label>
+          <label><input type="number" name="budget" dir="ltr" min="1" step="1" placeholder=" " /><span>سقف بودجه (تومان)<small className={styles.mobileOptional}>اختیاری</small></span></label>
         </div>
-        <div className={styles.bottom}><button type="submit" disabled={busy}>{busy ? "در حال ثبت…" : "ثبت درخواست پیگیری ←"}</button></div>
+        <div className={styles.bottom}><button type="submit" disabled={busy} aria-busy={busy}>{busy ? "در حال ثبت…" : "ثبت درخواست پیگیری ←"}</button></div>
         {message ? <p role="status" className={styles.success}>{message}</p> : null}
         {error ? <p role="alert" className={styles.error}>{error}</p> : null}
       </form>

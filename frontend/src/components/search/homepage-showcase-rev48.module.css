@@ -163,9 +163,12 @@
 .hotelCountryCopy { display: contents; }
 .hotelCountryAction { display: none; }
 .allCountriesArrow { display: none; }
+.countryCountMobile { display: none; }
 .extraHotelCountry { display: none; }
 @media (max-width: 639px) {
   .extraHotelCountry { display: flex; }
+  .countryCountDesktop { display: none; }
+  .countryCountMobile { display: inline; }
   .section[data-service-showcase="hotel"], .section[data-service-showcase="hotel"] .panel { background: white; }
   .section[data-service-showcase="hotel"] { padding-block-start: 1.15rem; }
   .section[data-service-showcase="hotel"] .panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 0 16px 24px; border-radius: 0; }

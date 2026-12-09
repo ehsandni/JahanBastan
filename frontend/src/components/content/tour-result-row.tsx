@@ -7,7 +7,7 @@ import styles from "./catalog-layout.module.css";
 
 type TourDateRange = { native: boolean; departure: string | null; returning: string | null; price: string | null };
 
-export function TourResultRow({ title, slug, imageUrl, destination, date, duration, airline, price, dateRanges, countryLayout = false }: { title: string; slug: string; imageUrl: string | null; destination: string; date: string; duration: number | null; airline: string; price: string; dateRanges?: TourDateRange; countryLayout?: boolean }) {
+export function TourResultRow({ title, summary, slug, imageUrl, destination, date, duration, airline, airlineLogoUrl, price, dateRanges, countryLayout = false }: { title: string; summary?: string | null; slug: string; imageUrl: string | null; destination: string; date: string; duration: number | null; airline: string; airlineLogoUrl?: string | null; price: string; dateRanges?: TourDateRange; countryLayout?: boolean }) {
   const href = `/tours/${slug}/`;
   const facts = [
     { label: "تاریخ حرکت", value: date, Icon: CalendarIcon },
@@ -17,6 +17,7 @@ export function TourResultRow({ title, slug, imageUrl, destination, date, durati
   ];
   const information = (
     <div className={styles.tourInformation}><h2>{dateRanges ? title : <Link href={href}>{title}</Link>}</h2>
+      {summary && <p className={styles.mobileTourSummary}>{summary}</p>}
       <div className={styles.facts}>{facts.map(({ label, value, Icon }) => <div key={label}><Icon /><strong className="line-clamp-2" title={value}>{value}</strong><span>{label}</span></div>)}</div>
       <div className={styles.price}><span className="text-xs font-normal text-muted">شروع قیمت از</span><strong>{price}</strong></div>
     </div>
@@ -29,7 +30,7 @@ export function TourResultRow({ title, slug, imageUrl, destination, date, durati
   if (dateRanges) {
     const summaryContent = <div className={styles.countryResultMain}>{information}{photo}</div>;
     return <article className={`${styles.tourCard} ${styles.countryResult}`} data-tour-result data-country-tour-row={countryLayout ? true : undefined}>
-      <TourResultDates href={href} slug={dateRanges.native ? slug : null} fallback={fallback} summaryContent={summaryContent} />
+      <TourResultDates href={href} slug={dateRanges.native ? slug : null} fallback={fallback} summaryContent={summaryContent} mobileCountry={countryLayout} airline={airline} airlineLogoUrl={airlineLogoUrl} />
     </article>;
   }
   return <article className={styles.row} data-web-tour-row>

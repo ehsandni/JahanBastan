@@ -41,7 +41,7 @@ function CountryCard({ country }: { country: ShowcaseCard }) {
       <div className={styles.countryCopy}>
         <h3><CountryFlag country={country.title} imageId={country.flagId} />{country.title}</h3>
         <div className={styles.countryFoot}>
-          <p className={styles.countryDesktopDetail}><span className={styles.countryCount}>{country.subtitle}</span><span className={styles.countryLinkLabel}>مشاهده تورها<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg></span></p>
+          <p className={styles.countryDesktopDetail}><span className={styles.countryCount}><span className={styles.countryCountDesktop}>{country.subtitle}</span><span className={styles.countryCountMobile}>{country.subtitle?.replace(/\s*منتشرشده/g, "")}</span></span><span className={styles.countryLinkLabel}>مشاهده تورها<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg></span></p>
           <span className={styles.countryArrow} aria-hidden="true">←</span>
         </div>
       </div>

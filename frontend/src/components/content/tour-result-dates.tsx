@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { type ReactNode, useRef, useState } from "react";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { hasBookableTourPackage, tourReturnDate } from "@/lib/tour-departure-availability";
 import type { PublicCombinedPackage } from "@/types/combined-pricing";
 import { formatCurrency } from "@/lib/currency";
 import { formatPersianDate } from "@/lib/persian-date";
-import { CalendarIcon } from "@/components/layout/site-icons";
+import { ArrowLeftIcon, CalendarIcon, PlaneIcon } from "@/components/layout/site-icons";
 import styles from "./catalog-layout.module.css";
 
 type Range = {
@@ -16,6 +17,7 @@ type Range = {
   returnDate: string | null;
   nights?: number | null;
   price: string | null;
+  airlineLogoImageId?: number | null;
 };
 type Departure = Parameters<typeof hasBookableTourPackage>[0] & {
   id: number;
@@ -24,6 +26,7 @@ type Departure = Parameters<typeof hasBookableTourPackage>[0] & {
   nights?: number | null;
   priceAmount: string | null;
   currency: string | null;
+  outboundAirlineLogoImageId?: number | null;
 };
 
 export function TourResultDates({
@@ -31,11 +34,17 @@ export function TourResultDates({
   slug,
   fallback,
   summaryContent,
+  mobileCountry = false,
+  airline = "",
+  airlineLogoUrl,
 }: {
   href: string;
   slug: string | null;
   fallback: Range | null;
   summaryContent: ReactNode;
+  mobileCountry?: boolean;
+  airline?: string;
+  airlineLogoUrl?: string | null;
 }) {
   const [ranges, setRanges] = useState<Range[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -59,7 +68,7 @@ export function TourResultDates({
         const price = item.priceAmount ? formatCurrency(item.priceAmount, item.currency) : null;
         const key = String(item.id);
         if (!unique.has(key)) {
-          unique.set(key, { departureId: item.id, departureDate: item.departureDate, returnDate: tourReturnDate(item.departureDate, item.returnDate, item.nights), nights: item.nights, price });
+          unique.set(key, { departureId: item.id, departureDate: item.departureDate, returnDate: tourReturnDate(item.departureDate, item.returnDate, item.nights), nights: item.nights, price, airlineLogoImageId: item.outboundAirlineLogoImageId });
         }
       }
       setRanges([...unique.values()].sort((a, b) => a.departureDate.localeCompare(b.departureDate)));
@@ -79,8 +88,8 @@ export function TourResultDates({
       <summary>
         {summaryContent}
         <span className={styles.dateToggle}>
-          <span className={styles.showDates}>مشاهده تاریخ‌ها</span>
-          <span className={styles.hideDates}>بستن تاریخ‌ها</span>
+          <span className={styles.showDates}><span className={styles.dateDesktopLabel}>مشاهده تاریخ‌ها</span>{mobileCountry && <span className={styles.dateMobileLabel}>مشاهده بازه‌های سفر</span>}</span>
+          <span className={styles.hideDates}><span className={styles.dateDesktopLabel}>بستن تاریخ‌ها</span>{mobileCountry && <span className={styles.dateMobileLabel}>بستن بازه‌های سفر</span>}</span>
         </span>
       </summary>
       <div className={styles.dateBody}>
@@ -88,28 +97,34 @@ export function TourResultDates({
         {failed && <p role="status">دریافت تاریخ‌ها انجام نشد. <button type="button" className="underline" onClick={() => void loadDates()}>تلاش دوباره</button></p>}
         {ranges?.length === 0 && <p role="status">در حال حاضر تاریخ قابل رزروی برای این تور وجود ندارد.</p>}
         {visible.length ? <>
-          <p className={styles.dateHeading}>بازه‌های سفر</p>
+          <p className={styles.dateHeading}><span className={styles.dateDesktopLabel}>بازه‌های سفر</span>{mobileCountry && <span className={styles.dateMobileLabel}>بازه‌های برگزاری</span>}</p>
           <ul className={styles.dateRanges}>
             {visible.map((range) => {
               const query = range.departureId ? `?departureId=${range.departureId}` : "";
               const rangeHref = slug ? `${href}${query}` : href;
               const nights = getNightCount(range);
+              const logo = range.airlineLogoImageId ? `${PUBLIC_API_BASE_URL}/media/${range.airlineLogoImageId}` : airlineLogoUrl;
               return (
                 <li key={range.departureId ?? range.departureDate}>
                   <Link className={styles.dateRange} href={rangeHref} prefetch={false}>
+                    {mobileCountry && <div className={styles.mobileDateHeader}>
+                      <span className={styles.dateAirline} title={airline}>{logo ? <Image unoptimized src={logo} width={32} height={32} alt={airline ? `لوگوی ${airline}` : "ایرلاین"} /> : <PlaneIcon width={24} height={24} aria-hidden="true" />}</span>
+                      {nights !== null && <span className={styles.dateNights}><CalendarIcon width={16} height={16} aria-hidden="true" />{nights.toLocaleString("fa-IR")} شب</span>}
+                    </div>}
                     <div className={styles.datePoint}>
                       <span>رفت</span>
-                      <time dateTime={range.departureDate}>{formatPersianDate(range.departureDate)}</time>
+                      <TourRangeDate value={range.departureDate} mobileCountry={mobileCountry} />
                     </div>
                     <span className={styles.dateArrow} aria-hidden="true">←</span>
                     <div className={styles.datePoint}>
                       <span>برگشت</span>
-                      {range.returnDate ? <time dateTime={range.returnDate}>{formatPersianDate(range.returnDate)}</time> : <strong>—</strong>}
+                      {range.returnDate ? <TourRangeDate value={range.returnDate} mobileCountry={mobileCountry} /> : <strong>—</strong>}
                     </div>
                     <div className={styles.dateCardFooter}>
                       {nights !== null && <span className={styles.dateNights}><CalendarIcon aria-hidden="true" className="size-3.5" />{nights.toLocaleString("fa-IR")} شب</span>}
-                      <span>{range.price ? <>شروع قیمت <strong>{range.price}</strong></> : <strong>استعلام قیمت</strong>}</span>
+                      <span className={styles.dateRangePrice}>{range.price ? <><small>شروع قیمت<span className={styles.dateMobileLabel}> از</span></small> <strong>{range.price}</strong></> : <strong>استعلام قیمت</strong>}</span>
                     </div>
+                    {mobileCountry && <span className={styles.mobileDateAction}>مشاهده تور و هتل‌ها<ArrowLeftIcon width={16} height={16} aria-hidden="true" /></span>}
                   </Link>
                 </li>
               );
@@ -119,6 +134,13 @@ export function TourResultDates({
       </div>
     </details>
   );
+}
+
+const dayMonth = new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long", timeZone: "UTC" });
+const year = new Intl.DateTimeFormat("fa-IR", { year: "numeric", timeZone: "UTC" });
+function TourRangeDate({ value, mobileCountry }: { value: string; mobileCountry: boolean }) {
+  const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
+  return <time dateTime={value}><span className={styles.dateFullText}>{formatPersianDate(value)}</span>{mobileCountry && Number.isFinite(date.getTime()) && <span className={styles.dateMobileParts}><strong>{dayMonth.format(date)}</strong><small>{year.format(date)}</small></span>}</time>;
 }
 
 function getNightCount(range: Range) {
