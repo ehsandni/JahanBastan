@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState, useMemo } from "react";
-import { BookIcon, ClipboardIcon, HelpCircleIcon, PassportIcon } from "@/components/layout/site-icons";
+import { BookIcon, ClipboardIcon, PassportIcon } from "@/components/layout/site-icons";
 import styles from "./visa-section-navigation.module.css";
 
 
@@ -14,7 +14,6 @@ export function VisaSectionNavigation({ documents, description }: { documents: b
     { id: "visa-overview", label: "اطلاعات ویزا", Icon: PassportIcon },
     ...(documents ? [{ id: "visa-documents", label: "مدارک لازم", Icon: ClipboardIcon }] : []),
     ...(description ? [{ id: "visa-description", label: "توضیحات", Icon: BookIcon }] : []),
-    { id: "visa-support", label: "راهنمای درخواست", Icon: HelpCircleIcon },
   ], [documents, description]);
   const [active, setActive] = useState(sections[0].id);
   const [pinned, setPinned] = useState(false);
