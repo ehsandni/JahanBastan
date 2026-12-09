@@ -1,15 +1,24 @@
 "use client";
 
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useRef, useState, useSyncExternalStore } from "react";
 import { AccountForm } from "@/components/account-form";
 import { JalaliDateRangeInput } from "@/components/search/jalali-date-range-input";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { readCustomerSession, invalidateCustomerSession } from "@/lib/customer-session";
 import { PhoneIcon } from "./site-icons";
 import styles from "./footer-newsletter.module.css";
+import { TourFollowUpMobileFields } from "./tour-follow-up-mobile-fields";
+import type { SearchOption } from "@/components/search/travel-search";
+
+function subscribeMobile(notify: () => void) {
+  const media = window.matchMedia("(max-width: 639px)");
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 
 type Request = { phone: string; origin: string; destination: string; departure: string; returnDate: string; budget: string };
-export function FooterNewsletter({ mobileCountry = false }: { mobileCountry?: boolean }) {
+export function FooterNewsletter({ mobileCountry = false, routeOptions }: { mobileCountry?: boolean; routeOptions?: { origins: SearchOption[]; destinations: SearchOption[] } }) {
+  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia("(max-width: 639px)").matches, () => false);
   const [busy, setBusy] = useState(false);
   const [login, setLogin] = useState(false);
   const [message, setMessage] = useState("");
@@ -43,6 +52,7 @@ export function FooterNewsletter({ mobileCountry = false }: { mobileCountry?: bo
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     pending.current = { phone: String(form.get("phone") || ""), origin: String(form.get("origin") || ""), destination: String(form.get("destination") || ""), departure: String(form.get("departureFrom") || ""), returnDate: String(form.get("departureTo") || ""), budget: String(form.get("budget") || "") };
+    if (!pending.current.origin.trim() || !pending.current.destination.trim()) { setError("مبدأ و مقصد سفر را انتخاب کنید."); return; }
     if (!pending.current.departure) { setError("تاریخ رفت را انتخاب کنید."); return; }
     void sendRequest();
   }
@@ -50,13 +60,13 @@ export function FooterNewsletter({ mobileCountry = false }: { mobileCountry?: bo
     <div className={styles.wrap}>
       <header><span className={styles.icon} aria-hidden="true"><PhoneIcon /></span><div><h2 id="footer-newsletter-title">اعلان موجودی تور</h2><p>درخواستتان را ثبت کنید تا وقتی تور دلخواهتان موجود شد، باخبر شوید.</p></div></header>
       <form onSubmit={submit}>
-        <div className={styles.fields}>
+        {mobileCountry && mobile ? <TourFollowUpMobileFields origins={routeOptions?.origins ?? []} destinations={routeOptions?.destinations ?? []} /> : <div className={styles.fields}>
           <label><input name="phone" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" placeholder=" " required maxLength={32} /><span>شماره موبایل</span></label>
           <label><input name="origin" placeholder=" " required maxLength={120} /><span>مبدأ</span></label>
           <label><input name="destination" placeholder=" " required maxLength={120} /><span>مقصد</span></label>
           <JalaliDateRangeInput compact showTripType={false} dateLabels={{ departure: "تاریخ رفت", return: "تاریخ برگشت", field: "تاریخ سفر" }} />
           <label><input type="number" name="budget" dir="ltr" min="1" step="1" placeholder=" " /><span>سقف بودجه (تومان)<small className={styles.mobileOptional}>اختیاری</small></span></label>
-        </div>
+        </div>}
         <div className={styles.bottom}><button type="submit" disabled={busy} aria-busy={busy}>{busy ? "در حال ثبت…" : "ثبت درخواست پیگیری ←"}</button></div>
         {message ? <p role="status" className={styles.success}>{message}</p> : null}
         {error ? <p role="alert" className={styles.error}>{error}</p> : null}

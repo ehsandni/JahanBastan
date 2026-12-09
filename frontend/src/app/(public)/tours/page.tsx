@@ -299,6 +299,6 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
       <p>هنگام مقایسه، ارز قیمت، تاریخ رفت و برگشت، نوع اتاق، هتل و خدمات شامل پکیج را بررسی کنید. مبلغ هر پکیج با ارز خودش نمایش داده می‌شود. ظرفیت و قیمت نهایی پیش از رزرو توسط کارشناسان تأیید می‌شود.</p>
     </section>}
   </Container>
-    <div className="mt-8"><FooterNewsletter mobileCountry={Boolean(country)} /></div>
+    <div className="mt-8"><FooterNewsletter mobileCountry={Boolean(country)} routeOptions={{ origins: options.origins, destinations: options.destinations }} /></div>
   </section>;
 }
