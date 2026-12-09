@@ -124,7 +124,7 @@ export function PageComments() {
   const loginHref = `/account/?returnTo=${encodeURIComponent(`${pagePath}#page-comments`)}`;
 
   return (
-    <section className={styles.section} id="page-comments" aria-labelledby="page-comments-title" data-destination={/^\/destinations\/[^/]+\/$/.test(pagePath) ? true : undefined}>
+    <section className={styles.section} id="page-comments" aria-labelledby="page-comments-title" data-comments-layout="standard">
       <Container>
         <div className={styles.panel}>
           <div className={styles.heading}>
