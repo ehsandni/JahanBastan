@@ -111,8 +111,7 @@ export function VisaDocumentUploadCard({ serviceId, serviceTitle, requirements }
 
   return (
     <section aria-labelledby="visa-upload-title" className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-      <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-xl bg-highlight/15 text-xl text-highlight">↑</span>
-      <h2 className="mt-4 font-black text-brand" id="visa-upload-title">بارگذاری مدارک ویزا</h2>
+      <h2 className="font-black text-brand" id="visa-upload-title">بارگذاری مدارک ویزا</h2>
       <p className="mt-2 text-sm leading-7 text-muted">فایل‌های خود را همین‌جا انتخاب کنید. برای حفظ حریم خصوصی، پس از ورود فایل‌ها در درخواست ویزای حساب کاربری شما ذخیره می‌شوند.</p>
       {!isOpen ? <button className="mt-5 min-h-11 w-full rounded-xl bg-brand px-4 py-3 text-center font-black text-white transition hover:bg-primary hover:shadow-md" onClick={() => setIsOpen(true)} type="button">بارگذاری مدارک</button> : (
         <form className="mt-5 space-y-3" onSubmit={saveDocuments}>
