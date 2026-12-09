@@ -1,5 +1,5 @@
 .page { background: var(--background); color: var(--foreground); }
-.hero { border-block-end: 1px solid var(--border); background: var(--surface); padding-block: clamp(24px, 4vw, 48px); }
+.hero { border-block-end: 0; background: var(--surface); padding-block: clamp(24px, 4vw, 48px); }
 .heroImage { position: relative; aspect-ratio: 3 / 1; overflow: hidden; border-radius: 20px; margin-block-end: 24px; background: var(--surface-muted); }
 .hero h1 { display: flex; align-items: center; gap: 14px; margin: 0; color: var(--brand); font-size: clamp(23px, 3vw, 36px); font-weight: 800; line-height: 1.6; }
 .hero h1 span { min-width: 0; overflow-wrap: anywhere; }
@@ -10,7 +10,7 @@
 .page .facts { margin-block-start: 0; gap: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
 .page .facts > div { border: 0; border-radius: 0; padding: 20px; background: transparent; box-shadow: none; transform: none; }
 .facts > div > span { display: none; }
-.facts > div:last-child { background: var(--brand-soft); }
+.facts > div:last-child { background: var(--surface); }
 .facts dt { color: var(--muted); font-size: 13px; font-weight: 500; line-height: 1.7; }
 .facts dd { display: flex; margin-block-start: 8px; color: var(--brand); font-size: 16px; font-weight: 700; line-height: 1.8; overflow-wrap: anywhere; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); align-items: start; gap: 24px; margin-block-start: 28px; }
@@ -40,3 +40,6 @@
   .layout :is(section, article, aside) { padding: 20px 16px; border-radius: 14px; }
   .layout h2 { font-size: 18px; }
 }
+
+.page .facts > [data-visa-mixed-price] { grid-column: 1 / -1; }
+.facts dd:has([tabindex]) { display: flex; max-width: 100%; }

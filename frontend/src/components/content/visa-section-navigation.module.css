@@ -1,4 +1,5 @@
-.navigation { display: flex; flex-wrap: nowrap; gap: 20px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; border-block-end: 1px solid var(--border); margin-block-end: 24px; color: var(--brand); }
+.root { min-width: 0; height: 52px; margin-block-end: 24px; }
+.navigation { display: flex; flex-wrap: nowrap; gap: 20px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; border-block-end: 1px solid var(--border); margin-block-end: 0; background: var(--surface); color: var(--brand); }
 .navigation::-webkit-scrollbar { display: none; }
 .navigation a { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 7px; min-height: 52px; padding: 10px 2px 14px; white-space: nowrap; font-size: 14px; line-height: 24px; }
 .navigation svg { flex-shrink: 0; }
@@ -10,3 +11,5 @@
   .navigation { gap: 18px; }
   .navigation a { font-size: 13px; }
 }
+
+.navigation[data-pinned] { position: fixed; inset-inline: 0; top: var(--visa-nav-top, 80px); z-index: 40; height: 52px; padding-inline: var(--container-gutter); background: var(--surface); }
