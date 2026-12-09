@@ -17,6 +17,7 @@ import { findCountryImageId } from "@/lib/country-name";
 import { formatPersianDate } from "@/lib/persian-date";
 import { CalendarIcon, CompassIcon, LocationIcon } from "@/components/layout/site-icons";
 import styles from "./destination-detail.module.css";
+import { DestinationSectionNavigation } from "@/components/content/destination-section-navigation";
 
 type Props = { params: Promise<{ slug: string }> };
 type Destination = {
@@ -159,13 +160,7 @@ export default async function DestinationPage({ params }: Props) {
           </Card>
         </section>
 
-        <nav className={styles.sectionNav} aria-label="بخش‌های راهنمای مقصد">
-          <a href="#destination-introduction">معرفی مقصد</a>
-          <a href="#destination-attractions">جاذبه‌ها</a>
-          <a href="#destination-travel-tips">نکات سفر</a>
-          <a href="#related-hotels-title">هتل‌ها</a>
-          <a href="#page-comments">دیدگاه‌ها</a>
-        </nav>
+        <DestinationSectionNavigation />
         <div className={`${styles.guideGrid} mt-8 grid gap-7 lg:grid-cols-[1.2fr_.8fr]`}>
           <Card as="article" className={styles.article} id="destination-introduction">
             <h2 className="text-2xl font-black">معرفی {item.title}</h2>

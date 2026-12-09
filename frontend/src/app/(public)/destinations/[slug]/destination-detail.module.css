@@ -1,5 +1,5 @@
 .heroMedia { display: contents; }
-.sectionNav, .factIcon, .sectionIcon { display: none; }
+.factIcon, .sectionIcon { display: none; }
 
 /* Destination editorial treatment is scoped to the mobile breakpoint. */
 @media (max-width: 639px) {
@@ -8,23 +8,21 @@
   .heroShade { background: linear-gradient(0deg, rgb(16 39 71 / 12%), transparent 50%); }
   .hero .heroContent { display: block; min-height: 0; width: 100%; padding: 24px 20px 28px; color: var(--brand); }
   .heroContent > div { max-width: none; }
-  .heroContent .countryBadge { padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; line-height: 24px; }
-  .heroContent h1 { margin-block-start: 12px; font-size: 34px; font-weight: 800; line-height: 1.4; letter-spacing: -.5px; }
+  .heroContent .countryBadge { display: none; }
+  .heroContent h1 { margin-block-start: 0; font-size: 34px; font-weight: 800; line-height: 1.4; letter-spacing: -.5px; }
   .heroContent .heroSummary { margin-block-start: 12px; max-width: none; color: #435571; font-size: 15px; font-weight: 400; line-height: 1.95; text-align: start; }
   .heroContent .heroActions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-block-start: 24px; }
   .heroActions a { min-height: 48px; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 24px; }
   .heroActions a:last-child { background: white; color: var(--brand); border: 1px solid var(--border); }
   .content { padding: 0 20px 32px; }
-  .content .facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4px 16px; border: 1px solid var(--border); border-radius: 16px; background: #f7f9fc; }
+  .content .facts { display: none; }
   .content .facts .fact { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; padding: 16px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; text-align: start; }
   .content .facts .fact + .fact { border-block-start: 1px solid var(--border); }
   .facts .factIcon { display: block; width: 22px; height: 22px; grid-row: span 2; margin-block-start: 3px; color: var(--brand); }
   .facts .fact p:first-of-type { font-size: 12px; line-height: 20px; color: #62728c; }
   .facts .fact p:last-of-type { justify-self: start; margin: 0; font-size: 15px; font-weight: 700; line-height: 26px; }
   .content .facts .guideFact { display: none; }
-  .sectionNav { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 24px 28px; }
-  .sectionNav a { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: white; box-shadow: none; color: var(--brand); font-size: 13px; font-weight: 600; }
-  .sectionNav a:focus-visible, .heroActions a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+  .heroActions a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
   .content .guideGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin-block-start: 0; }
   .content .guideGrid .article { padding: 0; border: 0; border-radius: 0; background: white; box-shadow: none; }
   .content .guideGrid :is(h2,h3), .content .related > div > div > h2 { font-size: 21px; font-weight: 800; line-height: 1.6; color: var(--brand); }

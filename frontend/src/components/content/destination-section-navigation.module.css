@@ -1,0 +1,12 @@
+.root { display: none; }
+@media (max-width: 639px) {
+  .root { display: block; min-width: 0; height: 49px; margin-block: 0 24px; }
+  .navigation { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; min-width: 0; height: 49px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; border-block-end: 1px solid var(--border); background: white; color: var(--brand); }
+  .navigation::-webkit-scrollbar { display: none; }
+  .navigation[data-pinned] { position: fixed; inset-inline: 0; top: var(--destination-nav-top, 80px); z-index: 40; padding-inline: 12px; }
+  .navigation a { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: 6px; min-height: 48px; padding: 0 4px; white-space: nowrap; font-size: 14px; font-weight: 400; line-height: 24px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--brand); text-decoration: none; }
+  .navigation a::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 3px; border-radius: 2px; background: transparent; }
+  .navigation a[aria-current="location"]::after { background: var(--brand); }
+  .navigation a:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
+  .navigation svg { flex: 0 0 16px; width: 16px; height: 16px; }
+}
