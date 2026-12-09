@@ -1,4 +1,4 @@
-.root, .hotelHeading, .mobileOnly { display: none; }
+.root, .hotelHeading, .mobileOnly, .heroImage { display: none; }
 .heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block-start: 12px; }
 .installment { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-muted); color: var(--brand); font-size: 12px; }
 @media (max-width: 639px) {
@@ -20,6 +20,7 @@
 
 
   .root { display: block; grid-column: 1 / -1; margin-block-end: 0; }
+  .heroImage { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; margin-block-start: 16px; }
   .heading { display: grid; justify-items: start; gap: 12px; padding-block: 24px 16px; }
   .heading h1 { font-size: 22px; line-height: 1.6; font-weight: 800; }
   .heading .flag, .desktopOnly { display: none; }

@@ -472,6 +472,7 @@ export default async function TourPage({ params, searchParams }: Props) {
         type="application/ld+json"
       />
       <Container className={`relative z-10 pb-14 ${tourStyles.profileContent} ${mobileStyles.page}`} data-scroll-reveal-skip>
+        {(images[1] ?? images[0]) ? <div className={mobileStyles.heroImage}><Image alt={item.imageAltText?.trim() || item.title} src={`${PUBLIC_API_BASE_URL}/media/${images[1] ?? images[0]}`} fill sizes="(max-width: 639px) 100vw, 1px" className="object-cover" priority /></div> : null}
         <header className={mobileStyles.heading}>
           <h1 className="text-xl font-black text-brand sm:text-2xl">{item.title}</h1>
           {tourCountry && <span className={mobileStyles.flag}><CountryFlag country={tourCountry} imageId={countryFlagImageId} /></span>}
@@ -479,7 +480,7 @@ export default async function TourPage({ params, searchParams }: Props) {
         </header>
 
         <div className={`${tourStyles.sideLayout} ${mobileStyles.layout}`}>
-        <TourMobileNavigation hotels={hasHotels} flights={hasDates || Boolean(flightDepartures.length)} documents={Boolean(item.requiredDocuments)} services={Boolean(included.length || excluded.length)} itinerary={Boolean(item.itineraryDays.length || item.travelLegs.length)} />
+        <TourMobileNavigation hotels={hasHotels} flights={hasDates || Boolean(flightDepartures.length)} documents={hasDocuments} />
         <TourDetailTabs
           sections={tourSections}
           sidebar
@@ -489,6 +490,34 @@ export default async function TourPage({ params, searchParams }: Props) {
           initialDepartureId={packageDepartureId}
           downloadHref={`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(item.slug)}/package.pdf`}
         />
+        <div data-tour-overview-documents>
+            <div className="tour-tab-panel space-y-4" data-tour-section="overview" id="tour-overview">
+              <TourProfileFacts facts={facts} />
+              <article className={`${tourStyles.overviewCard} ${tourStyles.compactOverview}`}>
+                <header className={tourStyles.overviewHeader}>
+                  <span aria-hidden="true" className={tourStyles.overviewIcon}>✦</span>
+                  <div><p>شروع یک تجربه تازه</p><h2>معرفی تور</h2></div>
+                </header>
+                <RichText className={tourStyles.overviewCopy} content={item.description || item.summary || ""} />
+                <div className="mt-4">
+                  <TourActions key={packageDepartureId} initialDepartureId={packageDepartureId} showBookingAction={hasHotels} slug={item.slug} title={item.title} />
+                </div>
+              </article>
+            </div>
+        </div>
+        {hasDates || flightDepartures.length ? (
+          <div className="tour-tab-panel" data-tour-section="dates">
+            <TourDepartureCalendar key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures.map((departure) => ({
+              id: departure.id,
+              label: departure.label,
+              departureDate: departure.departureDate,
+              bookingStatus: departure.bookingStatus,
+              capacityRemaining: departure.capacityRemaining,
+              flightDetails: hasDepartureFlightDetails(departure) ? <TourFlightTickets departures={[departure]} item={item} /> : null,
+            }))} />
+          </div>
+        ) : null}
+
         {hasHotels ? (
           <div className="tour-tab-panel" data-tour-section="hotels">
             <div className={mobileStyles.hotelHeading} id="tour-mobile-hotels"><h2>انتخاب هتل و اتاق</h2><p><CalendarIcon width={16} height={16} aria-hidden="true" />تاریخ سفر: {mobileTravelDates}</p></div>
@@ -505,19 +534,6 @@ export default async function TourPage({ params, searchParams }: Props) {
             )}
           </div>
         ) : null}
-        {hasDates || flightDepartures.length ? (
-          <div className="tour-tab-panel" data-tour-section="dates">
-            <TourDepartureCalendar key={initialDepartureId} initialDepartureId={initialDepartureId} departures={item.departures.map((departure) => ({
-              id: departure.id,
-              label: departure.label,
-              departureDate: departure.departureDate,
-              bookingStatus: departure.bookingStatus,
-              capacityRemaining: departure.capacityRemaining,
-              flightDetails: hasDepartureFlightDetails(departure) ? <TourFlightTickets departures={[departure]} item={item} /> : null,
-            }))} />
-          </div>
-        ) : null}
-
         {images.length > 1 ? (
           <section aria-label="گالری تصاویر تور" className="tour-tab-grid tour-tab-panel mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-tour-section="overview">
             {images.slice(1, 7).map((id, index) => (
@@ -536,19 +552,6 @@ export default async function TourPage({ params, searchParams }: Props) {
 
         <div className="tour-tab-layout" data-tour-overview-documents>
           <main className="space-y-6">
-            <div className="tour-tab-panel space-y-4" data-tour-section="overview">
-              <div className={mobileStyles.desktopOnly}><TourProfileFacts facts={facts} /></div>
-              <article className={`${tourStyles.overviewCard} ${tourStyles.compactOverview}`} id="tour-overview">
-                <header className={tourStyles.overviewHeader}>
-                  <span aria-hidden="true" className={tourStyles.overviewIcon}>✦</span>
-                  <div><p>شروع یک تجربه تازه</p><h2><span className={mobileStyles.desktopOnly}>معرفی تور</span><span className={mobileStyles.mobileOnly}>توضیحات تور</span></h2></div>
-                </header>
-                <RichText className={tourStyles.overviewCopy} content={item.description || item.summary || ""} />
-                <div className="mt-4">
-                  <TourActions key={packageDepartureId} initialDepartureId={packageDepartureId} showBookingAction={hasHotels} slug={item.slug} title={item.title} />
-                </div>
-              </article>
-            </div>
             {hasDocuments ? (
               <div className={`tour-tab-panel ${tourStyles.compactDetails}`} data-tour-section="documents" id="tour-documents">
                 <StructuredTourContent item={item} showDepartures={false} showHotelPackages={false} />

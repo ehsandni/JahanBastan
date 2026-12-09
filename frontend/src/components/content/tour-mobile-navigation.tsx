@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState, useMemo } from "react";
-import { BookIcon, ClipboardIcon, HotelIcon, PlaneIcon, ShieldIcon, CalendarIcon } from "@/components/layout/site-icons";
+import { BookIcon, ClipboardIcon, HotelIcon, PlaneIcon } from "@/components/layout/site-icons";
 import styles from "./tour-mobile-detail.module.css";
 
 
@@ -9,15 +9,13 @@ function headerHeight() {
   return document.querySelector(".site-header")?.getBoundingClientRect().height ?? 80;
 }
 
-export function TourMobileNavigation({ hotels, flights, documents, services, itinerary }: { hotels: boolean; flights: boolean; documents: boolean; services: boolean; itinerary: boolean }) {
+export function TourMobileNavigation({ hotels, flights, documents }: { hotels: boolean; flights: boolean; documents: boolean }) {
   const sections = useMemo(() => [
+    {id:"tour-overview",label:"معرفی تور",Icon:BookIcon},
+    ...(flights ? [{id:"tour-dates",label:"اطلاعات پرواز",Icon:PlaneIcon}] : []),
     ...(hotels ? [{id:"tour-mobile-hotels",label:"هتل‌ها و قیمت‌ها",Icon:HotelIcon}] : []),
-    ...(flights ? [{id:"tour-dates",label:"بلیط پرواز",Icon:PlaneIcon}] : []),
-    ...(documents ? [{id:"tour-mobile-documents",label:"مدارک",Icon:ClipboardIcon}] : []),
-    ...(services ? [{id:"tour-services",label:"خدمات تور",Icon:ShieldIcon}] : []),
-    {id:"tour-overview",label:"توضیحات تور",Icon:BookIcon},
-    ...(itinerary ? [{id:"tour-itinerary",label:"برنامه سفر",Icon:CalendarIcon}] : []),
-  ], [hotels, flights, documents, services, itinerary]);
+    ...(documents ? [{id:"tour-documents",label:"مدارک و قوانین",Icon:ClipboardIcon}] : []),
+  ], [hotels, flights, documents]);
   const [active, setActive] = useState(sections[0].id);
   const [pinned, setPinned] = useState(false);
   const [top, setTop] = useState(80);
