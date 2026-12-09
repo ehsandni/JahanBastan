@@ -1,0 +1,21 @@
+.section { padding-block: 32px; border-block-start: 1px solid var(--border); background: var(--background); scroll-margin-top: 90px; }
+.panel { padding: clamp(16px, 3vw, 32px); border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--foreground); }
+.heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block-end: 20px; border-block-end: 1px solid var(--border); }
+.eyebrow { color: var(--muted); font-size: 13px; }
+.heading h2 { margin-block-start: 4px; font-size: clamp(20px, 2vw, 26px); line-height: 1.6; font-weight: 800; color: var(--brand); }
+.rating { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
+.content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 350px); gap: 24px; padding-block-start: 24px; }
+.content > * { min-width: 0; }
+.empty { padding: 20px; border-radius: 12px; background: var(--surface-muted); }
+.empty strong { color: var(--brand); font-size: 16px; }
+.empty p { margin-block-start: 8px; color: var(--muted); font-size: 14px; line-height: 1.9; }
+.compose { align-self: start; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.panel :is(input, select, textarea) { width: 100%; min-width: 0; font-size: 16px; }
+.panel :is(input, select, textarea, button, a):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+@media (max-width: 767px) {
+  .section { padding-block: 24px; }
+  .content { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block-start: 16px; }
+  .panel { padding: 16px; border-radius: 16px; }
+  .rating { width: 100%; justify-content: space-between; }
+  .compose { padding: 16px; }
+}

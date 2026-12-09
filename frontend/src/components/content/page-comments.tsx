@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import styles from "./page-comments.module.css";
 import { usePathname } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
@@ -123,28 +124,28 @@ export function PageComments() {
   const loginHref = `/account/?returnTo=${encodeURIComponent(`${pagePath}#page-comments`)}`;
 
   return (
-    <section className="border-t border-border bg-[linear-gradient(180deg,var(--surface-muted),var(--background))] py-10 sm:py-14" id="page-comments">
+    <section className={styles.section} id="page-comments" aria-labelledby="page-comments-title">
       <Container>
-        <div className="rounded-3xl border border-border bg-surface p-5 shadow-[0_18px_45px_rgba(1,37,105,0.07)] sm:p-7">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+        <div className={styles.panel}>
+          <div className={styles.heading}>
             <div>
-              <p className="text-sm font-black text-accent">تجربه و دیدگاه کاربران</p>
-              <h2 className="mt-1 text-2xl font-black text-brand">نظرهای این صفحه</h2>
+              <p className={styles.eyebrow}>تجربهٔ مسافران جهان باستان</p>
+              <h2 id="page-comments-title">دیدگاه مسافران</h2>
               <p className="mt-2 text-sm leading-7 text-muted">نظرها پس از بررسی مدیریت منتشر می‌شوند.</p>
             </div>
-            <div className="rounded-2xl bg-brand-soft px-4 py-3 text-center text-brand">
+            <div className={styles.rating}>
               <strong className="block text-xl font-black">{reviews.length ? average.toLocaleString("fa-IR", { maximumFractionDigits: 1 }) : "—"} ★</strong>
               <span className="text-xs font-bold">{reviews.length.toLocaleString("fa-IR")} نظر تأییدشده</span>
             </div>
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className={styles.content}>
             <div className="grid content-start gap-3">
               {reviews.map((review) => (
                 <article className="rounded-2xl border border-border bg-white p-4" key={review.id}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="text-brand">{review.authorNameSnapshot}</strong>
-                    <span aria-label={`${review.rating} از ۵ ستاره`} className="text-sm font-black text-amber-500" dir="ltr">
+                    <span aria-label={`${review.rating} از ۵ ستاره`} className="text-sm font-black text-brand" dir="ltr">
                       {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}
                     </span>
                   </div>
@@ -154,11 +155,11 @@ export function PageComments() {
                 </article>
               ))}
               {!reviews.length ? (
-                <p className="rounded-2xl border border-dashed border-border bg-white p-7 text-center text-sm font-bold text-muted">هنوز نظر تأییدشده‌ای برای این صفحه ثبت نشده است.</p>
+                <div className={styles.empty}><strong>اولین تجربه را شما بنویسید</strong><p>هنوز دیدگاهی منتشر نشده است. تجربهٔ شما به انتخاب دیگر مسافران کمک می‌کند.</p></div>
               ) : null}
             </div>
 
-            <div className="h-fit rounded-2xl border border-brand/15 bg-brand-soft/55 p-4 sm:p-5">
+            <div className={styles.compose}>
               <h3 className="text-lg font-black text-brand">نظر شما</h3>
               {!accountChecked ? <p className="mt-3 text-sm text-muted">در حال بررسی حساب کاربری…</p> : null}
               {accountChecked && !customerName ? (

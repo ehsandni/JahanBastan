@@ -129,7 +129,6 @@ export function FlightResultCard(props: FlightResultCardProps) {
               >
                 {selected ? `${directionLabel} انتخاب شد` : "انتخاب بلیت"}
               </button>
-              {props.availableSeats !== null && <span className="text-xs leading-snug text-muted">{props.availableSeats.toLocaleString("fa-IR")} صندلی باقی‌مانده</span>}
             </div>
           </div>
         </div>

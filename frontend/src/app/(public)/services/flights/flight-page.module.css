@@ -1,0 +1,10 @@
+.search { min-width: 0; align-self: start; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.search :global(.home-fixed-service-bar) { display: none; }
+.search > section > div:first-child { display: none; }
+.search > section { width: 100%; margin: 0; box-shadow: none; border: 0; }
+@media (min-width: 640px) {
+  .search form { display: flex; flex-direction: column; }
+}
+@media (max-width: 639px) {
+  .desktopOnly.desktopOnly { display: none; }
+}

@@ -6,6 +6,8 @@ import { ChevronDownIcon } from "@/components/layout/site-icons";
 
 type PassengerSelectorProps = {
   initialAdults?: number;
+  initialChildren?: number;
+  initialInfants?: number;
   mobileSheet?: boolean;
   onComplete?: () => void;
   className?: string;
@@ -33,7 +35,7 @@ const tourPassengerRows: PassengerRow[] = [
   { ...passengerRows[2], hint: "زیر ۲ سال" },
 ];
 
-export function PassengerSelector({ mobileSheet = false, initialAdults = 1, onComplete,
+export function PassengerSelector({ mobileSheet = false, initialAdults = 1, initialChildren = 0, initialInfants = 0, onComplete,
   className = "",
   label = "مسافران",
   name = "passengerCount",
@@ -43,9 +45,9 @@ export function PassengerSelector({ mobileSheet = false, initialAdults = 1, onCo
 }: PassengerSelectorProps) {
   const [counts, setCounts] = useState<Record<PassengerKind, number>>({
     adults: initialAdults,
-    children: 0,
+    children: initialChildren,
     olderChildren: 0,
-    infants: 0,
+    infants: initialInfants,
   });
   const [hasSelection, setHasSelection] = useState(false);
   const [open, setOpen] = useState(false);

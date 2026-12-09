@@ -135,7 +135,6 @@ export function ErpFlightResultCard({
                 انتخاب بلیت
               </a>
             )}
-            {seats !== null ? <span className="block text-xs leading-snug text-muted">{number.format(seats)} صندلی باقی‌مانده</span> : null}
           </div>
         </aside>
       </div>

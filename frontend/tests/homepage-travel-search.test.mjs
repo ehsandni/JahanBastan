@@ -6,7 +6,7 @@ import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 
 const source = readFileSync(new URL("../src/components/search/travel-search.tsx", import.meta.url), "utf8");
-function load(serviceType, phone = false) {
+function load(serviceType, phone = false, initialSearch) {
   const pushed = [], changed = [], visaSearches = [];
   const child = () => null;
   const components = { JalaliDateRangeInput: child, PassengerSelector: child, SearchableRouteSelect: child };
@@ -14,7 +14,7 @@ function load(serviceType, phone = false) {
     "./home-service-bar": { HomeServiceBar: child },
     "./mobile-tour-rooms": { MobileTourRooms: child },
     "./mobile-route-fields": { MobileRouteFields: child },
-    "react/jsx-runtime": jsx, react: { useRef: current => ({current}), useSyncExternalStore: (_subscribe, _get, server) => phone || server(), useState: value => [value, () => {}] },
+    "react/jsx-runtime": jsx, react: { useTransition: () => [false, action => action()], useRef: current => ({current}), useSyncExternalStore: (_subscribe, _get, server) => phone || server(), useState: value => [value, () => {}] },
     "next/navigation": { useRouter: () => ({ push: value => pushed.push(value) }) },
     "@/components/search/jalali-date-range-input": { JalaliDateRangeInput: child },
     "@/components/search/passenger-selector": { PassengerSelector: child },
@@ -28,7 +28,7 @@ function load(serviceType, phone = false) {
   class FormData { constructor(values) { this.values = values; } get(key) { return this.values[key]; } }
   runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, { module: compiled, exports: compiled.exports, require: name => modules[name], URLSearchParams, FormData });
   const transport = Object.fromEntries(["flight", "bus", "train"].map(key => [key, { origins: [], destinations: [], routes: [] }]));
-  const tree = compiled.exports.TravelSearch({ serviceType, destinations: [], departures: [], hotelCountries: [], visaCountries: [], transportOptions: transport, tourTransportOptions: transport, onServiceTypeChange: key => changed.push(key), onVisaSearch: country => visaSearches.push(country) });
+  const tree = compiled.exports.TravelSearch({ initialSearch, serviceType, destinations: [], departures: [], hotelCountries: [], visaCountries: [], transportOptions: transport, tourTransportOptions: transport, onServiceTypeChange: key => changed.push(key), onVisaSearch: country => visaSearches.push(country) });
   const nodes = [];
   function walk(node) { if (!node || typeof node !== "object") return; if (Array.isArray(node)) return node.forEach(walk); nodes.push(node); walk(node.props?.children); }
   walk(tree);
@@ -63,4 +63,23 @@ test("mobile visa search stays on the homepage and passes the selected country t
   nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { country: "کانادا" } });
   assert.deepEqual(visaSearches, ["کانادا"]);
   assert.equal(pushed.length, 0);
+});
+
+test("flight result editor retains route dates and passenger categories", () => {
+  const initialSearch = { origin: "تهران", destination: "دبی", departureFrom: "2026-12-26", departureTo: "2026-12-28", tripType: "round_trip", adults: 2, children: 1, infants: 1 };
+  const { nodes, pushed } = load("flight", true, initialSearch);
+  const dates = nodes.find(node => node.props?.initialTripType);
+  assert.equal(dates.props.initialDeparture, initialSearch.departureFrom);
+  assert.equal(dates.props.initialReturn, initialSearch.departureTo);
+  assert.equal(dates.props.initialTripType, "round_trip");
+  const passengers = nodes.find(node => node.props?.initialAdults);
+  assert.equal(passengers.props.initialAdults, 2);
+  assert.equal(passengers.props.initialChildren, 1);
+  assert.equal(passengers.props.initialInfants, 1);
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { departure: initialSearch.origin, destination: initialSearch.destination, tripType: "one_way", departureFrom: initialSearch.departureFrom, departureTo: initialSearch.departureTo, adultCount: "2", childCount: "1", infantCount: "1" } });
+  const query = new URL(pushed[0], "https://site.test").searchParams;
+  assert.equal(query.get("origin"), initialSearch.origin);
+  assert.equal(query.get("destination"), initialSearch.destination);
+  assert.equal(query.has("departureTo"), false);
+  assert.equal(query.get("childCount"), "1");
 });
