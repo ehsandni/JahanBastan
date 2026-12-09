@@ -120,6 +120,7 @@ function InformationIconView({ icon }: { icon: InformationIcon }) {
 }
 
 function InformationCard({
+  id,
   children,
   eyebrow,
   icon,
@@ -130,10 +131,11 @@ function InformationCard({
   eyebrow: string;
   icon: InformationIcon;
   title: string;
+  id?: string;
   tone: InformationTone;
 }) {
   return (
-    <section className={`${styles.infoCard} ${informationToneClasses[tone]}`}>
+    <section id={id} className={`${styles.infoCard} ${informationToneClasses[tone]}`}>
       <div aria-hidden="true" className={styles.infoGlow} />
       <header className={styles.infoHeader}>
         <span aria-hidden="true" className={styles.infoIcon}>
@@ -289,7 +291,7 @@ export function StructuredTourContent({ item, showHotelPackages = true, showDepa
       ) : null}
 
       {item.travelLegs.length ? (
-        <Card className={styles.routeSection}>
+        <Card id={item.itineraryDays.length ? undefined : "tour-itinerary"} className={styles.routeSection}>
           <div className={styles.routeSectionHeader}>
             <div className={styles.routeHeadingIcon}><MapRouteIcon className="size-7" /></div>
             <div><p>برنامه جابه‌جایی</p><h2>مسیر سفر</h2></div>
@@ -302,7 +304,7 @@ export function StructuredTourContent({ item, showHotelPackages = true, showDepa
       ) : null}
 
       {item.itineraryDays.length ? (
-        <InformationCard eyebrow="برنامه روزبه‌روز" icon="calendar" title="برنامه سفر پیشنهادی" tone="violet">
+        <InformationCard id="tour-itinerary" eyebrow="برنامه روزبه‌روز" icon="calendar" title="برنامه سفر پیشنهادی" tone="violet">
           <div className={styles.itineraryList}>
             {item.itineraryDays.map((day, index) => (
               <details className={styles.itineraryDay} key={day.dayNumber} open={index === 0}>
@@ -319,7 +321,7 @@ export function StructuredTourContent({ item, showHotelPackages = true, showDepa
       ) : null}
 
       {documents.length ? (
-        <InformationCard eyebrow="پیش از حرکت آماده کنید" icon="documents" title="مدارک لازم" tone="amber">
+        <InformationCard id="tour-mobile-documents" eyebrow="پیش از حرکت آماده کنید" icon="documents" title="مدارک لازم" tone="amber">
           <ul className={styles.documentList}>
             {documents.map((document) => <li key={document}><span aria-hidden="true">✓</span><span>{document}</span></li>)}
           </ul>

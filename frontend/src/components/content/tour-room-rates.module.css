@@ -1,0 +1,7 @@
+.rates { min-width: 0; }
+.rates > summary { display: none; }
+@media (max-width: 639px) {
+  .rates > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 14px 16px; background: var(--brand); color: white; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
+  .rates > summary::-webkit-details-marker { display: none; }
+  .rates > summary:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+}
