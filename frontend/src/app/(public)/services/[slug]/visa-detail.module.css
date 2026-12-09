@@ -1,12 +1,10 @@
 .page { background: var(--background); color: var(--foreground); }
 .hero { border-block-end: 1px solid var(--border); background: var(--surface); padding-block: clamp(24px, 4vw, 48px); }
+.heroImage { position: relative; aspect-ratio: 3 / 1; overflow: hidden; border-radius: 20px; margin-block-end: 24px; background: var(--surface-muted); }
 .hero h1 { display: flex; align-items: center; gap: 14px; margin: 0; color: var(--brand); font-size: clamp(23px, 3vw, 36px); font-weight: 800; line-height: 1.6; }
 .hero h1 span { min-width: 0; overflow-wrap: anywhere; }
 .hero .flag { width: 40px; height: 28px; border-radius: 5px; }
 .container { padding-block: 24px 48px; }
-.navigation { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 28px; }
-.navigation a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; color: var(--brand); background: var(--surface); font-size: 14px; font-weight: 600; }
-.navigation a:focus-visible, .page a:focus-visible, .page button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .sectionTitle { margin-block-end: 16px; font-size: 20px; font-weight: 800; color: var(--brand); }
 .page :is(section[id], article[id], aside[id], h2[id]) { scroll-margin-block-start: 100px; }
 .page .facts { margin-block-start: 0; gap: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
@@ -23,19 +21,15 @@
 .layout li + li { margin-block-start: 10px; }
 .layout :is(input, select, textarea) { min-width: 0; max-width: 100%; font-size: 16px; }
 .layout a { min-height: 44px; }
-.gallery { margin-block-start: 28px; }
-.gallery > div { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.gallery > div > div { grid-column: auto; aspect-ratio: 4 / 3; border-radius: 14px; }
 @media (max-width: 800px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 @media (max-width: 639px) {
   .hero { padding-block: 24px; }
+  .heroImage { aspect-ratio: 16 / 9; margin-block-end: 20px; border-radius: 16px; }
   .hero h1 { gap: 10px; }
   .hero .flag { width: 32px; height: 23px; }
   .container { padding-block: 20px 32px; }
-  .navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block-end: 24px; }
-  .navigation a { padding-inline: 10px; justify-content: center; font-size: 13px; }
   .page .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page .facts > div { padding: 16px; border-block-end: 1px solid var(--border); }
   .page .facts > div:nth-child(odd) { border-inline-end: 1px solid var(--border); }
@@ -44,6 +38,4 @@
   .layout { margin-block-start: 24px; }
   .layout :is(section, article, aside) { padding: 20px 16px; border-radius: 14px; }
   .layout h2 { font-size: 18px; }
-  .gallery > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .gallery > div > div:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
 }

@@ -1,0 +1,12 @@
+.navigation { display: flex; flex-wrap: nowrap; gap: 20px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; border-block-end: 1px solid var(--border); margin-block-end: 24px; color: var(--brand); }
+.navigation::-webkit-scrollbar { display: none; }
+.navigation a { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 7px; min-height: 52px; padding: 10px 2px 14px; white-space: nowrap; font-size: 14px; line-height: 24px; }
+.navigation svg { flex-shrink: 0; }
+.navigation a::after { position: absolute; inset-inline: 0; inset-block-end: 0; height: 3px; border-radius: 2px; background: transparent; content: ""; }
+.navigation a[aria-current="location"] { font-weight: 700; }
+.navigation a[aria-current="location"]::after { background: var(--brand); }
+.navigation a:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; border-radius: 4px; }
+@media (max-width: 639px) {
+  .navigation { gap: 18px; }
+  .navigation a { font-size: 13px; }
+}
