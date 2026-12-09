@@ -18,6 +18,7 @@ import { formatPersianDate } from "@/lib/persian-date";
 import { CalendarIcon, CompassIcon, LocationIcon } from "@/components/layout/site-icons";
 import styles from "./destination-detail.module.css";
 import { DestinationSectionNavigation } from "@/components/content/destination-section-navigation";
+import { DestinationHotelRail } from "@/components/content/destination-hotel-rail";
 
 type Props = { params: Promise<{ slug: string }> };
 type Destination = {
@@ -187,7 +188,7 @@ export default async function DestinationPage({ params }: Props) {
         <section className={`${styles.related} mt-12`} aria-labelledby="related-tours-title">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-sm font-bold text-accent-strong">تورهای پیشنهادی</p>
+              <p className={`${styles.relatedEyebrow} text-sm font-bold text-accent-strong`}>تورهای پیشنهادی</p>
               <h2 id="related-tours-title" className="mt-1 text-2xl font-black">
                 تورهای مرتبط با {item.title}
               </h2>
@@ -195,6 +196,7 @@ export default async function DestinationPage({ params }: Props) {
             <ButtonLink
               href={`/tours/?destination=${encodeURIComponent(slug)}`}
               variant="secondary"
+              className={styles.allToursLink}
             >
               مشاهده همه تورها
             </ButtonLink>
@@ -234,16 +236,18 @@ export default async function DestinationPage({ params }: Props) {
             </div>
           ) : (
             <EmptyState
+              className={styles.desktopEmpty}
               title="هنوز تور مرتبطی منتشر نشده است"
               description={`تورهای منتشرشده برای ${item.title} به‌صورت خودکار در این بخش نمایش داده می‌شوند.`}
             />
           )}
+          {!tourPayload.items.length && <div className={styles.mobileEmpty} role="status"><h3>توری برای این مقصد در دسترس نیست</h3><p>برای بررسی گزینه‌های سفر به {item.title}، با کارشناسان جهان باستان در ارتباط باشید.</p></div>}
         </section>
 
         <section className={`${styles.related} mt-12`} aria-labelledby="related-hotels-title">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-sm font-bold text-accent-strong">اقامت منتخب</p>
+              <p className={`${styles.relatedEyebrow} text-sm font-bold text-accent-strong`}>اقامت منتخب</p>
               <h2 id="related-hotels-title" className="mt-1 text-2xl font-black">
                 هتل‌های {item.title}
               </h2>
@@ -251,12 +255,13 @@ export default async function DestinationPage({ params }: Props) {
             <ButtonLink
               href={`/hotels/?country=${encodeURIComponent(item.country)}`}
               variant="secondary"
+              className={styles.allHotelsLink}
             >
-              مشاهده همه هتل‌ها
+              مشاهده همه هتل‌ها <span className={styles.hotelLinkArrow} aria-hidden="true">←</span>
             </ButtonLink>
           </div>
           {hotelPayload.items.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={`${styles.desktopHotelGrid} grid gap-5 sm:grid-cols-2 xl:grid-cols-3`}>
               {hotelPayload.items.map((hotel) => (
                 <HotelCard
                   key={hotel.id}
@@ -283,6 +288,7 @@ export default async function DestinationPage({ params }: Props) {
               description={`هتل‌های منتشرشده برای ${item.title} به‌صورت خودکار در این بخش نمایش داده می‌شوند.`}
             />
           )}
+          {hotelPayload.items.length > 0 && <div className={styles.mobileHotelRail}><DestinationHotelRail destination={item.title} hotels={hotelPayload.items.map(hotel => ({ id: hotel.id, slug: hotel.slug, name: hotel.name, starRating: hotel.starRating, imageUrl: hotel.imageId ? `${PUBLIC_API_BASE_URL}/media/${hotel.imageId}` : null }))} /></div>}
         </section>
         {item.galleryImageIds.length ? (
           <section className="mt-10">

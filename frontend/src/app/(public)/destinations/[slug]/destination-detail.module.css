@@ -1,5 +1,6 @@
 .heroMedia { display: contents; }
 .factIcon, .sectionIcon { display: none; }
+.mobileEmpty, .mobileHotelRail, .hotelLinkArrow { display: none; }
 
 /* Destination editorial treatment is scoped to the mobile breakpoint. */
 @media (max-width: 639px) {
@@ -11,7 +12,7 @@
   .heroContent .countryBadge { display: none; }
   .heroContent h1 { margin-block-start: 0; font-size: 34px; font-weight: 800; line-height: 1.4; letter-spacing: -.5px; }
   .heroContent .heroSummary { margin-block-start: 12px; max-width: none; color: #435571; font-size: 15px; font-weight: 400; line-height: 1.95; text-align: start; }
-  .heroContent .heroActions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-block-start: 24px; }
+  .heroContent .heroActions { display: none; }
   .heroActions a { min-height: 48px; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 24px; }
   .heroActions a:last-child { background: white; color: var(--brand); border: 1px solid var(--border); }
   .content { padding: 0 20px 32px; }
@@ -36,6 +37,15 @@
   .guideCard > h2 { display: flex; align-items: center; gap: 10px; }
   .sectionIcon { display: block; width: 22px; height: 22px; flex-shrink: 0; }
   .content .related { margin-block-start: 36px; }
+  .content .related .relatedEyebrow, .content .related .allToursLink, .content .related .desktopEmpty, .content .related .desktopHotelGrid { display: none; }
+  .related > div:first-child:has(.allHotelsLink) { align-items: center; flex-wrap: nowrap; }
+  .content .related .allHotelsLink { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 12px; font-weight: 400; line-height: 24px; color: var(--brand); }
+  .hotelLinkArrow { display: inline; }
+  .content .related .mobileEmpty { display: block; padding: 24px 20px; border: 1px solid var(--border); border-radius: 16px; background: #f7f9fc; }
+  .mobileEmpty h3 { font-size: 17px; font-weight: 700; line-height: 30px; color: var(--brand); }
+  .mobileEmpty p { margin-block-start: 8px; font-size: 14px; line-height: 27px; color: #526581; }
+  .mobileHotelRail { display: block; min-width: 0; }
+  .mobileHotelRail :is(a,[tabindex]):focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
   .related > div:first-child { align-items: flex-start; gap: 12px; }
   .related > div:first-child > a { min-height: 44px; font-size: 13px; }
   .content :is([id],h2[id]) { scroll-margin-block-start: 100px; }

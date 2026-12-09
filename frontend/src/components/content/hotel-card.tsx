@@ -4,7 +4,6 @@ import Link from "next/link";
 import { hotelMapSearchUrl } from "@/components/content/hotel-location-map";
 import { HotelStars } from "@/components/content/hotel-stars";
 import { CountryFlag } from "@/components/content/country-flag";
-import { CompareToggle, type ComparisonItem } from "@/components/content/comparison-provider";
 import styles from "./catalog-layout.module.css";
 import { HotelIcon, LocationIcon } from "@/components/layout/site-icons";
 
@@ -84,22 +83,6 @@ export function HotelCard({
   ]
     .filter(Boolean)
     .join("، ");
-  const comparisonItem: ComparisonItem = {
-    id: `hotel:${slug}`,
-    kind: "hotel",
-    title: name,
-    href,
-    imageUrl: mainImage,
-    price: "تماس بگیرید",
-    fields: [
-      { label: "مقصد", value: `${destination}، ${country}` },
-      { label: "منطقه", value: region || "—" },
-      { label: "درجهٔ هتل", value: `${starRating} ستاره` },
-      { label: "امتیاز مهمان", value: guestRatingLabel || "ثبت نشده" },
-      { label: "نشانی", value: address || locationLabel },
-      { label: "معرفی", value: summary },
-    ],
-  };
   return (
     <article
       className={`${listLayout ? styles.hotelListCard : "catalog-card"} group border border-border bg-white shadow-[0_12px_32px_rgba(1,37,105,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(1,37,105,0.14)]`}
@@ -180,7 +163,6 @@ export function HotelCard({
             </strong>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <CompareToggle item={comparisonItem} />
             <Link
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-strong px-4 text-sm font-black text-white transition hover:bg-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent"
               href={href}
