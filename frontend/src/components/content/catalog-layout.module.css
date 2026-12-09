@@ -450,7 +450,7 @@
   .tourCard[data-country-tour-row] .countryResultMain .photo:empty { display: none; }
   .tourCard[data-country-tour-row] .tourInformation { padding: 16px; }
   .tourCard[data-country-tour-row] .tourInformation h2 { margin: 0; color: var(--brand); font-size: 14px; font-weight: 700; font-variation-settings: "wght" 700; line-height: 22px; }
-  .tourCard[data-country-tour-row] .tourInformation .mobileTourSummary { display: block; margin-top: 10px; color: #526581; font-size: 12px; font-weight: 400; line-height: 21.6px; text-align: center; }
+  .tourCard[data-country-tour-row] .tourInformation .mobileTourSummary { display: block; margin-top: 10px; color: #526581; font-size: 12px; font-weight: 400; line-height: 21.6px; text-align: justify; text-align-last: right; }
   .tourCard[data-country-tour-row] .facts, .tourCard[data-country-tour-row] .tourInformation > .price { display: none; }
   .tourCard[data-country-tour-row] .dateToggle { justify-content: flex-start; gap: 10px; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 0; background: var(--brand); color: white; font-size: 13px; font-weight: 700; line-height: 24px; }
   .tourCard[data-country-tour-row] .dateDesktopLabel, .tourCard[data-country-tour-row] .dateFullText { display: none; }
