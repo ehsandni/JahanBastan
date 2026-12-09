@@ -26,8 +26,9 @@
 }
 @media (max-width: 639px) {
   .hero { padding-block: 24px; }
-  .heroImage { aspect-ratio: 16 / 9; margin-block-end: 20px; border-radius: 16px; }
-  .hero h1 { gap: 10px; }
+  .hero > :global(.site-container) { padding-inline: 0; }
+  .heroImage { aspect-ratio: 16 / 9; margin-block-end: 20px; border-radius: 0; }
+  .hero h1 { gap: 10px; padding-inline: var(--container-gutter); }
   .hero .flag { width: 32px; height: 23px; }
   .container { padding-block: 20px 32px; }
   .page .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
