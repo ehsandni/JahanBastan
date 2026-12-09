@@ -430,7 +430,7 @@
   .hotelListIntro, .hotelDesktopPagination { display: none; }
 }
 
-.mobileTourSummary, .dateMobileLabel, .dateMobileParts, .mobileDateHeader, .mobileDateAction, .mobileCountryGuide { display: none; }
+.mobileTourSummary, .dateMobileLabel, .dateMobileParts, .mobileDateHeader, .mobileDateAction, .mobileCountryGuide, .dateToggleIcon { display: none; }
 .dateRangePrice small, .datePoint .dateFullText { font: inherit; color: inherit; }
 @media (max-width: 639px) {
   .countryPage { padding-top: 32px; background: white; }
@@ -455,7 +455,11 @@
   .tourCard[data-country-tour-row] .dateToggle { justify-content: flex-start; gap: 10px; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 0; background: var(--brand); color: white; font-size: 13px; font-weight: 700; line-height: 24px; }
   .tourCard[data-country-tour-row] .dateDesktopLabel, .tourCard[data-country-tour-row] .dateFullText { display: none; }
   .tourCard[data-country-tour-row] .dateMobileLabel { display: inline; }
-  .tourCard[data-country-tour-row] .dateToggle::after { margin-inline: auto 0; }
+  .tourCard[data-country-tour-row] .dateToggle::after { display: none; }
+  .tourCard[data-country-tour-row] .dateToggleIcon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; margin-inline-start: auto; border: 1px solid rgb(255 255 255 / 25%); border-radius: 50%; background: rgb(255 255 255 / 8%); }
+  .tourCard[data-country-tour-row] .dateToggleIcon svg { transition: transform 180ms ease; }
+  .tourCard[data-country-tour-row] .dateDisclosure[open] .dateToggleIcon svg { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .tourCard[data-country-tour-row] .dateToggleIcon svg { transition: none; } }
   .tourCard[data-country-tour-row] .dateDisclosure summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
   .tourCard[data-country-tour-row] .dateBody { padding: 16px 12px; background: #f6f8fc; }
   .tourCard[data-country-tour-row] .dateHeading { margin-bottom: 12px; font-size: 14px; font-weight: 700; line-height: 24px; }

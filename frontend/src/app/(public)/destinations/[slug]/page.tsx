@@ -15,6 +15,8 @@ import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { formatCurrency } from "@/lib/currency";
 import { findCountryImageId } from "@/lib/country-name";
 import { formatPersianDate } from "@/lib/persian-date";
+import { CalendarIcon, CompassIcon, LocationIcon } from "@/components/layout/site-icons";
+import styles from "./destination-detail.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
 type Destination = {
@@ -98,7 +100,8 @@ export default async function DestinationPage({ params }: Props) {
 
   return (
     <>
-      <section className="relative mx-auto min-h-[30rem] max-w-[96rem] overflow-hidden bg-brand sm:mt-3 sm:rounded-[2rem]">
+      <section className={`${styles.hero} relative mx-auto min-h-[30rem] max-w-[96rem] overflow-hidden bg-brand sm:mt-3 sm:rounded-[2rem]`}>
+        <div className={styles.heroMedia}>
         {item.imageId ? (
           <Image
             alt={item.title}
@@ -109,17 +112,18 @@ export default async function DestinationPage({ params }: Props) {
             src={`${PUBLIC_API_BASE_URL}/media/${item.imageId}`}
           />
         ) : null}
-        <div className="absolute inset-0 bg-gradient-to-l from-brand/95 via-brand/55 to-brand/10" />
-        <Container className="relative flex min-h-[30rem] items-end py-10 text-white sm:py-14">
+        <div className={`${styles.heroShade} absolute inset-0 bg-gradient-to-l from-brand/95 via-brand/55 to-brand/10`} />
+        </div>
+        <Container className={`${styles.heroContent} relative flex min-h-[30rem] items-end py-10 text-white sm:py-14`}>
           <div className="max-w-2xl">
-            <Badge className="inline-flex items-center gap-2" variant="accent">
+            <Badge className={`${styles.countryBadge} inline-flex items-center gap-2`} variant="accent">
               <CountryFlag country={item.country} imageId={countryFlagImageId} />
               {item.country}
               {item.city ? `، ${item.city}` : ""}
             </Badge>
             <h1 className="mt-5 text-4xl font-black sm:text-6xl">{item.title}</h1>
-            <p className="mt-4 max-w-xl leading-8 text-white/80">{item.summary}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <p className={`${styles.heroSummary} mt-4 max-w-xl leading-8 text-white/80`}>{item.summary}</p>
+            <div className={`${styles.heroActions} mt-7 flex flex-wrap gap-3`}>
               <ButtonLink href={`/tours/?destination=${encodeURIComponent(slug)}`}>
                 مشاهده تورهای این مقصد
               </ButtonLink>
@@ -135,39 +139,48 @@ export default async function DestinationPage({ params }: Props) {
         </Container>
       </section>
 
-      <Container className="py-10 sm:py-14">
-        <section className="grid gap-4 sm:grid-cols-3">
-          <Card className="p-5 text-center">
+      <Container className={`${styles.content} py-10 sm:py-14`}>
+        <section className={`${styles.facts} grid gap-4 sm:grid-cols-3`} aria-label="اطلاعات کاربردی مقصد">
+          <Card className={`${styles.fact} p-5 text-center`}>
+            <LocationIcon className={styles.factIcon} />
             <p className="text-xs text-muted">کشور</p>
             <p className="mt-2 inline-flex items-center gap-2 text-lg font-black"><CountryFlag className="h-5 w-8" country={item.country} imageId={countryFlagImageId} />{item.country}</p>
           </Card>
-          <Card className="border-accent bg-surface-muted p-5 text-center">
+          <Card className={`${styles.fact} border-accent bg-surface-muted p-5 text-center`}>
+            <CalendarIcon className={styles.factIcon} />
             <p className="text-xs text-muted">بهترین زمان سفر</p>
             <p className="mt-2 text-lg font-black">
               {item.bestTravelTime || "تمام سال"}
             </p>
           </Card>
-          <Card className="p-5 text-center">
+          <Card className={`${styles.guideFact} p-5 text-center`}>
             <p className="text-xs text-muted">نوع راهنما</p>
             <p className="mt-2 text-lg font-black">راهنمای کامل مقصد</p>
           </Card>
         </section>
 
-        <div className="mt-8 grid gap-7 lg:grid-cols-[1.2fr_.8fr]">
-          <Card as="article">
+        <nav className={styles.sectionNav} aria-label="بخش‌های راهنمای مقصد">
+          <a href="#destination-introduction">معرفی مقصد</a>
+          <a href="#destination-attractions">جاذبه‌ها</a>
+          <a href="#destination-travel-tips">نکات سفر</a>
+          <a href="#related-hotels-title">هتل‌ها</a>
+          <a href="#page-comments">دیدگاه‌ها</a>
+        </nav>
+        <div className={`${styles.guideGrid} mt-8 grid gap-7 lg:grid-cols-[1.2fr_.8fr]`}>
+          <Card as="article" className={styles.article} id="destination-introduction">
             <h2 className="text-2xl font-black">معرفی {item.title}</h2>
             <RichText className="mt-4" content={item.description} />
           </Card>
-          <div className="grid gap-5">
-            <Card>
-              <h2 className="text-xl font-black">جاذبه‌ها</h2>
+          <div className={`${styles.guideAside} grid gap-5`}>
+            <Card className={styles.guideCard} id="destination-attractions">
+              <h2 className="text-xl font-black"><CompassIcon className={styles.sectionIcon} />جاذبه‌ها</h2>
               <RichText
                 className="mt-3"
                 content={item.attractions || "اطلاعاتی ثبت نشده است."}
               />
             </Card>
-            <Card className="border-accent bg-surface-muted">
-              <h2 className="text-xl font-black">نکات سفر</h2>
+            <Card className={`${styles.guideCard} border-accent bg-surface-muted`} id="destination-travel-tips">
+              <h2 className="text-xl font-black"><LocationIcon className={styles.sectionIcon} />نکات سفر</h2>
               <RichText
                 className="mt-3"
                 content={item.travelTips || "اطلاعاتی ثبت نشده است."}
@@ -176,7 +189,7 @@ export default async function DestinationPage({ params }: Props) {
           </div>
         </div>
 
-        <section className="mt-12" aria-labelledby="related-tours-title">
+        <section className={`${styles.related} mt-12`} aria-labelledby="related-tours-title">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-sm font-bold text-accent-strong">تورهای پیشنهادی</p>
@@ -232,7 +245,7 @@ export default async function DestinationPage({ params }: Props) {
           )}
         </section>
 
-        <section className="mt-12" aria-labelledby="related-hotels-title">
+        <section className={`${styles.related} mt-12`} aria-labelledby="related-hotels-title">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-sm font-bold text-accent-strong">اقامت منتخب</p>

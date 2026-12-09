@@ -90,6 +90,7 @@ export function TourResultDates({
         <span className={styles.dateToggle}>
           <span className={styles.showDates}><span className={styles.dateDesktopLabel}>مشاهده تاریخ‌ها</span>{mobileCountry && <span className={styles.dateMobileLabel}>مشاهده بازه‌های سفر</span>}</span>
           <span className={styles.hideDates}><span className={styles.dateDesktopLabel}>بستن تاریخ‌ها</span>{mobileCountry && <span className={styles.dateMobileLabel}>بستن بازه‌های سفر</span>}</span>
+          {mobileCountry && <span className={styles.dateToggleIcon} aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span>}
         </span>
       </summary>
       <div className={styles.dateBody}>

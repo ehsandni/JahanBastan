@@ -9,6 +9,7 @@ import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { isCommentablePage, normalizedPagePath } from "@/lib/reviews/page-path";
 
 import { Container } from "../ui/container";
+import { ChatIcon } from "../layout/site-icons";
 
 type PageReview = {
   id: number;
@@ -124,7 +125,7 @@ export function PageComments() {
   const loginHref = `/account/?returnTo=${encodeURIComponent(`${pagePath}#page-comments`)}`;
 
   return (
-    <section className={styles.section} id="page-comments" aria-labelledby="page-comments-title">
+    <section className={styles.section} id="page-comments" aria-labelledby="page-comments-title" data-destination={/^\/destinations\/[^/]+\/$/.test(pagePath) ? true : undefined}>
       <Container>
         <div className={styles.panel}>
           <div className={styles.heading}>
@@ -133,7 +134,7 @@ export function PageComments() {
               <h2 id="page-comments-title">دیدگاه مسافران</h2>
               <p className="mt-2 text-sm leading-7 text-muted">نظرها پس از بررسی مدیریت منتشر می‌شوند.</p>
             </div>
-            <div className={styles.rating}>
+            <div className={styles.rating} data-empty={!reviews.length ? true : undefined}>
               <strong className="block text-xl font-black">{reviews.length ? average.toLocaleString("fa-IR", { maximumFractionDigits: 1 }) : "—"} ★</strong>
               <span className="text-xs font-bold">{reviews.length.toLocaleString("fa-IR")} نظر تأییدشده</span>
             </div>
@@ -155,7 +156,7 @@ export function PageComments() {
                 </article>
               ))}
               {!reviews.length ? (
-                <div className={styles.empty}><strong>اولین تجربه را شما بنویسید</strong><p>هنوز دیدگاهی منتشر نشده است. تجربهٔ شما به انتخاب دیگر مسافران کمک می‌کند.</p></div>
+                <div className={styles.empty}><span className={styles.emptyIcon} aria-hidden="true"><ChatIcon width={24} height={24} /></span><strong>اولین تجربه را شما بنویسید</strong><p>هنوز دیدگاهی منتشر نشده است. تجربهٔ شما به انتخاب دیگر مسافران کمک می‌کند.</p></div>
               ) : null}
             </div>
 

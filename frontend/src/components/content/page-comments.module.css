@@ -12,10 +12,35 @@
 .compose { align-self: start; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
 .panel :is(input, select, textarea) { width: 100%; min-width: 0; font-size: 16px; }
 .panel :is(input, select, textarea, button, a):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.emptyIcon { display: none; }
 @media (max-width: 767px) {
   .section { padding-block: 24px; }
   .content { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block-start: 16px; }
   .panel { padding: 16px; border-radius: 16px; }
   .rating { width: 100%; justify-content: space-between; }
   .compose { padding: 16px; }
+}
+
+@media (max-width: 639px) {
+  .section[data-destination] { padding-block: 32px; background: #f7f9fc; scroll-margin-block-start: 96px; }
+  .section[data-destination] > div { padding-inline: 20px; }
+  .section[data-destination] .panel { padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .section[data-destination] .heading { display: block; padding-block-end: 20px; border: 0; }
+  .section[data-destination] .eyebrow { font-size: 12px; line-height: 22px; color: #62728c; }
+  .section[data-destination] .heading h2 { margin-block-start: 6px; font-size: 23px; line-height: 1.6; font-weight: 800; }
+  .section[data-destination] .heading > div > p:last-child { margin-block-start: 8px; color: #526581; font-size: 13px; line-height: 24px; }
+  .section[data-destination] .rating { display: inline-flex; width: auto; gap: 12px; margin-block-start: 16px; padding: 8px 12px; background: white; border: 1px solid var(--border); border-radius: 10px; }
+  .section[data-destination] .rating[data-empty] > strong { display: none; }
+  .section[data-destination] .content { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block-start: 0; }
+  .section[data-destination] .empty { padding: 24px 20px; border: 1px solid var(--border); border-radius: 16px; background: white; text-align: center; }
+  .section[data-destination] .emptyIcon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 14px; background: var(--brand-soft); color: var(--brand); }
+  .section[data-destination] .empty strong { display: block; font-size: 16px; line-height: 28px; font-weight: 700; }
+  .section[data-destination] .empty p { margin-block-start: 8px; color: #526581; font-size: 14px; line-height: 26px; }
+  .section[data-destination] .compose { padding: 20px 16px; border-radius: 16px; background: white; }
+  .section[data-destination] .compose h3 { font-size: 18px; line-height: 30px; }
+  .section[data-destination] .compose p { font-size: 14px; line-height: 26px; }
+  .section[data-destination] .compose :is(a,button,select,input) { min-height: 48px; }
+  .section[data-destination] .compose a { font-size: 14px; }
+  .section[data-destination] .content article { padding: 16px; border-radius: 16px; }
+  .section[data-destination] .content article p { color: #435571; font-size: 15px; line-height: 28px; }
 }
