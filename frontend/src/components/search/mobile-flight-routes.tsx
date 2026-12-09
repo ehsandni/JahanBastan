@@ -44,6 +44,7 @@ export function MobileFlightRoutes({ cards }: { cards: ShowcaseCard[] }) {
             <div><small>مقصد</small><strong>{route.destination}</strong><span>{route.destinationCode}</span></div>
           </div>
           <div className={styles.price}><small>شروع قیمت از</small><strong>{Number.isFinite(amountOf(card)) ? formatCurrency(route.amount, route.currency) : "استعلام قیمت"}</strong></div>
+          <span className={styles.action}>جست‌وجوی پرواز<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6M21 12H9" /></svg></span>
         </Link>;
       })}
     </div>

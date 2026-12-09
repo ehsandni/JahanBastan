@@ -17,6 +17,8 @@
   .routeSymbol svg { position: relative; flex-shrink: 0; box-sizing: content-box; width: 24px; height: 24px; padding-inline: 4px; background: white; }
   .price { display: grid; gap: 4px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e5eaf2; }
   .price strong { font-size: 18px; line-height: 30px; font-weight: 700; }
+  .action { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; padding: 8px 12px; border-radius: 8px; background: var(--brand); color: white; font-size: 12px; line-height: 1.8; font-weight: 700; }
+  .action svg { flex-shrink: 0; }
   .filters button:focus-visible, .card:focus-visible, .track:focus-visible { outline: 2px solid #193d76; outline-offset: -2px; }
   .section > p { padding-block: 16px; color: #526581; }
 }
