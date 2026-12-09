@@ -82,7 +82,7 @@ test("manual scrolling updates the current section and pins the row without chan
 
 test("deep links initialize the requested mobile section while desktop never scrolls or pins", () => {
   for (const mobile of [true, false]) {
-    const h = harness({ mobile, hash: "#page-comments" });
+    const h = harness({ mobile, hash: "#related-hotels-title" });
     h.render(); h.mount();
     assert.equal(h.movements.length, mobile ? 1 : 0);
     assert.equal(h.render().props["data-pinned"], mobile ? true : undefined);

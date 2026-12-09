@@ -9,7 +9,6 @@ import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { isCommentablePage, normalizedPagePath } from "@/lib/reviews/page-path";
 
 import { Container } from "../ui/container";
-import { ChatIcon } from "../layout/site-icons";
 
 type PageReview = {
   id: number;
@@ -156,7 +155,7 @@ export function PageComments() {
                 </article>
               ))}
               {!reviews.length ? (
-                <div className={styles.empty}><span className={styles.emptyIcon} aria-hidden="true"><ChatIcon width={24} height={24} /></span><strong>اولین تجربه را شما بنویسید</strong><p>هنوز دیدگاهی منتشر نشده است. تجربهٔ شما به انتخاب دیگر مسافران کمک می‌کند.</p></div>
+                <div className={styles.empty}><span className={styles.emptyIcon} aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7 18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-4 3v-3Z" /><path d="M7.5 8h9M7.5 12h6" /></svg></span><strong>اولین تجربه را شما بنویسید</strong><p>هنوز دیدگاهی منتشر نشده است. تجربهٔ شما به انتخاب دیگر مسافران کمک می‌کند.</p></div>
               ) : null}
             </div>
 

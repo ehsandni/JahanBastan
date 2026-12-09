@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
-import { BookIcon, ChatIcon, CompassIcon, HotelIcon, LocationIcon } from "@/components/layout/site-icons";
+import { BookIcon, CompassIcon, HotelIcon, LocationIcon } from "@/components/layout/site-icons";
 import styles from "./destination-section-navigation.module.css";
 
 const sections = [
@@ -9,7 +9,6 @@ const sections = [
   { id: "destination-attractions", label: "جاذبه‌ها", Icon: CompassIcon },
   { id: "destination-travel-tips", label: "نکات سفر", Icon: LocationIcon },
   { id: "related-hotels-title", label: "هتل‌ها", Icon: HotelIcon },
-  { id: "page-comments", label: "دیدگاه‌ها", Icon: ChatIcon },
 ];
 
 function headerHeight() {
