@@ -7,6 +7,7 @@
 .media { min-width: 0; }
 .mobileLocation, .mobileDetails { display: none; }
 .mobileCover, .mobileRoomMeta { display: none; }
+.mobileCover.galleryFallback { display: none; }
 .hotelInfo, .prices { min-width: 0; }
 .hotelHeading { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; }
 .hotelHeading h3 { margin: 0; font-size: 1.02rem; font-weight: 800; overflow-wrap: anywhere; }
