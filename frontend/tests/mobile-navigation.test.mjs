@@ -19,16 +19,17 @@ function render(pathname) {
   return renderToStaticMarkup(jsx.jsx(compiled.exports.MobileBottomNav, {}));
 }
 
-test("bottom navigation exposes five real destinations and an in-page search link", () => {
+test("bottom navigation keeps wide search and four phone destinations without payment", () => {
   const html = render("/");
   const [wide, phone] = html.split("</nav>");
-  for (const nav of [wide, phone]) {
-    assert.equal((nav.match(/<a /g) ?? []).length, 5);
+  for (const [nav, count] of [[wide, 5], [phone, 4]]) {
+    assert.equal((nav.match(/<a /g) ?? []).length, count);
     assert.equal((nav.match(/aria-current="page"/g) ?? []).length, 1);
-    assert.equal((nav.match(/data-prefetch="false"/g) ?? []).length, 5);
+    assert.equal((nav.match(/data-prefetch="false"/g) ?? []).length, count);
   }
   assert.ok(wide.includes('href="/#trip-search"'));
-  for (const href of ["/", "/destinations/", "/payment/", "/contact/", "/account/"]) {
+  assert.ok(!phone.includes('href="/payment/"'));
+  for (const href of ["/", "/destinations/", "/contact/", "/account/"]) {
     assert.ok(phone.includes(`href="${href}"`));
   }
 });

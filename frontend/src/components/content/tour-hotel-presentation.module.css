@@ -5,6 +5,8 @@
 }
 
 .media { min-width: 0; }
+.mobileLocation, .mobileDetails { display: none; }
+.mobileCover, .mobileRoomMeta { display: none; }
 .hotelInfo, .prices { min-width: 0; }
 .hotelHeading { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; }
 .hotelHeading h3 { margin: 0; font-size: 1.02rem; font-weight: 800; overflow-wrap: anywhere; }
@@ -256,4 +258,52 @@
   .rateGrid.sixRateGrid { scroll-snap-type: x proximity; gap: .6rem; padding-block-end: .6rem; }
   .rateTile { border-radius: .85rem; scroll-snap-align: start; }
   .galleryArrow, .rateControl button { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+@media (max-width: 639px) {
+  :global([data-tour-hotel-main]) .hotelCardAccent { border: 0; border-radius: 24px; background: var(--surface); box-shadow: 0 2px 6px rgb(1 37 105 / 8%); }
+  :global([data-tour-hotel-main]) .hotelCardAccent::before { display: none; }
+  :global([data-tour-hotel-main]) .presentation { gap: 0; padding: 0; border-radius: 0; background: var(--surface); }
+  :global([data-tour-hotel-main]) .desktopGallery { display: none; }
+  :global([data-tour-hotel-main]) .mobileCover { display: block; }
+  :global([data-tour-hotel-main]) .mobileCover.galleryFallback { display: grid; }
+  :global([data-tour-hotel-main]) .galleryStage { height: 190px; aspect-ratio: auto; border-radius: 16px 16px 0 0; }
+  :global([data-tour-hotel-main]) .hotelInfo { padding: 18px 16px 0; }
+  :global([data-tour-hotel-main]) .hotelHeading { flex-direction: column; align-items: flex-start; gap: 18px; }
+  :global([data-tour-hotel-main]) .rating { order: -1; color: #a76e00; }
+  :global([data-tour-hotel-main]) .rating svg { width: 18px; height: 18px; }
+  :global([data-tour-hotel-main]) .rating > span { gap: 8px; }
+  :global([data-tour-hotel-main]) .rating :global(.fill-amber-400) { color: #a36900; fill: currentColor; }
+  :global([data-tour-hotel-main]) .hotelHeading h3 { font-size: 22px; line-height: 1.5; font-weight: 800; }
+  :global([data-tour-hotel-main]) .locationRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  :global([data-tour-hotel-main]) .desktopLocation { display: none; }
+  :global([data-tour-hotel-main]) .mobileLocation { display: inline-flex; align-items: center; gap: 6px; }
+  :global([data-tour-hotel-main]) .mobileLocation svg { width: 16px; height: 16px; flex-shrink: 0; }
+  :global([data-tour-hotel-main]) .location { margin: 0; color: var(--brand); font-size: 12px; font-weight: 400; }
+  :global([data-tour-hotel-main]) .mobileDetails { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12px; color: var(--brand); white-space: nowrap; }
+  :global([data-tour-hotel-main]) .mobileDetails > span { text-decoration: underline; text-underline-offset: 4px; }
+  :global([data-tour-hotel-main]) .mobileDetails > svg { flex-shrink: 0; }
+  :global([data-tour-hotel-main]) .mealLabel { display: inline-flex; align-items: center; gap: 4px; }
+  :global([data-tour-hotel-main]) .mobileRoomMeta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding-top: 12px; font-size: 13px; line-height: 1.8; }
+  :global([data-tour-hotel-main]) .mobileRoomMeta > div { display: grid; gap: 3px; }
+  :global([data-tour-hotel-main]) .mobileRoomMeta dt { color: var(--muted); font-size: 12px; }
+  :global([data-tour-hotel-main]) .mobileRoomMeta dd { margin: 0; color: var(--brand); overflow-wrap: anywhere; }
+  :global([data-tour-hotel-main]) .prices { padding: 14px 0 0; }
+  :global([data-tour-hotel-main]) .prices > details > summary { min-height: 56px; padding: 14px 16px; font-size: 14px; }
+  :global([data-tour-hotel-main]) .prices .rateGrid { margin: 16px; }
+  :global([data-tour-hotel-main]) .amenities, :global([data-tour-hotel-main]) .badges { display: none; }
+  :global([data-tour-hotel-main]) .rateGrid,
+  :global([data-tour-hotel-main]) .rateGrid.sixRateGrid { grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; padding: 0; }
+  :global([data-tour-hotel-main]) .rateTile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 14px 12px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; text-align: start; background: var(--surface); }
+  :global([data-tour-hotel-main]) .rateTile:last-child { border-bottom: 0; }
+  :global([data-tour-hotel-main]) .rateTile[data-active="true"] { background: var(--brand-soft); }
+  :global([data-tour-hotel-main]) .rateTile[data-primary="true"]:not([data-active="true"]) { background: var(--surface); }
+  :global([data-tour-hotel-main]) .rateLabel { font-size: 13px; line-height: 1.8; color: var(--brand); font-weight: 700; }
+  :global([data-tour-hotel-main]) .ratePrice { grid-area: 2 / 1 / auto / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-height: 0; font-size: 16px; line-height: 1.8; }
+  :global([data-tour-hotel-main]) .ratePrice :is(strong,b) { font-size: 18px; font-weight: 600; }
+  :global([data-tour-hotel-main]) .rateControl { grid-area: 1 / 2; gap: 8px; border: 0; background: transparent; margin: 0; }
+  :global([data-tour-hotel-main]) .rateControl button { flex: none; width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 6px; color: var(--brand); background: var(--surface); font-size: 18px; }
+  :global([data-tour-hotel-main]) .rateControl button:first-child { background: var(--brand); color: var(--surface); }
+  :global([data-tour-hotel-main]) .rateControl output { min-width: 16px; font-size: 13px; }
+  :global([data-tour-hotel-main]) .hotelCardAccent:has(details:not([open])) .inlineBooking { display: none; }
 }

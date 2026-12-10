@@ -1,0 +1,31 @@
+.root { display: none; }
+@media (max-width: 639px) {
+  .root { display: block; padding: 20px 16px 32px; color: var(--brand); }
+  .root h1 { margin: 0 0 20px; font-size: 20px; line-height: 1.6; font-weight: 700; }
+  .search { position: relative; display: flex; align-items: center; gap: 12px; height: 48px; margin-bottom: 16px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: #f7f9fc; }
+  .search svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .root .search input[type="search"], .root .search input[type="search"]:hover, .root .search input[type="search"]:focus-visible { width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none; background: transparent; background-image: none; box-shadow: none; color: var(--brand); font: inherit; font-size: 16px; font-weight: 400; appearance: none; }
+  .search:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .search:focus-within { border-color: var(--brand); background: #f0f5fd; }
+  .search input::placeholder { color: var(--muted); opacity: 1; }
+  .grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+  .country { display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 154px; padding: 16px 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 1px 3px rgb(1 37 105 / 15%); text-align: center; font-size: 14px; line-height: 1.7; }
+  .country:focus-visible, .country[aria-current="page"] { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .flag { position: relative; display: block; width: min(74px,100%); aspect-ratio: 1; overflow: hidden; border-radius: 50%; border: 1px solid var(--border); box-shadow: 0 2px 3px rgb(1 37 105 / 20%); }
+  .flag::after { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(ellipse at 34% 15%,rgb(255 255 255 / 70%),transparent 44%),linear-gradient(transparent 65%,rgb(0 0 0 / 20%)); content: ""; pointer-events: none; }
+  .flag img { object-fit: cover; }
+  .flag svg { width: 100%; height: 100%; }
+  .results { margin-top: 24px; scroll-margin-top: 100px; }
+  .results h2 { margin-bottom: 12px; font-size: 18px; font-weight: 600; }
+  .results a { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .countryPage { padding: 12px 12px 32px; }
+  .countryPage h1 { margin-bottom: 20px; font-size: 20px; font-weight: 700; }
+  .destinationGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .destinationCard { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 1px 3px rgb(1 37 105 / 16%); }
+  .destinationCard:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+  .destinationImage { position: relative; aspect-ratio: 1.7; display: grid; place-items: center; background: var(--surface-muted); color: var(--muted); font-size: 12px; }
+  .destinationImage img { object-fit: cover; }
+  .destinationCopy { display: grid; gap: 12px; padding: 12px; }
+  .destinationCopy h2 { margin: 0; font-size: 14px; line-height: 1.6; font-weight: 500; }
+  .destinationCopy > span { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.7; }
+}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MobileDestinationDirectory } from "@/components/content/mobile-destination-directory";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -57,8 +58,8 @@ export default async function DestinationsPage({
     return matchesCountry && matchesSearch;
   });
   const countryFlagImageIds = createCountryImageMap(countryFilters);
-  return <><PageIntro compact title="مقاصد گردشگری" description="مقصدهای منتشرشده را بررسی و راهنمای کامل هر شهر و کشور را مطالعه کنید." />
-    <section data-destination-directory className="py-12 sm:py-16"><Container className={catalogStyles.catalogContainer}>
+  return <><MobileDestinationDirectory countries={countryFilters.map(item => ({ id: item.id, slug: item.slug, name: normalizeCountryName(item.name), imageId: item.imageId }))} destinations={payload.items} selectedCountry={country} /><div className="hidden sm:block"><PageIntro compact title="مقاصد گردشگری" description="مقصدهای منتشرشده را بررسی و راهنمای کامل هر شهر و کشور را مطالعه کنید." /></div>
+    <section data-destination-directory className="hidden py-12 sm:block sm:py-16"><Container className={catalogStyles.catalogContainer}>
       <div className="mb-10">
         <div className="mb-4 flex items-center justify-between gap-4"><h2 className="text-2xl font-black">فیلتر بر اساس کشور</h2>{country ? <Link className="font-bold text-brand" href="/destinations/">نمایش همه</Link> : null}</div>
         <form action="/destinations/" className="mb-5 flex max-w-xl gap-2">

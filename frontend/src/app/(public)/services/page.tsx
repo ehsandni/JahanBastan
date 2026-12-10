@@ -1,3 +1,4 @@
+import { ResponsiveFaq } from "@/components/content/mobile-faq";
 import { MobileVisaHomeRedirect } from "@/components/search/mobile-visa-home-redirect";
 import { ResponsiveFilterPanel } from "@/components/content/responsive-filter-panel";
 import { CountryDirectory } from "@/components/content/country-directory";
@@ -454,7 +455,7 @@ export default async function ServicesPage({
                     <CountryDirectory title={`${transportLabel} بر اساس کشور`} label={transportLabel} countries={countryPayload.items} href={`/services/?type=${selectedType}`} offers={transportCatalogPayload.items.map((service) => ({ id: service.id, country: service.country ?? "", imageUrl: service.imageId ? `${PUBLIC_API_BASE_URL}/media/${service.imageId}` : destinationImages.get(service.destinationName?.toLocaleLowerCase("fa-IR") ?? "") ? `${PUBLIC_API_BASE_URL}/media/${destinationImages.get(service.destinationName?.toLocaleLowerCase("fa-IR") ?? "")}` : null, amount: service.basePrice, currency: service.currency }))} />
                     <TransportGuide content={selectedType === "train" ? guideSettings["transportTrainGuide"] : guideSettings["transportBusGuide"]} title={selectedType === "train" ? "راهنمای قطار" : "راهنمای اتوبوس"} />
                     {faqPayload.items.length ? (
-                      <section className="rounded-3xl border border-brand/15 bg-white p-5 shadow-sm sm:p-6">
+                      <ResponsiveFaq items={faqPayload.items}><section className="rounded-3xl border border-brand/15 bg-white p-5 shadow-sm sm:p-6">
                         <div><p className="text-xs font-black text-accent-strong">{"\u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u0631\u0632\u0631\u0648"}</p><h2 className="mt-1 text-xl font-black text-brand">{selectedType === "train" ? "\u0633\u0648\u0627\u0644\u0627\u062a \u0645\u062a\u062f\u0627\u0648\u0644 \u0642\u0637\u0627\u0631" : "\u0633\u0648\u0627\u0644\u0627\u062a \u0645\u062a\u062f\u0627\u0648\u0644 \u0627\u062a\u0648\u0628\u0648\u0633"}</h2></div>
                         <div className="mt-4 divide-y divide-border">
                           {faqPayload.items.map((faq, index) => (
@@ -464,7 +465,7 @@ export default async function ServicesPage({
                             </details>
                           ))}
                         </div>
-                      </section>
+                      </section></ResponsiveFaq>
                     ) : null}
                   </div>
                 )}

@@ -1,3 +1,4 @@
+import { MobileFaq } from "@/components/content/mobile-faq";
 import { FlightSearchEditor } from "@/components/search/flight-search-editor";
 import flightPageStyles from "./flight-page.module.css";
 import { redirect } from "next/navigation";
@@ -579,7 +580,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
               </TicketSelectionProvider>
             </div>
             ) : (
-              <div className="space-y-6"><TransportGuide content={guideSettings["transportFlightGuide"]} title={"\u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u062e\u0631\u06cc\u062f \u0628\u0644\u06cc\u062a \u0647\u0648\u0627\u067e\u06cc\u0645\u0627"} />{faqPayload.items.length ? <section className="rounded-3xl border border-brand/15 bg-white p-5 shadow-sm sm:p-6"><div><p className="text-xs font-black text-accent-strong">{"\u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u0631\u0632\u0631\u0648"}</p><h2 className="mt-1 text-xl font-black text-brand">{"\u0633\u0648\u0627\u0644\u0627\u062a \u0645\u062a\u062f\u0627\u0648\u0644 \u067e\u0631\u0648\u0627\u0632"}</h2></div><div className="mt-4 divide-y divide-border">{faqPayload.items.map((faq, index) => <details className="group py-3" key={faq.id} open={index === 0}><summary className="cursor-pointer list-none font-black text-brand"><span className="ml-2 inline-grid size-6 place-items-center rounded-full bg-accent text-brand">+</span>{faq.question}</summary><p className="mr-8 mt-3 text-sm leading-7 text-muted">{faq.answer}</p></details>)}</div></section> : null}</div>
+              <div className="space-y-6"><TransportGuide content={guideSettings["transportFlightGuide"]} title={"\u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u062e\u0631\u06cc\u062f \u0628\u0644\u06cc\u062a \u0647\u0648\u0627\u067e\u06cc\u0645\u0627"} />{faqPayload.items.length ? <section className="hidden sm:block rounded-3xl border border-brand/15 bg-white p-5 shadow-sm sm:p-6"><div><p className="text-xs font-black text-accent-strong">{"\u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u0631\u0632\u0631\u0648"}</p><h2 className="mt-1 text-xl font-black text-brand">{"\u0633\u0648\u0627\u0644\u0627\u062a \u0645\u062a\u062f\u0627\u0648\u0644 \u067e\u0631\u0648\u0627\u0632"}</h2></div><div className="mt-4 divide-y divide-border">{faqPayload.items.map((faq, index) => <details className="group py-3" key={faq.id} open={index === 0}><summary className="cursor-pointer list-none font-black text-brand"><span className="ml-2 inline-grid size-6 place-items-center rounded-full bg-accent text-brand">+</span>{faq.question}</summary><p className="mr-8 mt-3 text-sm leading-7 text-muted">{faq.answer}</p></details>)}</div></section> : null}</div>
             )}
           </div>
           ) : (
@@ -589,6 +590,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
               <TransportGuide content={guideSettings["transportFlightGuide"]} title="راهنمای خرید بلیت هواپیما" />
             </div>
           )}
+          <MobileFaq items={faqPayload.items}/>
         </Container>
       </section>
     </>

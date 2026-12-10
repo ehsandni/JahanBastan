@@ -83,11 +83,19 @@ async function requestApiGet<T>(
   };
   let response: Response | undefined;
 
-  for (const baseUrl of [...new Set([API_BASE_URL, INTERNAL_API_BASE_URL])]) {
+  const origins = [...new Set([API_BASE_URL, INTERNAL_API_BASE_URL])];
+  // Give the local SSH tunnel time to reconnect; retry reads only.
+  const development = process.env.NODE_ENV === "development";
+  const attempts = development ? [...origins, ...origins] : origins;
+  for (const [index, baseUrl] of attempts.entries()) {
+    if (index >= origins.length) {
+      await new Promise(resolve => setTimeout(resolve, 750));
+      init.signal?.throwIfAborted();
+    }
     // Bound each upstream attempt, including reading the body, so a stalled
     // API cannot leave the public shell waiting indefinitely.
     init.signal?.throwIfAborted();
-    const timeout = AbortSignal.timeout(4_000);
+    const timeout = AbortSignal.timeout(development ? 12_000 : 4_000);
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
     try {
       const candidate = await fetch(`${baseUrl}${path}`, { ...requestInit, signal });

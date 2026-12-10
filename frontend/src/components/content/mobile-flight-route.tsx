@@ -4,10 +4,10 @@ import Image from "next/image";
 import { useId, useState } from "react";
 import styles from "../search/mobile-flight-preview.module.css";
 
-type Endpoint = { city: string; code?: string | null; time: string; dateTime?: string };
-type Props = { label: string; date?: string; carrier: string; logo?: string; flightNumber?: string | null; cabin?: string | null; duration?: string; baggage?: string | null; origin: Endpoint; destination: Endpoint };
+type Endpoint = { city: string; code?: string | null; airport?: string | null; time: string; dateTime?: string };
+type Props = { label: string; date?: string; carrier: string; logo?: string; flightNumber?: string | null; cabin?: string | null; aircraft?: string | null; duration?: string; baggage?: string | null; origin: Endpoint; destination: Endpoint };
 
-export function MobileFlightRoute({ label, date, carrier, logo, flightNumber, cabin, duration, baggage, origin, destination }: Props) {
+export function MobileFlightRoute({ label, date, carrier, logo, flightNumber, cabin, aircraft, duration, baggage, origin, destination }: Props) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const departure = origin.dateTime ? new Date(origin.dateTime) : null;
@@ -23,7 +23,7 @@ export function MobileFlightRoute({ label, date, carrier, logo, flightNumber, ca
       <div className={styles.endpoint}><time dir="ltr">{destination.time}</time><span>{destination.city} <bdi>{destination.code}</bdi></span></div>
     </div>
     <dl id={detailsId} hidden={!expanded} className={styles.flightDetails}>
-      {[["تاریخ پرواز", date], ["نوع بلیط", label], ["کلاس پروازی", cabin], ["شماره پرواز", flightNumber], ["بار مجاز", baggage]].map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value || "اعلام نشده"}</dd></div>)}
+      {[["تاریخ پرواز", date], ["نوع بلیط", label], ["کلاس پروازی", cabin], ["شماره پرواز", flightNumber], ["بار مجاز", baggage], ...(origin.airport ? [["فرودگاه مبدأ", origin.airport]] : []), ...(destination.airport ? [["فرودگاه مقصد", destination.airport]] : []), ...(aircraft ? [["هواپیما", aircraft]] : [])].map(([name, value]) => <div key={name}><dt>{name}</dt><dd><bdi>{value || "اعلام نشده"}</bdi></dd></div>)}
     </dl>
   </section>;
 }

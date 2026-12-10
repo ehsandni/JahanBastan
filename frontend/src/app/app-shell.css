@@ -1,5 +1,11 @@
 .app-bottom-nav, .app-brand-copy, .app-header-cart { display: none; }
 @media (max-width: 639px) {
+  .support-chat-widget { display: flex; flex-direction: column; align-items: flex-end; }
+  .support-chat-widget > button.support-chat-launcher { display: grid; place-items: center; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0 !important; border: 1px solid var(--brand); border-radius: 50%; background: var(--surface); color: var(--brand); box-shadow: 0 2px 6px rgb(1 37 105 / 14%); }
+  .support-chat-widget > button.support-chat-launcher > svg { position: absolute; inset: 0; display: block; width: 24px; height: 24px; margin: auto; transform: none; }
+  .support-chat-widget > button.support-chat-launcher > svg.support-chat-desktop-icon { display: none; }
+}
+@media (max-width: 639px) {
   .public-shell main > nav[aria-label="مسیر بازگشت"] { display: none; }
 }
 

@@ -1,7 +1,13 @@
 .rates { min-width: 0; }
 .rates > summary { display: none; }
+.hint { display: none; }
 @media (max-width: 639px) {
+  .chevron { flex-shrink: 0; transition: transform 160ms ease; }
+  .rates[open] .chevron { transform: rotate(180deg); }
+  .rates > .hint { display: grid; gap: 6px; padding: 14px 16px 0; margin: 0; font-size: 12px; line-height: 1.8; color: var(--muted); }
+  .hint strong { color: var(--brand); font-size: 13px; font-weight: 700; }
   .rates > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 14px 16px; background: var(--brand); color: white; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
   .rates > summary::-webkit-details-marker { display: none; }
   .rates > summary:focus-visible { outline: 2px solid white; outline-offset: -4px; }
 }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }

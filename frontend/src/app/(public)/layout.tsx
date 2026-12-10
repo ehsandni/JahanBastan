@@ -38,7 +38,7 @@ async function PublicLayoutContent({ children }: Readonly<{ children: React.Reac
       data-season={autumnThemeEnabled ? "autumn" : undefined}
     >
       {autumnThemeEnabled ? <AutumnDecor /> : null}
-      <a href="#main-content" className="fixed start-4 top-3 z-[100] -translate-y-24 rounded-lg bg-foreground px-4 py-2 text-background focus:translate-y-0">پرش به محتوای اصلی</a>
+      <a href="#main-content" className="fixed start-4 top-3 z-[100] hidden -translate-y-24 rounded-lg bg-foreground px-4 py-2 text-background focus:translate-y-0 sm:block">پرش به محتوای اصلی</a>
       <SiteHeader />
       <AppStatus />
       <ScrollRevealController />

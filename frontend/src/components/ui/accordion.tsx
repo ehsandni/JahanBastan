@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveFaq } from "@/components/content/mobile-faq";
 import { useState } from "react";
 import { RichText } from "@/components/content/rich-text";
 
@@ -13,7 +14,7 @@ export function Accordion({ items }: { items: ReadonlyArray<AccordionItem> }) {
   const [openId, setOpenId] = useState<string | null>(items[0]?.id ?? null);
 
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+    <ResponsiveFaq items={items.map(item => ({id:item.id, question:item.title, answer:item.content}))}><div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
       {items.map((item) => {
         const isOpen = openId === item.id;
         return (
@@ -36,6 +37,6 @@ export function Accordion({ items }: { items: ReadonlyArray<AccordionItem> }) {
           </section>
         );
       })}
-    </div>
+    </div></ResponsiveFaq>
   );
 }
