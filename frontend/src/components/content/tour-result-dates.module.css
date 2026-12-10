@@ -1,0 +1,42 @@
+.dateDisclosure > summary { display: block; cursor: pointer; list-style: none; }
+.dateToggle { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: .35rem .75rem; border-top: 1px solid #e3e8f4; border-radius: 0 0 .9rem .9rem; background: #e4ecf7; color: #102747; font-size: .72rem; font-weight: 700; }
+.dateDisclosure[open] .dateToggle { border-radius: 0; background: #102747; color: #fff; }
+.dateDisclosure summary::-webkit-details-marker { display: none; }
+.dateToggle::after { content: ""; width: .38rem; height: .38rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-inline-end: .18rem; }
+.dateDisclosure[open] .dateToggle::after { transform: rotate(225deg); }
+.dateDisclosure .hideDates, .dateDisclosure[open] .showDates { display: none; }
+.dateDisclosure[open] .hideDates { display: inline; }
+.dateDisclosure summary:focus-visible, .dateLink:focus-visible { outline: 2px solid #d33d7a; outline-offset: 2px; }
+.dateBody { padding: .55rem .75rem .7rem; background: #fff; }
+.dateBody .dateHeading { margin-bottom: .38rem; font-size: .74rem; font-weight: 750; color: #102747; }
+.dateRanges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .48rem; }
+.dateRange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #9db3ce;
+  border-radius: .65rem;
+  background: #edf2f9;
+  color: #102747;
+}
+.dateRange:hover, .dateRange:focus-visible { border-color: #6586af; }
+.dateRange:focus-visible { outline: 2px solid #6586af; outline-offset: 2px; }
+.datePoint {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  gap: .17rem;
+  padding: .5rem .22rem;
+  text-align: center;
+}
+.datePoint span { color: #415973; font-size: .65rem; }
+.datePoint :is(time, strong) { font-size: .77rem; line-height: 1.5; overflow-wrap: anywhere; }
+.datePoint time { font-weight: 650; }
+.dateArrow { align-self: center; color: #25466e; }
+.dateCardFooter { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; padding: .42rem .65rem; border-top: 1px solid #cdd9e8; font-size: .68rem; }
+.dateNights { display: inline-flex; align-items: center; gap: .25rem; border-radius: .35rem; border: 1px solid #b7c9df; padding-inline: .35rem; font-weight: 700; }
+.dateLink { display: inline-flex; align-items: center; min-height: 44px; margin-top: .15rem; color: #25466e; font-size: .7rem; font-weight: 700; }
+@media (max-width: 1100px) { .dateRanges { grid-template-columns: minmax(0, 1fr); } }

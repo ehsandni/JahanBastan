@@ -4,7 +4,7 @@ import tourStyles from "./structured-tour-content.module.css";
 type Fact = { label: string; value: ReactNode; icon: ReactNode; detail?: ReactNode };
 export function TourProfileFacts({ facts }: { facts: Fact[] }) {
   return (
-        <section aria-label="اطلاعات کلیدی تور" className={`grid gap-3 rounded-3xl border p-4 sm:grid-cols-2 lg:grid-cols-4 ${tourStyles.factsPanel}`}>
+        <section aria-label="اطلاعات کلیدی تور" className={`hidden gap-3 rounded-3xl border p-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 ${tourStyles.factsPanel}`}>
           {facts.map((fact) => (
             <div className={tourStyles.factCard} key={fact.label}>
               <div className="flex items-center gap-3">

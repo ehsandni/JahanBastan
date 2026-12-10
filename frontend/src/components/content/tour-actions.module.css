@@ -1,0 +1,14 @@
+.icon, .mobileLabel { display: none; }
+
+@media (max-width: 639px) {
+  .actions { grid-template-columns: minmax(0, 1fr); max-width: none; gap: 12px; }
+  .actions > :is(a, button) { min-height: 48px; gap: 10px; padding: 12px 16px; border: 1px solid var(--brand); border-radius: 10px; background: var(--surface); color: var(--brand); box-shadow: none; font-size: 14px; font-weight: 600; transition: background-color 160ms ease; }
+  .actions > a { background: var(--brand); color: var(--surface); }
+  .actions > a:hover { background: var(--brand); }
+  .actions > button:hover { background: var(--brand-soft); }
+  .actions > :is(a, button):active { opacity: .85; }
+  .actions > :is(a, button):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+  .desktopLabel { display: none; }
+  .mobileLabel { display: inline; }
+  .icon { display: block; width: 20px; height: 20px; flex-shrink: 0; }
+}

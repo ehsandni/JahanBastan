@@ -1,4 +1,10 @@
 import mobileStyles from "@/components/content/tour-mobile-detail.module.css";
+import { MobileFaq } from "@/components/content/mobile-faq";
+import flightTicketStyles from "@/components/content/tour-flight-tickets.module.css";
+import flightPreviewStyles from "@/components/search/mobile-flight-preview.module.css";
+import { MobileFlightRoute } from "@/components/content/mobile-flight-route";
+import { formatTravelDuration } from "@/lib/travel-duration";
+import { toPersianDigits } from "@/lib/persian-number";
 import { TourMobileNavigation } from "@/components/content/tour-mobile-navigation";
 import { CalendarIcon, CreditCardIcon } from "@/components/layout/site-icons";
 import { TourProfileFacts } from "@/components/content/tour-profile-facts";
@@ -19,7 +25,7 @@ import { TourActions } from "@/components/content/tour-actions";
 import { TourDetailTabs, type TourSection } from "@/components/content/tour-detail-tabs";
 import { TourDepartureCalendar } from "@/components/content/tour-departure-calendar";
 import { Container } from "@/components/ui/container";
-import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
+import { ApiError, apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { currencyLabel } from "@/lib/currency";
 import { findCountryImageId } from "@/lib/country-name";
 import { formatPersianDate, isoToJalaliInput } from "@/lib/persian-date";
@@ -280,7 +286,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function TourPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const item = await apiGet<Tour>(`/tours/${slug}`, { cache: "no-store" }).catch(() => null);
+  const item = await apiGet<Tour>(`/tours/${slug}`, { cache: "no-store" }).catch((error: unknown) => {
+    if (process.env.NODE_ENV === "development" && (!(error instanceof ApiError) || error.status !== 404)) throw error;
+    return null;
+  });
   if (!item && ["ayt", "ayt-copy", "ika-ayt-ika", "ika-ayt-ika-copy", "ayt-copy-2", "ayt-copy-3", "ika-ayt-ika-copy-copy", "ayt-copy-2-copy"].includes(slug)) {
     const parent = await apiGet<Tour>("/tours/copy-ayt-copy-2", { cache: "no-store" }).catch(() => null);
     if (parent && ["تور آنتالیا", "آنتالیا"].includes(parent.title)) permanentRedirect("/tours/copy-ayt-copy-2/#tour-dates");
@@ -577,6 +586,7 @@ export default async function TourPage({ params, searchParams }: Props) {
             ) : null}
           </main>
         </div>
+        <MobileFaq items={faqPayload.items}/>
         </div>
       </Container>
     </>
@@ -673,6 +683,24 @@ function TourFlightTickets({
   });
 
   return (
+    <>
+    <article className={`${flightPreviewStyles.card} ${flightTicketStyles.mobile}`} aria-label="اطلاعات پرواز رفت و برگشت" dir="rtl">
+      {flights.map((flight) => <MobileFlightRoute
+        key={flight.key}
+        label={flight.title}
+        date={flight.date ? toPersianDigits(isoToJalaliInput(flight.date).replace(/\/0/g, "/")) : undefined}
+        carrier={flight.airline || "شرکت هواپیمایی"}
+        logo={flight.airlineLogoImageId ? `${PUBLIC_API_BASE_URL}/media/${flight.airlineLogoImageId}` : undefined}
+        flightNumber={flight.number}
+        cabin={flight.travelClass}
+        aircraft={flight.aircraftName}
+        duration={formatTravelDuration(flight.departureTime, flight.arrivalTime) ?? undefined}
+        baggage={flight.baggageAllowanceKg != null ? `${flight.baggageAllowanceKg.toLocaleString("fa-IR")} کیلوگرم` : undefined}
+        origin={{ city: flight.originCity || "مبدأ", code: flight.originAirportCode, airport: flight.originAirport, time: flight.departureTime ? toPersianDigits(flight.departureTime.slice(0, 5)) : "—" }}
+        destination={{ city: flight.destinationCity || "مقصد", code: flight.destinationAirportCode, airport: flight.destinationAirport, time: flight.arrivalTime ? toPersianDigits(flight.arrivalTime.slice(0, 5)) : "—" }}
+      />)}
+    </article>
+    <div className={flightTicketStyles.desktop}>
     <section className="grid gap-2 md:grid-cols-2" aria-label="اطلاعات پرواز رفت و برگشت">
       <h2 className="text-sm font-black text-brand md:col-span-2">پروازهای رفت و برگشت</h2>
       {flights.map((flight) => {
@@ -714,6 +742,8 @@ function TourFlightTickets({
         );
       })}
     </section>
+    </div>
+    </>
   );
 }
 function Fact({ label, value }: { label: string; value: string }) {

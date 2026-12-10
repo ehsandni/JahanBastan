@@ -2,8 +2,8 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 
-import { formatPersianDate } from "@/lib/persian-date";
 import { isTourDepartureBookable, type TourDepartureAvailability } from "@/lib/tour-departure-availability";
+import mobileStyles from "./tour-mobile-detail.module.css";
 
 export type TourDepartureCalendarItem = TourDepartureAvailability & {
   id: number;
@@ -30,7 +30,8 @@ export function TourDepartureCalendar({ departures, initialDepartureId }: {
   }, []);
 
   return (
-    <section className="mx-auto w-full max-w-[48rem] scroll-mt-24 rounded-2xl border border-border bg-white p-3 sm:p-4" id="tour-dates" aria-label="اطلاعات پرواز">
+    <section className="mx-auto w-full max-w-[48rem] scroll-mt-24 sm:rounded-2xl sm:border sm:border-border sm:bg-white sm:p-4" id="tour-dates" aria-label="اطلاعات پرواز">
+      <div className={mobileStyles.hotelHeading}><h2>اطلاعات پرواز</h2></div>
       {selected?.flightDetails ?? <p className="text-sm text-muted">اطلاعات پرواز برای این نوبت هنوز ثبت نشده است.</p>}
     </section>
   );

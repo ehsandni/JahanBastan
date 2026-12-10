@@ -377,7 +377,7 @@ export function SupportChatWidget() {
   const registrationHref = `/account/?mode=register&next=${encodeURIComponent(accountPath)}`;
 
   return (
-    <div className="support-chat-widget fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(.75rem,env(safe-area-inset-right))] z-[90] sm:bottom-6 sm:right-6" dir="rtl"
+    <div className="support-chat-widget fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(.75rem,env(safe-area-inset-left))] right-auto z-[90] sm:bottom-6 sm:left-auto sm:right-6" dir="rtl"
       style={!open && launcherPosition ? { ...launcherPosition, right: "auto", bottom: "auto" } : undefined}
     >
       {open ? (
@@ -562,7 +562,8 @@ export function SupportChatWidget() {
         }}
         type="button"
       >
-        <ChatIcon className="block size-6 shrink-0 sm:size-8" />
+        <svg className="support-chat-mobile-headset hidden" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></svg>
+        <ChatIcon className="support-chat-desktop-icon block size-6 shrink-0 sm:size-8" />
         {customer && unread ? <span className="absolute -right-1 -top-1 size-4 rounded-full border-2 border-white bg-amber-400" aria-label="پاسخ جدید" /> : null}
       </button>
     </div>
