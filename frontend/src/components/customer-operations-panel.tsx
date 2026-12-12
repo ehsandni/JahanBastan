@@ -1,6 +1,9 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
+import { BrowserSelect } from "@/components/ui/browser-select";
 import Link from "next/link";
+import supportStyles from "./account-support-mobile.module.css";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
@@ -142,6 +145,7 @@ export function CustomerOperationsPanel() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [cancellations, setCancellations] = useState<Cancellation[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [requiresLogin, setRequiresLogin] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [removingBookingId, setRemovingBookingId] = useState<number | null>(null);
@@ -153,6 +157,7 @@ export function CustomerOperationsPanel() {
       ...options,
     });
     const body = (await response.json().catch(() => null)) as { detail?: string } | null;
+    if (response.status === 401) setRequiresLogin(true);
     if (!response.ok) throw new Error(body?.detail ?? "عملیات ناموفق بود.");
     return body;
   }, []);
@@ -165,6 +170,7 @@ export function CustomerOperationsPanel() {
         request("/account/cancellations"),
         request("/account/notifications"),
       ]);
+      setRequiresLogin(false);
       setBookings(bookingRows as Booking[]);
       setLeads(leadRows as Lead[]);
       setCancellations(cancellationRows as Cancellation[]);
@@ -280,7 +286,7 @@ export function CustomerOperationsPanel() {
   }
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className={supportStyles.operations + " space-y-6"} data-login-required={requiresLogin || undefined} dir="rtl">
       <header className="overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_18%_20%,rgba(99,166,255,.28),transparent_22rem),linear-gradient(135deg,#012569,#063b91)] p-6 text-white shadow-[0_20px_46px_rgba(1,37,105,.2)] sm:p-8">
         <p className="text-sm font-bold text-white/70">پیگیری شخصی سفر</p>
         <h1 className="mt-2 text-3xl font-black sm:text-4xl">درخواست‌ها، رزروها و اعلان‌ها</h1>
@@ -288,6 +294,12 @@ export function CustomerOperationsPanel() {
           وضعیت رزرو، پرداخت، بلیت و درخواست‌های خود را در یک نگاه ببینید.
         </p>
       </header>
+
+      {requiresLogin && <div className={supportStyles.loginPrompt}>
+        <h2>برای پیگیری، وارد حساب شوید</h2>
+        <p>رزروها، بلیت‌ها و درخواست‌های ثبت‌شده شما در این بخش نمایش داده می‌شوند.</p>
+        <Link href="/account/">ورود یا ساخت حساب <span aria-hidden="true">←</span></Link>
+      </div>}
 
       {notice ? (
         <p
@@ -396,12 +408,12 @@ export function CustomerOperationsPanel() {
                       </a>
                     ) : null}
                     {canPay ? (
-                      <Link
+                      <MobileInquiryAction label="تماس برای پیگیری پرداخت"><Link
                         className="rounded-xl bg-brand px-3 py-2 text-xs font-black text-white"
                         href={`/payment/?contract=${encodeURIComponent(booking.bookingNumber)}&amount=${booking.totalAmount}&currency=${booking.currency}`}
                       >
                         پرداخت
-                      </Link>
+                      </Link></MobileInquiryAction>
                     ) : null}
                     {canArchive ? (
                       <button
@@ -443,14 +455,14 @@ export function CustomerOperationsPanel() {
         <form className="rounded-3xl border border-border bg-white p-5" onSubmit={submitCancellation}>
           <h2 className="text-xl font-black text-brand">درخواست لغو رزرو</h2>
           <div className="mt-4 grid gap-3">
-            <select aria-label="انتخاب رزرو" className="min-h-11 rounded-xl border border-border px-3" name="bookingId" required>
+            <BrowserSelect aria-label="انتخاب رزرو" className="min-h-11 rounded-xl border border-border px-3" name="bookingId" required>
               <option value="">انتخاب رزرو</option>
               {bookings.filter((item) => item.status !== "rejected").map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.bookingNumber} · {statusLabel(item.status, bookingStatusLabels)}
                 </option>
               ))}
-            </select>
+            </BrowserSelect>
             <textarea aria-label="علت درخواست لغو" className="min-h-28 rounded-xl border border-border p-3" minLength={10} name="reason" placeholder="علت درخواست لغو را بنویسید" required />
             <button className="min-h-11 rounded-xl border border-rose-300 px-4 font-black text-rose-700 disabled:opacity-50" disabled={busy}>ارسال درخواست لغو</button>
           </div>
@@ -499,15 +511,15 @@ export function CustomerOperationsPanel() {
           <p className="mt-1 text-sm text-muted">شناسه تور یا هتل در آدرس صفحه یا اطلاعات آن قابل مشاهده است.</p>
           <div className="mt-4 grid gap-3">
             <div className="grid grid-cols-2 gap-3">
-              <select aria-label="نوع مورد ارزیابی" className="min-h-11 rounded-xl border border-border px-3" name="targetType">
+              <BrowserSelect aria-label="نوع مورد ارزیابی" className="min-h-11 rounded-xl border border-border px-3" name="targetType">
                 <option value="tour">تور</option>
                 <option value="hotel">هتل</option>
-              </select>
+              </BrowserSelect>
               <input aria-label="شناسه تور یا هتل" className="min-h-11 rounded-xl border border-border px-3" min="1" name="targetId" placeholder="شناسه" required type="number" />
             </div>
-            <select aria-label="امتیاز" className="min-h-11 rounded-xl border border-border px-3" name="rating">
+            <BrowserSelect aria-label="امتیاز" className="min-h-11 rounded-xl border border-border px-3" name="rating">
               {[5, 4, 3, 2, 1].map((item) => <option key={item} value={item}>{item} ستاره</option>)}
-            </select>
+            </BrowserSelect>
             <input aria-label="عنوان نظر" className="min-h-11 rounded-xl border border-border px-3" name="title" placeholder="عنوان نظر (اختیاری)" />
             <textarea aria-label="متن نظر" className="min-h-28 rounded-xl border border-border p-3" minLength={10} name="body" placeholder="تجربه خود را بنویسید" required />
             <button className="min-h-11 rounded-xl bg-brand px-4 font-black text-white disabled:opacity-50" disabled={busy}>ثبت نظر</button>

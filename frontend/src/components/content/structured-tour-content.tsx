@@ -181,6 +181,15 @@ function JourneyFact({ icon, label, value }: { icon: React.ReactNode; label: str
   );
 }
 
+function JourneyStageIcon({ mode }: { mode: string }) {
+  if (!/پرواز|هواپیما/.test(mode)) return <TravelModeIcon transportation={mode}/>;
+  return <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M2 22h20M6.4 15.7l-3.1-3.3 1.4-1.1 3.5 1.5 4.1-2.2-5-6 1.8-1 7 4.9 3.6-1.9c1.2-.6 2.5-.3 2.8.4.4.7-.1 1.8-1.3 2.5l-11.8 6.2c-1.2.6-2.3.4-3-.0Z"/></svg>;
+}
+
+function JourneySeatIcon() {
+  return <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v6M5 17v4m13-4v4M3 11a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>;
+}
+
 function JourneyPlace({ label, place, terminal }: { label: string; place: string | null; terminal: string | null }) {
   return (
     <div className={styles.place}>
@@ -236,9 +245,9 @@ function JourneyLeg({ leg, index }: { leg: TravelLeg; index: number }) {
 
       {hasFacts ? (
         <dl className={styles.facts}>
-          {stageTypeLabel ? <JourneyFact icon={<MapRouteIcon className="size-4" />} label="نوع مرحله" value={stageTypeLabel} /> : null}
+          {stageTypeLabel ? <JourneyFact icon={<><span className="hidden sm:inline-flex"><MapRouteIcon className="size-4" /></span><span className="inline-flex sm:hidden"><JourneyStageIcon mode={`${stageTypeLabel} ${leg.transportation ?? ""}`}/></span></>} label="نوع مرحله" value={stageTypeLabel} /> : null}
           {formattedDuration ? <JourneyFact icon={<ClockIcon className="size-4" />} label="مدت" value={formattedDuration} /> : null}
-          {leg.travelClass ? <JourneyFact icon={<PlaneIcon className="size-4" />} label="کلاس سفر" value={leg.travelClass} /> : null}
+          {leg.travelClass ? <JourneyFact icon={<><span className="hidden sm:inline-flex"><PlaneIcon className="size-4" /></span><span className="inline-flex sm:hidden"><JourneySeatIcon/></span></>} label="کلاس سفر" value={leg.travelClass} /> : null}
           {leg.baggageAllowanceKg ? <JourneyFact icon={<SuitcaseIcon className="size-4" />} label="بار مجاز" value={`${leg.baggageAllowanceKg.toLocaleString("fa-IR")} کیلوگرم`} /> : null}
         </dl>
       ) : null}
@@ -329,19 +338,19 @@ export function StructuredTourContent({ item, showHotelPackages = true, showDepa
       ) : null}
 
       {item.tourNotes ? (
-        <InformationCard eyebrow="نکات مهم سفر" icon="notes" title="توضیحات تکمیلی تور" tone="blue">
+        <InformationCard id={!documents.length ? "tour-mobile-documents" : undefined} eyebrow="نکات مهم سفر" icon="notes" title="توضیحات تکمیلی تور" tone="blue">
           <RichText className={styles.infoRichText} content={item.tourNotes} />
         </InformationCard>
       ) : null}
 
       {item.installmentTerms ? (
-        <InformationCard eyebrow="پرداخت منعطف" icon="payment" title="شرایط اقساط" tone="emerald">
+        <InformationCard id={!documents.length && !item.tourNotes ? "tour-mobile-documents" : undefined} eyebrow="پرداخت منعطف" icon="payment" title="شرایط اقساط" tone="emerald">
           <RichText className={styles.infoRichText} content={item.installmentTerms} />
         </InformationCard>
       ) : null}
 
       {item.refundPolicy ? (
-        <InformationCard eyebrow="شفاف و قابل بررسی" icon="rules" title="قوانین لغو و استرداد" tone="rose">
+        <InformationCard id={!documents.length && !item.tourNotes && !item.installmentTerms ? "tour-mobile-documents" : undefined} eyebrow="شفاف و قابل بررسی" icon="rules" title="قوانین لغو و استرداد" tone="rose">
           <RichText className={styles.infoRichText} content={item.refundPolicy} />
         </InformationCard>
       ) : null}

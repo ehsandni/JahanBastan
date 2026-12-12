@@ -16,6 +16,7 @@ import {
 } from "@/components/layout/site-icons";
 import { FlightCartAddButton } from "@/components/customer-commerce-actions";
 import { formatCurrency } from "@/lib/currency";
+import styles from "./transport-results.module.css";
 
 type TransportKind = "flight" | "train" | "bus";
 export type TicketDirection = "outbound" | "return";
@@ -96,10 +97,16 @@ export function TicketSelectionProvider({
   children,
   kind,
   roundTrip,
+  compactMobile = false,
+  showMobileSelection = true,
+  legCounts,
 }: {
   children: ReactNode;
   kind: TransportKind;
   roundTrip: boolean;
+  compactMobile?: boolean;
+  showMobileSelection?: boolean;
+  legCounts?: { outbound: number; return: number };
 }) {
   const [outbound, setOutbound] = useState<TicketSelection | null>(null);
   const [inbound, setInbound] = useState<TicketSelection | null>(null);
@@ -143,10 +150,29 @@ export function TicketSelectionProvider({
 
   return (
     <TicketSelectionContext.Provider value={value}>
+      {roundTrip && compactMobile && showMobileSelection && <section className={styles.mobileSelection} aria-label="انتخاب بلیت رفت‌وبرگشت">
+        <div className={styles.selectionSteps}>
+          <button type="button" aria-pressed={visibleActiveLeg === "outbound"} onClick={() => value.selectLeg("outbound")}>۱. بلیت رفت</button>
+          <button type="button" aria-pressed={visibleActiveLeg === "return"} disabled={!outbound} onClick={() => value.selectLeg("return")}>۲. بلیت برگشت</button>
+        </div>
+        {outbound && <div className={styles.selectionSummary}>
+          <p>رفت: {outbound.origin} به {outbound.destination}<br />{outbound.provider || outbound.title} · {time(outbound.departureTime)}</p>
+          <button type="button" onClick={() => value.selectLeg("outbound")}>تغییر بلیت رفت</button>
+        </div>}
+        {inbound && <div className={styles.selectionSummary}>
+          <p>برگشت: {inbound.origin} به {inbound.destination}<br />{inbound.provider || inbound.title} · {time(inbound.departureTime)}</p>
+          <button type="button" onClick={() => value.selectLeg("return")}>تغییر بلیت برگشت</button>
+        </div>}
+        {outbound && inbound && <FlightCartAddButton travelServiceIds={[outbound.travelServiceId, inbound.travelServiceId]} />}
+        {legCounts && legCounts[visibleActiveLeg] === 0 && <div className={styles.legEmpty} role="status">
+          <p>بلیت {visibleActiveLeg === "return" ? "برگشتی" : "رفتی"} مطابق جست‌وجوی شما موجود نیست.</p>
+          <a className={styles.reset} href="#trip-search">تغییر مسیر یا تاریخ سفر</a>
+        </div>}
+      </section>}
       {roundTrip ? (
         <section
           aria-live="polite"
-          className="flight-interactive-panel mb-5 rounded-3xl border-2 border-brand/25 bg-surface-muted/90 p-4 shadow-[0_10px_26px_rgba(1,37,105,0.07)] sm:p-5"
+          className={`flight-interactive-panel mb-5 rounded-3xl border-2 border-brand/25 bg-surface-muted/90 p-4 shadow-[0_10px_26px_rgba(1,37,105,0.07)] sm:p-5 ${compactMobile ? styles.desktopSelection : ""}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>

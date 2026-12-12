@@ -6,10 +6,13 @@ import Link from "next/link";
 import type { CatalogHotel } from "./hotel-catalog";
 import { CountryFlag } from "./country-flag";
 import { HotelStars } from "./hotel-stars";
-import { LocationIcon, HotelIcon, SearchIcon } from "@/components/layout/site-icons";
+import { LocationIcon, HotelIcon } from "@/components/layout/site-icons";
 import { MobileHotelFilterPicker } from "./mobile-hotel-filter-picker";
 import { emptyHotelFilters, hotelFilterTerms, hotelMealTerms, hotelMealLabels, matchesHotelFilters } from "@/lib/hotel-country-filters";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
+import { formatPersianDate } from "@/lib/persian-date";
+import { HotelSearchEditor } from "@/components/search/hotel-search-editor";
+import { hotelSearchHeading, hotelSearchGuests, type HotelSearchGuests, type HotelSearchDestination } from "@/lib/hotel-search-state";
 import styles from "./mobile-hotel-country.module.css";
 
 const emptyFilters = emptyHotelFilters;
@@ -20,12 +23,12 @@ function FilterSymbol({ kind }: { kind: "star" | "meal" | "category" | "amenity"
 function DisclosureArrow({ open }: { open: boolean }) {
   return <svg className={styles.arrow} data-open={open} viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="m2 4 4 5 4-5Z" /></svg>;
 }
-export function MobileHotelCountry({ country, passengerCount, selectedDestinationSlug, flagId }: { country: string; passengerCount: string; selectedDestinationSlug: string; flagId?: number | null }) {
+export function MobileHotelCountry({ country, passengerCount, selectedDestinationSlug, flagId, hotelSearch = "", departureFrom = "", departureTo = "", destinations = [], initialGuests }: { destinations?: HotelSearchDestination[]; initialGuests?: HotelSearchGuests; hotelSearch?: string; departureFrom?: string; departureTo?: string; country: string; passengerCount: string; selectedDestinationSlug: string; flagId?: number | null }) {
   const [hotels, setHotels] = useState<FilterHotel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [draft, setDraft] = useState({ ...emptyFilters, city: selectedDestinationSlug });
+  const [draft, setDraft] = useState({ ...emptyFilters });
   const [filters, setFilters] = useState(draft);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -38,9 +41,11 @@ export function MobileHotelCountry({ country, passengerCount, selectedDestinatio
         while (items.length < total) {
           const query = new URLSearchParams({ pageSize: "100", offset: String(items.length) });
           if (country) query.set("country", country);
+          if (hotelSearch) query.set("q", hotelSearch);
+          if (selectedDestinationSlug) query.set("destinationSlug", selectedDestinationSlug);
           if (passengerCount) query.set("passengerCount", passengerCount);
           const response = await fetch(`${PUBLIC_API_BASE_URL}/hotels?${query}`, {
-            signal: controller.signal,
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
             headers: { "x-mobile-hotel-catalog": "1" },
           });
           if (!response.ok) throw new Error("Hotel request failed");
@@ -54,25 +59,31 @@ export function MobileHotelCountry({ country, passengerCount, selectedDestinatio
       finally { if (!controller.signal.aborted) setLoading(false); }
     }
     void load(); return () => controller.abort();
-  }, [country, passengerCount, retry]);
+  }, [country, passengerCount, hotelSearch, selectedDestinationSlug, retry]);
   const cities = useMemo(() => [...new Map(hotels.map(hotel => [hotel.destination.slug, hotel.destination])).values()], [hotels]);
   const regions = [...new Set(hotels.map(hotel => hotel.region).filter((value): value is string => Boolean(value)))];
   const terms = (key: "diningDescription" | "serviceCategory" | "amenitiesDescription") => [...new Set(hotels.flatMap(hotel => hotelFilterTerms(hotel[key])))].sort((a, b) => a.localeCompare(b, "fa"));
-  const selectField = (key: "name" | "city" | "stars" | "region" | "meal" | "category" | "amenity", label: string, values: { value: string; label: string }[], icon: React.ReactNode, searchable = false) => <div className={styles.filterField}>
-    <MobileHotelFilterPicker label={label} allLabel={key === "name" ? "همهٔ هتل‌ها" : key === "city" ? "همهٔ شهرها" : key === "stars" ? "همه" : key === "region" ? "همهٔ مناطق" : key === "meal" ? "همهٔ خدمات پذیرایی" : "همهٔ دسته‌بندی‌ها"} icon={icon} value={draft[key]} searchable={searchable} multiple={key === "amenity"} allowText={key === "name"} options={key === "stars" ? values : [...values].sort((a,b) => a.label.localeCompare(b.label,"fa"))} onChange={value => {
+  const selectField = (key: "stars" | "region" | "meal" | "category" | "amenity", label: string, values: { value: string; label: string }[], icon: React.ReactNode, searchable = false) => <div className={styles.filterField}>
+    <MobileHotelFilterPicker label={label} allLabel={key === "stars" ? "همه" : key === "region" ? "همهٔ مناطق" : key === "meal" ? "همهٔ خدمات پذیرایی" : "همهٔ دسته‌بندی‌ها"} icon={icon} value={draft[key]} searchable={searchable} multiple={key === "amenity"} options={key === "stars" ? values : [...values].sort((a,b) => a.label.localeCompare(b.label,"fa"))} onChange={value => {
       if (key === "amenity") setDraft(current => ({ ...current, amenity: value }));
       else if (typeof value === "string") setDraft(current => ({ ...current, [key]: value }));
     }} />
   </div>;
   const groups = cities.map(city => ({ city, hotels: hotels.filter(hotel => hotel.destination.slug === city.slug && matchesHotelFilters(hotel, filters)) })).filter(group => group.hotels.length);
+  const heading = hotelSearchHeading(hotelSearch, country, selectedDestinationSlug, destinations);
+  const searchValue = hotelSearch || destinations.find(city => city.slug === selectedDestinationSlug)?.title || country;
+  const guests = initialGuests ?? hotelSearchGuests({ passengerCount });
   const count = groups.reduce((sum, group) => sum + group.hotels.length, 0);
   return <section className={styles.page} aria-label="هتل‌ها به تفکیک شهر">
-    <header className={styles.heading}><h1><CountryFlag country={country} imageId={flagId} />{country ? `هتل‌های ${country}` : "هتل‌های جهان باستان"}</h1><p role="status">{loading ? "در حال دریافت هتل‌ها…" : error ? "دریافت اطلاعات کامل نشد" : `${count.toLocaleString("fa-IR")} هتل در ${groups.length.toLocaleString("fa-IR")} شهر`}</p></header>
+    <header className={styles.heading}><h1><CountryFlag country={country} imageId={flagId} />{heading}</h1><p role="status">{loading ? "در حال دریافت هتل‌ها…" : error ? "دریافت اطلاعات کامل نشد" : `${count.toLocaleString("fa-IR")} هتل موجود`}</p></header>
+    <div id="trip-search" className={styles.searchEditor} data-hotel-search-editor>
+      <HotelSearchEditor key={JSON.stringify([searchValue, departureFrom, departureTo, guests])} destinations={destinations.map(city => ({ label: city.title, value: city.title }))}
+        initialSearch={{ origin: "", destination: searchValue, departureFrom, departureTo, tripType: "round_trip", ...guests }} />
+    </div>
+    {(departureFrom || departureTo) && <p className={styles.message} role="status">{departureFrom ? `ورود: ${formatPersianDate(departureFrom)}` : ""}{departureTo ? ` · خروج: ${formatPersianDate(departureTo)}` : ""} — موجودی و قیمت اقامت در این تاریخ نیاز به استعلام دارد.</p>}
     <div className={styles.filterPanel}>
     <button className={styles.filterToggle} aria-expanded={open} aria-controls="mobile-country-hotel-filters" onClick={() => setOpen(value => !value)} type="button">فیلتر هتل‌ها<DisclosureArrow open={open} /></button>
-    {open && <form id="mobile-country-hotel-filters" className={styles.filters} aria-label="فیلتر هتل‌های این کشور" onSubmit={event => { event.preventDefault(); setFilters(draft); setOpen(false); }}>
-      {selectField("name", "نام هتل", hotels.map(hotel => ({ value: hotel.name, label: hotel.name })), <SearchIcon />, true)}
-      {selectField("city", "شهر", cities.map(city => ({ value: city.slug, label: city.title })), <LocationIcon />, true)}
+    {open && <form id="mobile-country-hotel-filters" className={styles.filters} aria-label="فیلترهای تکمیلی هتل" onSubmit={event => { event.preventDefault(); setFilters(draft); setOpen(false); }}>
       <div className={styles.pairedFields}>
         {selectField("stars", "تعداد ستاره", [5,4,3,2,1].map(star => ({ value: String(star), label: `${star.toLocaleString("fa-IR")} ستاره` })), <FilterSymbol kind="star" />)}
         {selectField("region", "منطقهٔ هتل", regions.map(region => ({ value: region, label: region })), <LocationIcon />, true)}
@@ -86,7 +97,7 @@ export function MobileHotelCountry({ country, passengerCount, selectedDestinatio
     </div>
     {error && <div className={styles.message}><p>دریافت هتل‌ها انجام نشد.</p><button type="button" onClick={() => setRetry(value => value + 1)}>تلاش دوباره</button></div>}
     {!loading && !error && !groups.length && <p className={styles.message}>هتلی مطابق فیلترهای انتخابی پیدا نشد.</p>}
-    {!error && groups.map(({ city, hotels: cityHotels }) => <section key={city.slug} className={styles.city} aria-label={`هتل‌های ${city.title}`}><header><h2><LocationIcon width={16} height={16} />{city.title}</h2><span>{cityHotels.length.toLocaleString("fa-IR")} هتل</span></header><div className={styles.track} tabIndex={0} aria-label={`کارت‌های هتل ${city.title}`}>
+    {!loading && !error && groups.map(({ city, hotels: cityHotels }) => <section key={city.slug} className={styles.city} aria-label={`هتل‌های ${city.title}`}><header><h2><LocationIcon width={16} height={16} />{city.title}</h2><span>{cityHotels.length.toLocaleString("fa-IR")} هتل</span></header><div className={styles.track} tabIndex={0} aria-label={`کارت‌های هتل ${city.title}`}>
       {cityHotels.map(hotel => <Link className={styles.card} key={hotel.id} href={`/hotels/${hotel.slug}/`} aria-label={`مشاهده هتل ${hotel.name}`}>
         {hotel.imageId ? <Image src={`${PUBLIC_API_BASE_URL}/media/${hotel.imageId}`} alt="" fill sizes="(max-width: 639px) 76vw, 280px" /> : <HotelIcon className={styles.placeholder} />}
         <div className={styles.copy}><HotelStars rating={hotel.starRating} /><h3 dir="auto">{hotel.name}</h3><span className={styles.view}>مشاهده هتل <span aria-hidden="true">←</span></span></div>

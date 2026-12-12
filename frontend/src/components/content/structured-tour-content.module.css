@@ -786,3 +786,44 @@
   .heroShell > :global(.site-container) { min-height: 16rem; padding: 1rem; justify-content: space-between; }
   .heroShell h1 { font-size: 1.45rem; line-height: 1.65; }
 }
+
+/* Mobile journey: a continuous sequence with a quiet, readable hierarchy. */
+@media (max-width: 639px) {
+  .routeSection.routeSection { padding: 18px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: none; }
+  .routeSection .routeSectionHeader { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 0 0 16px; border-color: var(--border); }
+  .routeSection .routeSectionHeader p { display: none; }
+  .routeSection .routeSectionHeader h2 { margin: 0; font-size: 18px; line-height: 1.7; font-weight: 700; color: var(--brand); }
+  .routeSection .routeHeadingIcon { width: 36px; height: 36px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); box-shadow: none; }
+  .routeSection .routeHeadingIcon svg { width: 20px; height: 20px; }
+  .routeSection .routeSectionHeader > span { grid-column: auto; margin: 0; border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
+  .routeSection .routeList { gap: 0; margin-top: 4px; }
+  .routeSection .routeCard, .routeSection .routeCard:nth-child(n) { --leg-accent: var(--accent-strong); --leg-deep: var(--brand); --leg-soft: var(--surface-muted); --leg-line: var(--border); overflow: visible; border: 0; border-radius: 0; padding: 18px 32px 22px 0; background: transparent; box-shadow: none; }
+  .routeSection .routeCard::before { inset-inline-start: 11px; inset-block-start: 44px; inset-block-end: 0; width: 1px; background: var(--border); }
+  .routeSection .routeCard:last-child::before { display: none; }
+  .routeSection .routeHeader { display: grid; gap: 8px; padding: 0; border: 0; background: transparent; }
+  .routeSection .stageIdentity { gap: 0; }
+  .routeSection .stageIdentity > div { min-width: 0; }
+  .routeSection .stageIdentity p, .routeSection .transportIcon { display: none; }
+  .routeSection .stageIdentity h3 { margin: 0; font-size: 15px; line-height: 1.9; font-weight: 700; color: var(--brand); overflow-wrap: anywhere; }
+  .routeSection .stageNumber { position: absolute; inset-inline-start: 0; top: 20px; width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--brand); box-shadow: none; font-size: 12px; font-weight: 600; }
+  .routeSection .stageBadges { width: auto; gap: 8px; }
+  .routeSection .transportBadge, .routeSection .dateBadge { padding: 3px 8px; border: 0; border-radius: 6px; background: var(--surface-muted); color: var(--muted); font-size: 11px; font-weight: 500; line-height: 1.8; }
+  .routeSection .routePath { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 18px 0 16px; }
+  .routeSection .place { min-height: 0; align-items: flex-start; gap: 10px; border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; }
+  .routeSection .placeIcon { width: 18px; height: 22px; margin-top: 3px; border-radius: 0; background: transparent; color: var(--accent-strong); }
+  .routeSection .placeIcon svg { width: 17px; height: 17px; }
+  .routeSection .place p { color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1.8; }
+  .routeSection .place strong { margin-top: 2px; color: var(--brand); font-size: 16px; font-weight: 600; line-height: 1.7; }
+  .routeSection .place > div > span { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+  .routeSection .pathLine { display: block; width: 1px; height: 20px; margin: 5px 8px; background: var(--border); transform: none; justify-self: start; }
+  .routeSection .pathLine > * { display: none; }
+  .routeSection .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 12px; border-radius: 10px; background: var(--surface-muted); }
+  .routeSection .fact { gap: 6px; border: 0; border-radius: 0; padding: 0; background: transparent; align-items: flex-start; }
+  .routeSection .factIcon { margin-top: 2px; color: var(--muted); }
+  .routeSection .fact dt { font-size: 11px; line-height: 1.7; color: var(--muted); }
+  .routeSection .fact dd { margin-top: 3px; overflow: visible; white-space: normal; color: var(--brand); font-size: 12px; line-height: 1.8; font-weight: 500; }
+  .routeSection .times { gap: 8px; margin: 12px 0 0; border: 0; border-radius: 0; padding: 0; background: transparent; color: var(--brand); font-size: 12px; }
+  .routeSection .times i { background: var(--border); }
+  .routeSection .routeDescription { margin: 12px 0 0; border: 0; border-radius: 0; padding: 0; background: transparent; color: var(--muted); font-size: 13px; line-height: 1.95; }
+  .routeSection .routeDescription p { margin: 0; }
+}

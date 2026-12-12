@@ -62,6 +62,14 @@ async function proxyPublicRequest(
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  // The backend accepts its same-site proxy contract after the gateway has
+  // validated the browser Origin against this site's Host. Derive these
+  // headers here; never relay a caller's claim of being a trusted proxy.
+  // Missing-Origin writes remain subject to the backend's normal rejection.
+  if (isUnsafeMethod(request.method) && request.headers.get("origin")) {
+    headers.set("x-requested-with", "XMLHttpRequest");
+    headers.set("sec-fetch-site", "same-origin");
+  }
   if (request.method === "POST" && encodedPath === "account/erp-flight-checkouts") {
     const idempotencyKey = request.headers.get("idempotency-key");
     if (idempotencyKey) headers.set("idempotency-key", idempotencyKey);

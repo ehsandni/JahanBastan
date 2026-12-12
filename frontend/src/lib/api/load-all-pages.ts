@@ -20,3 +20,12 @@ export async function loadAllPages<T>(
   );
   return [firstPage, ...remainingPages].flatMap((page) => page.items);
 }
+
+export async function loadArrayPages<T>(loadPage: (offset: number, limit: number) => Promise<T[]>, limit = 100) {
+  const items: T[] = [];
+  for (let offset = 0; ; offset += limit) {
+    const page = await loadPage(offset, limit);
+    items.push(...page);
+    if (page.length < limit) return items;
+  }
+}

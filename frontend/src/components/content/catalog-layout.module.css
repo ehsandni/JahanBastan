@@ -1,3 +1,4 @@
+.mobileEmptyResults { display: none; }
 .layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:28px;align-items:start;direction:rtl}
 .sidebar{min-width:0;border:1px solid #e1e7f0;border-radius:18px;padding:20px;background:#fff;position:sticky;top:24px;color:var(--brand)}
 .sidebar form,.sidebar form>div,.sidebar label{min-width:0}
@@ -430,9 +431,17 @@
   .hotelListIntro, .hotelDesktopPagination { display: none; }
 }
 
-.mobileTourSummary, .dateMobileLabel, .dateMobileParts, .mobileDateHeader, .mobileDateAction, .mobileCountryGuide, .dateToggleIcon { display: none; }
+.mobileTourSummary, .dateMobileLabel, .dateMobileParts, .mobileDateHeader, .mobileDateAction, .mobileCountryGuide, .dateToggleIcon, .mobileTourSearch { display: none; }
 .dateRangePrice small, .datePoint .dateFullText { font: inherit; color: inherit; }
 @media (max-width: 639px) {
+  .desktopTourLink, .desktopTourSearch { display: none; }
+  .mobileTourSearch { display: block; margin-bottom: 24px; }
+  .mobileTourSearch :global(.mobile-route-heading) { display: none; }
+  .mobileEmptyResults { display: block; }
+  .desktopEmptyResults { display: none; }
+  .tourEmptyAction { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px; border-radius: 10px; background: var(--brand); color: white; font-size: 14px; font-weight: 700; }
+  .tourEmptyAction:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+  .countryPage .heading { margin-bottom: 0; }
   .countryPage { padding-top: 32px; background: white; }
   .countryPage > .catalogContainer { width: calc(100% - 32px); }
   .countryHero { display: block; min-height: 0; margin-bottom: 20px; overflow: visible; border-radius: 0; background: transparent; color: var(--brand); }

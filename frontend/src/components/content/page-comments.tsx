@@ -1,5 +1,6 @@
 "use client";
 
+import { BrowserSelect } from "@/components/ui/browser-select";
 import Link from "next/link";
 import styles from "./page-comments.module.css";
 import { usePathname } from "next/navigation";
@@ -173,9 +174,9 @@ export function PageComments() {
                   <p className="text-sm font-bold text-muted">ثبت نظر با نام {customerName}</p>
                   <label className="grid gap-1 text-sm font-bold text-brand">
                     امتیاز
-                    <select className="min-h-11 rounded-xl border border-border bg-white px-3" defaultValue="5" name="rating">
+                    <BrowserSelect className="min-h-11 rounded-xl border border-border bg-white px-3" defaultValue="5" name="rating">
                       <option value="5">۵ ستاره</option><option value="4">۴ ستاره</option><option value="3">۳ ستاره</option><option value="2">۲ ستاره</option><option value="1">۱ ستاره</option>
-                    </select>
+                    </BrowserSelect>
                   </label>
                   <label className="grid gap-1 text-sm font-bold text-brand">
                     عنوان نظر <span className="font-normal text-muted">(اختیاری)</span>

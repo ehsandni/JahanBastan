@@ -67,7 +67,7 @@ export function FooterNewsletter({ mobileCountry = false, routeOptions }: { mobi
           <JalaliDateRangeInput compact showTripType={false} dateLabels={{ departure: "تاریخ رفت", return: "تاریخ برگشت", field: "تاریخ سفر" }} />
           <label><input type="number" name="budget" dir="ltr" min="1" step="1" placeholder=" " /><span>سقف بودجه (تومان)<small className={styles.mobileOptional}>اختیاری</small></span></label>
         </div>}
-        <div className={styles.bottom}><button type="submit" disabled={busy} aria-busy={busy}>{busy ? "در حال ثبت…" : "ثبت درخواست پیگیری ←"}</button></div>
+        <div className={styles.bottom}><button type="submit" disabled={busy} aria-busy={busy}>{busy ? "در حال ثبت…" : <>ثبت درخواست پیگیری<span className={styles.buttonArrow} aria-hidden="true"> ←</span></>}</button></div>
         {message ? <p role="status" className={styles.success}>{message}</p> : null}
         {error ? <p role="alert" className={styles.error}>{error}</p> : null}
       </form>

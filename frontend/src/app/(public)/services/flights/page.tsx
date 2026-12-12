@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { CountryDirectory } from "@/components/content/country-directory";
 import catalogStyles from "@/components/content/catalog-layout.module.css";
 import type { Metadata } from "next";
+import { BrowserSelect } from "@/components/ui/browser-select";
 import Link from "next/link";
 
 import { ErpFlightResultCard, type ErpFlightRate } from "@/components/content/erp-flight-result-card";
@@ -24,6 +25,8 @@ import { flightDestinationCountries } from "@/lib/flight-destination-country";
 import { formatCurrency } from "@/lib/currency";
 import { normalizeCountryName } from "@/lib/country-name";
 import { formatPersianDate } from "@/lib/persian-date";
+import { hasPassengerCapacity } from "@/lib/travel-search";
+import { loadAllPages, loadArrayPages } from "@/lib/api/load-all-pages";
 
 export const metadata: Metadata = {
   title: "خرید بلیت هواپیما",
@@ -170,6 +173,9 @@ function PublishedFlightRoutes({ flights }: { flights: ErpFlightRate[] }) {
 
 export default async function FlightsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const raw = await searchParams;
+  const mobileSearch = getValue(raw.mobileSearch) === "1";
+  let searchFailed = false;
+  const searchFailure = () => { searchFailed = true; return emptyFlightPayload; };
   const resultsQuery = new URLSearchParams();
   for (const [key, value] of Object.entries(raw)) {
     for (const entry of Array.isArray(value) ? value : [value]) {
@@ -212,6 +218,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
   const adultCount = Math.max(1, Number(getValue(raw.adultCount)) || 1);
   const childCount = Math.max(0, Number(getValue(raw.childCount)) || 0);
   const infantCount = Math.max(0, Number(getValue(raw.infantCount)) || 0);
+  const requiredSeats = adultCount + childCount;
   const passengerQuery = {
     adultCount: String(adultCount),
     childCount: String(childCount),
@@ -232,6 +239,22 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
   if (featured) query.set("featured", "true");
 
   const emptyFlightPayload = { items: [] as Flight[], total: 0 };
+  const loadNative = async (params: URLSearchParams) => {
+    if (!mobileSearch) return apiGet<typeof emptyFlightPayload>(`/services?${params}`, { cache: "no-store" });
+    const items = await loadAllPages<Flight>((offset, limit) => {
+      const page = new URLSearchParams(params);
+      page.set("offset", String(offset)); page.set("pageSize", String(limit));
+      return apiGet(`/services?${page}`, { cache: "no-store" });
+    });
+    return { items, total: items.length };
+  };
+  const loadErp = (params: URLSearchParams) => mobileSearch
+    ? loadArrayPages<ErpFlightRate>((offset, limit) => {
+      const page = new URLSearchParams(params);
+      page.set("offset", String(offset)); page.set("limit", String(limit));
+      return apiGet(`/erp/flight-rates?${page}`, { cache: "no-store" });
+    })
+    : apiGet<ErpFlightRate[]>(`/erp/flight-rates?${params}`, { cache: "no-store" });
   const erpQuery = new URLSearchParams(browseAllTripTypes ? undefined : { tripType });
   if (origin) erpQuery.set("origin", origin);
   if (destination) erpQuery.set("destination", destination);
@@ -260,22 +283,18 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
 
   const [payload, returnPayload, providerPayload, erpFlights, erpCatalog, settings, destinationPayload, faqPayload, countries, nearbyFlights, nearbyErpFlights] = await Promise.all([
     shouldShowResults
-      ? apiGet<{ items: Flight[]; total: number }>(`/services?${query}`, {
-          cache: "no-store",
-        }).catch(() => emptyFlightPayload)
+      ? loadNative(query).catch(searchFailure)
       : Promise.resolve(emptyFlightPayload),
     shouldLoadReturnTickets
-      ? apiGet<{ items: Flight[]; total: number }>(`/services?${returnQuery}`, {
-          cache: "no-store",
-        }).catch(() => emptyFlightPayload)
+      ? loadNative(returnQuery).catch(searchFailure)
       : Promise.resolve(emptyFlightPayload),
     apiGet<{ items: Flight[]; total: number }>("/services?type=flight&pageSize=100", {
       cache: "no-store",
     }).catch(() => emptyFlightPayload),
     shouldShowResults
-      ? apiGet<ErpFlightRate[]>(`/erp/flight-rates?${erpQuery}`, { cache: "no-store" })
+      ? loadErp(erpQuery)
           .then((items) => (Array.isArray(items) ? items : []))
-          .catch(() => [])
+          .catch(() => { searchFailed = true; return []; })
       : Promise.resolve([]),
     apiGet<ErpFlightRate[]>("/erp/flight-rates?limit=100", { cache: "no-store" })
       .then((items) => (Array.isArray(items) ? items : []))
@@ -287,10 +306,10 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     apiGet<{ items: { id: number; question: string; answer: string }[] }>("/faqs?pageSize=6", { cache: "no-store" }).catch(() => ({ items: [] })),
     apiGet<{ items: { name: string }[] }>("/countries", { cache: "no-store" }).catch(() => ({ items: [] })),
     needsNearbyFlights
-      ? apiGet<typeof emptyFlightPayload>(`/services?${dateStripQuery}`, { cache: "no-store" }).catch(() => emptyFlightPayload)
+      ? loadNative(dateStripQuery).catch(() => emptyFlightPayload)
       : Promise.resolve(emptyFlightPayload),
     needsNearbyFlights
-      ? apiGet<ErpFlightRate[]>(`/erp/flight-rates?${erpDateStripQuery}`, { cache: "no-store" })
+      ? loadErp(erpDateStripQuery)
           .then((items) => (Array.isArray(items) ? items : []))
           .catch(() => [])
       : Promise.resolve([]),
@@ -395,6 +414,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     return weight !== null && weight >= Number(minimumBaggage);
   };
   const matchesNativeFilters = (flight: Flight, useReturnLeg = false) =>
+    (!mobileSearch || hasPassengerCapacity(flight.availableSeats, requiredSeats)) &&
     matchesAirline(flight.providerCompany ?? "") &&
     (!maxStops || (flight.stopsCount !== null && flight.stopsCount <= Number(maxStops))) &&
     (!fromAirport || (useReturnLeg ? flight.destinationAirportCode : flight.originAirportCode) === fromAirport) &&
@@ -402,6 +422,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     includesBaggage(flight.baggageAllowance) && matchesFacets(nativeMetrics(flight, useReturnLeg));
   const matchesErpFilters = (flight: ErpFlightRate) => {
     const legs = [flight, ...(flight.return_leg ? [flight.return_leg] : [])];
+    if (mobileSearch && !legs.every(leg => hasPassengerCapacity(leg.remaining_capacity, requiredSeats))) return false;
     if (!erpInCountry(flight) || !legs.some((leg) => matchesAirline(leg.carrier))) return false;
     if (sameAirline && legs.some((leg) => leg.carrier !== flight.carrier)) return false;
     if (maxStops || (fromAirport && flight.origin_airport?.code !== fromAirport) || (toAirport && flight.destination_airport?.code !== toAirport)) return false;
@@ -419,6 +440,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     ...flight, international: scopeOf(flight),
     return_leg: flight.return_leg ? { ...flight.return_leg, international: scopeOf(flight.return_leg) } : null,
   }));
+  if (mobileSearch && searchFailed) throw new Error("Flight search is temporarily unavailable");
   // Both dates already identify the result set; show complete ERP pairs immediately.
   const showErpRoundTripPicker = !browseAllTripTypes && tripType === "round_trip"
     && Boolean(origin && destination) && !(departureFrom && departureTo);
@@ -469,6 +491,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
 
           {shouldShowResults ? (
           <div className={`${catalogStyles.layout} ${catalogStyles.flightLayout}`}>
+            <header className={flightPageStyles.mobileHeading}><h1>{origin && destination ? `پروازهای ${origin} به ${destination}` : destination ? `پروازها به ${destination}` : origin ? `پروازها از ${origin}` : country ? `پروازهای ${country}` : "پروازهای موجود"}</h1><p>{(flightTickets.length + visibleErpFlights.length).toLocaleString("fa-IR")} پرواز موجود</p></header>
             <aside id="trip-search" aria-label="جست‌وجوی پرواز" className={flightPageStyles.search}>
               <FlightSearchEditor key={`${origin}/${destination}/${departureFrom}/${departureTo}/${tripType}/${adultCount}/${childCount}/${infantCount}`}
                 origins={flightOriginChoices.map(item => ({label: item.label, value: item.value}))}
@@ -485,12 +508,12 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
                 </div>
                 <LiveFlightForm>
                   {Object.entries({ country, origin, originAirport, destination, departureFrom, departureTo, tripType: browseAllTripTypes ? "" : tripType, provider, flightClass, flightScope, flightNumber, ...facetParams, maxStops, featured: featured ? "true" : "", ...passengerQuery, showResults: "1" }).filter(([, value]) => value).map(([key, value]) => <input key={key} name={key} type="hidden" value={value} />)}
-                  <select aria-label="مرتب‌سازی پروازها" className={`${control} min-w-40`} defaultValue={sort} id="flight-results-sort" name="sort">
+                  <BrowserSelect aria-label="مرتب‌سازی پروازها" className={`${control} min-w-40`} defaultValue={sort} id="flight-results-sort" name="sort">
                     <option value="recommended">پیشنهادی</option>
                     <option value="price-asc">ارزان‌ترین</option>
                     <option value="price-desc">گران‌ترین</option>
                     <option value="departure">زودترین پرواز</option>
-                  </select>
+                  </BrowserSelect>
                 </LiveFlightForm>
               </div>
               <div className={flightPageStyles.desktopOnly}><TransportDateStrip flightBoard priceTrend={new Map([...dailyFares].flatMap(([day, fares]) => fares.has("IRT") ? [[day, fares.get("IRT")!] as const] : []))} prices={new Map([...dailyFares].map(([day, fares]) => [day, [...fares].map(([unit, value]) => formatCurrency(value, unit))]))} availableDates={availableDates} pathname="/services/flights/" selectedDate={departureFrom} searchParams={{ country, origin, originAirport, destination, departureTo, tripType: browseAllTripTypes ? "" : tripType, provider, flightClass, flightScope, flightNumber, ...facetParams, maxStops, sort, featured: featured ? "true" : "", ...passengerQuery, showResults: "1" }} /></div>

@@ -14,12 +14,14 @@ import {
   LocationIcon,
   SuitcaseIcon,
   TrainIcon,
+  ChevronDownIcon,
 } from "@/components/layout/site-icons";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { formatBaggageAllowance } from "@/lib/baggage";
 import { formatCurrency } from "@/lib/currency";
 import { formatPersianDate } from "@/lib/persian-date";
 import { formatTravelDuration } from "@/lib/travel-duration";
+import styles from "./transport-results.module.css";
 
 type TransportKind = "bus" | "train";
 
@@ -84,7 +86,7 @@ export function TransportResultCard(props: TransportResultCardProps) {
   const selected = selection.isSelected(ticketKey);
   const visible = !selection.roundTrip || selection.activeLeg === props.direction;
   const directionLabel = props.direction === "outbound" ? "بلیت رفت" : "بلیت برگشت";
-  const seatsLabel = props.availableSeats === null
+  const seatsLabel = props.availableSeats == null
     ? "ظرفیت در حال استعلام"
     : props.availableSeats > 0
       ? `${props.availableSeats.toLocaleString("fa-IR")} صندلی باقی‌مانده`
@@ -92,8 +94,49 @@ export function TransportResultCard(props: TransportResultCardProps) {
 
   if (!visible) return null;
 
+  const selectTicket = () => selection.selectTicket({
+    key: ticketKey, travelServiceId: props.id, direction: props.direction, title: props.title,
+    provider: props.providerCompany, origin: origin || "مبدأ", destination: destination || "مقصد",
+    departureTime, arrivalTime, price: props.basePrice, currency: props.currency,
+  });
+  const mobileTime = (value: string | null) => value ? value.slice(0, 5).replace(/\d/g, digit => Number(digit).toLocaleString("fa-IR")) : "—";
   return (
-    <article className={`flight-interactive-panel content-card-motion relative overflow-hidden rounded-2xl border bg-white shadow-[0_10px_28px_rgba(1,37,105,0.07)] ${selected ? "border-emerald-500 ring-2 ring-emerald-100" : "border-border/80"}`}>
+    <>
+    <article id={`ticket-card-${ticketKey}`} className={styles.mobileCard} data-selected={selected} aria-label={`${label} ${origin || "مبدأ"} به ${destination || "مقصد"}، ${props.providerCompany || props.title}`}>
+      <header className={styles.cardHeader}>
+        <div className={styles.provider}>
+          <div className={styles.providerLogo}>{props.providerIconImageId
+            ? <Image alt="" fill sizes="36px" src={`${PUBLIC_API_BASE_URL}/media/${props.providerIconImageId}`} />
+            : <Icon className="size-7" aria-hidden="true" />}</div>
+          <div><strong>{props.providerCompany || props.title}</strong><small>{props.transportClass || label} · {directionLabel}</small></div>
+        </div>
+        <span className={styles.capacity} data-sold-out={props.availableSeats === 0}>{props.availableSeats == null ? "ظرفیت استعلامی" : seatsLabel}</span>
+      </header>
+      <div className={styles.route}>
+        <div><strong dir="ltr">{mobileTime(departureTime)}</strong><p>{origin || "مبدأ اعلام می‌شود"}</p>{originTerminal && <small>{originTerminal}</small>}</div>
+        <div className={styles.journey}>{travelDuration || "مدت اعلام نشده"}<span aria-hidden="true" /><time dateTime={departureDate || undefined}>{departureDate ? formatPersianDate(departureDate) : "تاریخ اعلام نشده"}</time></div>
+        <div><strong dir="ltr">{mobileTime(arrivalTime)}</strong><p>{destination || "مقصد اعلام می‌شود"}</p>{destinationTerminal && <small>{destinationTerminal}</small>}</div>
+      </div>
+      <details className={styles.details}>
+        <summary>جزئیات بلیت و قوانین استرداد<ChevronDownIcon className="size-4" aria-hidden="true" /></summary>
+        <dl>
+          <div><dt>نوع {label}</dt><dd>{props.transportClass || "اعلام نشده"}</dd></div>
+          <div><dt>بار مجاز</dt><dd>{props.baggageAllowance ? formatBaggageAllowance(props.baggageAllowance) : "اعلام نشده"}</dd></div>
+          {props.kind === "train" && props.compartmentType && <div><dt>کوپه</dt><dd>{props.compartmentType === "private" ? "دربست" : "عادی"}</dd></div>}
+          {props.kind === "train" && props.passengerCategory && <div><dt>مسافران</dt><dd>{passengerLabels[props.passengerCategory]}</dd></div>}
+          {props.kind === "train" && props.carTransport && <div><dt>خدمات</dt><dd>امکان حمل خودرو</dd></div>}
+        </dl>
+        {props.summary && <p>{props.summary}</p>}
+        <RefundPolicyButton policy={props.refundPolicy} />
+      </details>
+      <footer className={styles.fare}>
+        <div><small>قیمت هر مسافر</small><strong>{props.basePrice ? formatCurrency(props.basePrice, props.currency) : "استعلام قیمت"}</strong></div>
+        {props.availableSeats === 0 ? <button className={styles.primary} type="button" disabled>تکمیل ظرفیت</button>
+          : selection.roundTrip ? <button className={styles.primary} aria-pressed={selected} type="button" onClick={selectTicket}>{selected ? "بلیت انتخاب شد" : `انتخاب ${directionLabel}`}</button>
+            : <CartAddButton itemType={props.kind} travelServiceId={props.id} idleLabel="انتخاب بلیت" />}
+      </footer>
+    </article>
+    <article className={`${styles.desktopCard} flight-interactive-panel content-card-motion relative overflow-hidden rounded-2xl border bg-white shadow-[0_10px_28px_rgba(1,37,105,0.07)] ${selected ? "border-emerald-500 ring-2 ring-emerald-100" : "border-border/80"}`}>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_13rem]">
         <div className="px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -219,5 +262,6 @@ export function TransportResultCard(props: TransportResultCardProps) {
         </aside>
       </div>
     </article>
+    </>
   );
 }

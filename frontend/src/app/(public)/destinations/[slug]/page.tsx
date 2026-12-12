@@ -1,3 +1,4 @@
+import { DestinationHeroGallery } from "@/components/content/destination-hero-gallery";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -103,6 +104,7 @@ export default async function DestinationPage({ params }: Props) {
   return (
     <>
       <section className={`${styles.hero} relative mx-auto min-h-[30rem] max-w-[96rem] overflow-hidden bg-brand sm:mt-3 sm:rounded-[2rem]`}>
+        <DestinationHeroGallery title={item.title} imageIds={[...(item.imageId ? [item.imageId] : []), ...item.galleryImageIds]} />
         <div className={styles.heroMedia}>
         {item.imageId ? (
           <Image
@@ -202,9 +204,10 @@ export default async function DestinationPage({ params }: Props) {
             </ButtonLink>
           </div>
           {tourPayload.items.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={styles.tourGrid + " grid gap-5 sm:grid-cols-2 xl:grid-cols-3"}>
               {tourPayload.items.map((tour) => (
                 <TourListingCard
+                  mobileFlightIcon
                   key={tour.id}
                   id={tour.id}
                     slug={tour.slug}
@@ -291,7 +294,7 @@ export default async function DestinationPage({ params }: Props) {
           {hotelPayload.items.length > 0 && <div className={styles.mobileHotelRail}><DestinationHotelRail destination={item.title} hotels={hotelPayload.items.map(hotel => ({ id: hotel.id, slug: hotel.slug, name: hotel.name, starRating: hotel.starRating, imageUrl: hotel.imageId ? `${PUBLIC_API_BASE_URL}/media/${hotel.imageId}` : null }))} /></div>}
         </section>
         {item.galleryImageIds.length ? (
-          <section className="mt-10">
+          <section className={styles.desktopGallery + " mt-10"}>
             <div className="mb-5">
               <p className="text-sm font-bold text-brand">گالری مقصد</p>
               <h2 className="mt-1 text-2xl font-black">

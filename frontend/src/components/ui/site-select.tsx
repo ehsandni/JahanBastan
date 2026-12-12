@@ -6,6 +6,7 @@ import { ChevronDownIcon } from "@/components/layout/site-icons";
 
 export type SiteSelectOption = {
   description?: string;
+  searchText?: string;
   label: string;
   value: string;
 };
@@ -14,6 +15,7 @@ type SiteSelectProps = {
   ariaLabel: string;
   className?: string;
   compactMenu?: boolean;
+  customMobile?: boolean;
   cardOptions?: boolean;
   defaultValue?: string;
   disabled?: boolean;
@@ -24,6 +26,7 @@ type SiteSelectProps = {
   placeholder?: string;
   required?: boolean;
   searchable?: boolean;
+  searchPlaceholder?: string;
   value?: string;
 };
 
@@ -50,6 +53,7 @@ export function SiteSelect({
   placeholder = "انتخاب کنید",
   required = false,
   searchable = false,
+  searchPlaceholder,
   value,
 }: SiteSelectProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -71,7 +75,7 @@ export function SiteSelect({
     const needle = normalize(query);
     if (!needle) return uniqueOptions;
     return uniqueOptions.filter((option) =>
-      normalize(`${option.label} ${option.description ?? ""}`).includes(needle),
+      normalize(`${option.label} ${option.description ?? ""} ${option.searchText ?? ""}`).includes(needle),
     );
   }, [query, uniqueOptions]);
   const selected = uniqueOptions.find((option) => option.value === selectedValue);
@@ -196,7 +200,7 @@ export function SiteSelect({
                   setQuery(event.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder={`جستجوی ${ariaLabel}`}
+                placeholder={searchPlaceholder ?? `جستجوی ${ariaLabel}`}
                 ref={searchRef}
                 type="search"
                 value={query}

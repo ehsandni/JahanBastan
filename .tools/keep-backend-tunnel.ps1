@@ -9,6 +9,12 @@ try {
     while ($true) {
         $listener = Get-NetTCPConnection -LocalPort 18000 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $listener) {
+            # SSH may still be authenticating after the first five-second wait.
+            # Let the connection finish before replacing the owned process.
+            if ($owned -and -not $owned.HasExited -and ((Get-Date) - $owned.StartTime).TotalSeconds -lt 30) {
+                Start-Sleep -Seconds 3
+                continue
+            }
             if ($owned -and -not $owned.HasExited) { Stop-Process -Id $owned.Id -ErrorAction SilentlyContinue }
             $owned = Start-Process ssh -ArgumentList '-N -o BatchMode=yes -o ConnectTimeout=10 -o ExitOnForwardFailure=yes -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -L 127.0.0.1:18000:127.0.0.1:8000 jahanbastan' -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $logDir 'ssh.out.log') -RedirectStandardError (Join-Path $logDir 'ssh.error.log')
             $failures = 0

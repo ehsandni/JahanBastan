@@ -7,7 +7,7 @@ import styles from "./catalog-layout.module.css";
 
 type TourDateRange = { native: boolean; departure: string | null; returning: string | null; price: string | null };
 
-export function TourResultRow({ title, summary, slug, imageUrl, destination, date, duration, airline, airlineLogoUrl, price, dateRanges, countryLayout = false }: { title: string; summary?: string | null; slug: string; imageUrl: string | null; destination: string; date: string; duration: number | null; airline: string; airlineLogoUrl?: string | null; price: string; dateRanges?: TourDateRange; countryLayout?: boolean }) {
+export function TourResultRow({ title, summary, slug, imageUrl, destination, date, duration, airline, airlineLogoUrl, price, dateRanges, matchingDepartureIds, countryLayout = false }: { title: string; summary?: string | null; slug: string; imageUrl: string | null; destination: string; date: string; duration: number | null; airline: string; airlineLogoUrl?: string | null; price: string; dateRanges?: TourDateRange; matchingDepartureIds?: number[]; countryLayout?: boolean }) {
   const href = `/tours/${slug}/`;
   const facts = [
     { label: "تاریخ حرکت", value: date, Icon: CalendarIcon },
@@ -30,7 +30,7 @@ export function TourResultRow({ title, summary, slug, imageUrl, destination, dat
   if (dateRanges) {
     const summaryContent = <div className={styles.countryResultMain}>{information}{photo}</div>;
     return <article className={`${styles.tourCard} ${styles.countryResult}`} data-tour-result data-country-tour-row={countryLayout ? true : undefined}>
-      <TourResultDates href={href} slug={dateRanges.native ? slug : null} fallback={fallback} summaryContent={summaryContent} mobileCountry={countryLayout} airline={airline} airlineLogoUrl={airlineLogoUrl} />
+      <TourResultDates key={JSON.stringify([slug, matchingDepartureIds, price])} matchingDepartureIds={matchingDepartureIds} href={href} slug={dateRanges.native ? slug : null} fallback={fallback} summaryContent={summaryContent} mobileCountry={countryLayout} airline={airline} airlineLogoUrl={airlineLogoUrl} />
     </article>;
   }
   return <article className={styles.row} data-web-tour-row>

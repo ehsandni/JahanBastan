@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TourCheckoutSelection } from "./combined-tour-checkout";
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 
 type Props = {
   className?: string;
@@ -32,7 +33,7 @@ export function TourCheckoutButton({ className, disabled, selection, children }:
 
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={continueToCheckout}>{children}</button>
+      <MobileInquiryAction label="تماس برای استعلام تور و هتل" description="بر اساس تاریخ، اقامت و مسافران انتخاب‌شده"><button type="button" className={className} disabled={disabled} onClick={continueToCheckout}>{children}</button></MobileInquiryAction>
       {failed && <p role="alert" className="text-xs text-red-700">باز کردن صفحهٔ رزرو انجام نشد. دوباره تلاش کنید.</p>}
     </>
   );

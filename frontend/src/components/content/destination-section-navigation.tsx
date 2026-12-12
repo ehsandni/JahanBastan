@@ -1,13 +1,15 @@
 "use client";
 
 import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
-import { BookIcon, CompassIcon, HotelIcon, LocationIcon } from "@/components/layout/site-icons";
+import { SuitcaseIcon, BookIcon, CompassIcon, HotelIcon, LocationIcon } from "@/components/layout/site-icons";
 import styles from "./destination-section-navigation.module.css";
+import { isSectionNavigationPinned } from "@/lib/section-navigation-bounds";
 
 const sections = [
   { id: "destination-introduction", label: "معرفی مقصد", Icon: BookIcon },
   { id: "destination-attractions", label: "جاذبه‌ها", Icon: CompassIcon },
   { id: "destination-travel-tips", label: "نکات سفر", Icon: LocationIcon },
+  { id: "related-tours-title", label: "تورها", Icon: SuitcaseIcon },
   { id: "related-hotels-title", label: "هتل‌ها", Icon: HotelIcon },
 ];
 
@@ -47,10 +49,10 @@ export function DestinationSectionNavigation() {
     let frame = 0;
     const update = () => {
       frame = 0;
-      if (!mobile.matches) return;
+      if (!mobile.matches) { setPinned(false); return; }
       const height = headerHeight();
       setTop(height);
-      setPinned((root.current?.getBoundingClientRect().top ?? Infinity) <= height);
+      setPinned(isSectionNavigationPinned(root.current, height, navigation.current?.offsetHeight ?? 49));
       const offset = height + (navigation.current?.offsetHeight ?? 49) + 17;
       if (pending.current) {
         const target = document.getElementById(pending.current.id);

@@ -6,6 +6,10 @@ import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 
 const source = readFileSync(new URL("../src/components/content/destination-section-navigation.tsx", import.meta.url), "utf8");
+const bounds = { exports: {} };
+runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/section-navigation-bounds.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS },
+}).outputText, { module: bounds, exports: bounds.exports });
 function harness({ mobile = true, reduced = false, hash = "" } = {}) {
   const states = [], refs = [], effects = [], frames = [], listeners = new Map(), movements = [];
   let stateIndex = 0, refIndex = 0;
@@ -28,6 +32,7 @@ function harness({ mobile = true, reduced = false, hash = "" } = {}) {
   };
   const compiled = { exports: {} };
   const modules = {
+    "@/lib/section-navigation-bounds": bounds.exports,
     "react/jsx-runtime": jsx,
     react: {
       useState(initial) { const i = stateIndex++; if (!(i in states)) states[i] = initial; return [states[i], value => { states[i] = value; }]; },
@@ -44,7 +49,10 @@ function harness({ mobile = true, reduced = false, hash = "" } = {}) {
   function render() {
     stateIndex = 0; refIndex = 0;
     const tree = compiled.exports.DestinationSectionNavigation();
-    tree.props.ref.current = { getBoundingClientRect: () => ({ top: 900 - window.scrollY }) };
+    tree.props.ref.current = {
+      getBoundingClientRect: () => ({ top: 900 - window.scrollY }),
+      parentElement: { getBoundingClientRect: () => ({ bottom: 5000 - window.scrollY }), querySelector: () => null },
+    };
     tree.props.children.props.ref.current = { offsetHeight: 49, querySelector: () => null };
     return tree.props.children;
   }
@@ -74,7 +82,7 @@ test("manual scrolling updates the current section and pins the row without chan
   h.listeners.get("scroll")(); h.flush();
   const nav = h.render();
   assert.equal(nav.props["data-pinned"], true);
-  assert.equal(nav.props.children[3].props["aria-current"], "location");
+  assert.equal(nav.props.children.find(link => link.props.href === "#related-hotels-title").props["aria-current"], "location");
   assert.equal(h.location.hash, "");
   cleanup();
   assert.equal(h.listeners.size, 0);
@@ -94,5 +102,15 @@ test("modified anchor clicks retain native browser link behavior", () => {
   const nav = h.render();
   nav.props.children[2].props.onClick({ button: 0, ctrlKey: true, preventDefault() { assert.fail("Modified link must remain native"); } });
   assert.equal(h.movements.length, 0);
+  assert.equal(h.location.hash, "");
+});
+
+test("the destination nav disappears at comments and returns on reverse scrolling", () => {
+  const h = harness(); h.render(); h.mount();
+  for (const [scrollY, pinned] of [[4500, true], [4871, undefined], [5200, undefined], [4500, true], [0, undefined]]) {
+    h.window.scrollY = scrollY;
+    h.listeners.get("scroll")(); h.flush();
+    assert.equal(h.render().props["data-pinned"], pinned);
+  }
   assert.equal(h.location.hash, "");
 });

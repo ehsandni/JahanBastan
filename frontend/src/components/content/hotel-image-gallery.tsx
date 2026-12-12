@@ -4,11 +4,13 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
+import { HotelMobileViewer } from "./hotel-mobile-viewer";
 
 type HotelImageGalleryProps = {
   hotelName: string;
   imageAltText?: string | null;
   imageIds: number[];
+  mobileDetail?: boolean;
 };
 
 function imageUrl(imageId: number) {
@@ -19,15 +21,26 @@ export function HotelImageGallery({
   hotelName,
   imageAltText,
   imageIds,
+  mobileDetail = false,
 }: HotelImageGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
   const openButtonRef = useRef<HTMLButtonElement>(null);
 
   const activeIndex = Math.min(selectedIndex, Math.max(imageIds.length - 1, 0));
   const activeImageId = imageIds[activeIndex] ?? imageIds[0];
+
+  useEffect(() => {
+    if (!mobileDetail) return;
+    const query = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsMobile(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, [mobileDetail]);
 
   useEffect(() => {
     if (!isViewerOpen) return;
@@ -39,14 +52,19 @@ export function HotelImageGallery({
         setIsViewerOpen(false);
         return;
       }
+      if (mobileDetail && isMobile && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        event.preventDefault();
+        setSelectedIndex(index => (index + (event.key === "ArrowRight" ? 1 : -1) + imageIds.length) % imageIds.length);
+        return;
+      }
       if (event.key !== "Tab") return;
 
-      const focusable = viewerRef.current?.querySelectorAll<HTMLButtonElement>(
+      const focusable = Array.from(viewerRef.current?.querySelectorAll<HTMLButtonElement>(
         "button:not([disabled])",
-      );
+      ) ?? []).filter(button => button.getClientRects().length > 0);
       if (!focusable?.length) return;
-      const first = focusable.item(0);
-      const last = focusable.item(focusable.length - 1);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
       if (!first || !last) return;
 
       if (event.shiftKey && document.activeElement === first) {
@@ -67,12 +85,12 @@ export function HotelImageGallery({
       document.removeEventListener("keydown", closeOnKeyDown);
       openButton?.focus();
     };
-  }, [isViewerOpen]);
+  }, [isViewerOpen, isMobile, mobileDetail, imageIds.length]);
 
   if (!activeImageId) return null;
 
   return (
-    <section aria-label={`گالری تصاویر ${hotelName}`} className={imageIds.length > 1 ? "grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_7.5rem]" : "min-w-0"}>
+    <section data-hotel-detail-gallery={mobileDetail || undefined} aria-label={`گالری تصاویر ${hotelName}`} className={imageIds.length > 1 ? "grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_7.5rem]" : "min-w-0"}>
       <div className="relative aspect-[16/9] max-h-[460px] min-w-0 overflow-hidden rounded-xl border border-border bg-surface-muted lg:aspect-[5/2]">
         <Image
           alt={activeIndex === 0 && imageAltText ? imageAltText : `${hotelName}، تصویر ${activeIndex + 1}`}
@@ -92,7 +110,7 @@ export function HotelImageGallery({
             ref={openButtonRef}
             type="button"
           >
-            مشاهده همه
+            {mobileDetail ? <><span className="inline-flex items-center gap-1.5 sm:hidden" dir="rtl"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>همه تصاویر ({imageIds.length.toLocaleString("fa-IR")})</span><span className="hidden sm:inline">مشاهده همه</span></> : "مشاهده همه"}
           </button>
         </div>
       </div>
@@ -130,7 +148,7 @@ export function HotelImageGallery({
         </div>
       ) : null}
 
-      {isViewerOpen ? (
+      {isViewerOpen && mobileDetail && isMobile ? <HotelMobileViewer hotelName={hotelName} imageIds={imageIds} activeIndex={activeIndex} onSelect={setSelectedIndex} onClose={() => setIsViewerOpen(false)} viewerRef={viewerRef} closeButtonRef={closeButtonRef} /> : isViewerOpen ? (
         <div
           aria-label={`همه تصاویر ${hotelName}`}
           aria-modal="true"

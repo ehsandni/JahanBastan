@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TravelCheckout } from "./travel-checkout";
@@ -157,7 +158,7 @@ export function CombinedTourCheckout({ hotelSummary, departureDate, country, las
       ) : payable === null ? (
         <div className="space-y-3" role="status">
           <p>قیمت نهایی این تور نیاز به استعلام دارد.</p>
-          <Link className="font-bold text-brand underline" href="/contact/">تماس با کارشناسان</Link>
+          <MobileInquiryAction label="تماس برای استعلام تور و هتل"><Link className="font-bold text-brand underline" href="/contact/">تماس با کارشناسان</Link></MobileInquiryAction>
         </div>
       ) : sessionState === "loading" ? <p role="status">در حال بررسی حساب کاربری…</p>
         : sessionState === "error" ? <div role="alert">ارتباط با سرور برقرار نشد. <button type="button" onClick={checkSession}>تلاش دوباره</button></div>
@@ -235,9 +236,9 @@ export function CombinedTourCheckout({ hotelSummary, departureDate, country, las
                     <input type="checkbox" disabled={busy} checked={termsAccepted} onChange={(event) => setConfirmedAmount(event.target.checked ? payable : null)} />
                     <span><Link href="/terms/" target="_blank" className="font-bold underline">شرایط خرید و استرداد</Link> و مبلغ {formatCurrency(payable, "IRT")} را تأیید می‌کنم.</span>
                   </label>
-                  <button type="button" disabled={busy || addingToCart || !termsAccepted} className={styles.confirm} onClick={() => void submit()}>
+                  <MobileInquiryAction label="تماس برای استعلام تور و هتل"><button type="button" disabled={busy || addingToCart || !termsAccepted} className={styles.confirm} onClick={() => void submit()}>
                     {busy ? "در حال ثبت…" : "ثبت درخواست رزرو"}
-                  </button>
+                  </button></MobileInquiryAction>
                 </div>
               </section>
             ) : null}

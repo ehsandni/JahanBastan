@@ -5,6 +5,7 @@ import { FlightRouteCard } from "./flight-route-card";
 
 import type { FlightBuyerContact } from "@/components/passenger-checkout-modal";
 import { flightCheckoutHref } from "@/lib/erp-flight-checkout-navigation";
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { readCustomerSession } from "@/lib/customer-session";
 import { formatCurrency } from "@/lib/currency";
@@ -121,7 +122,7 @@ export function ErpFlightResultCard({
         </div>
         <aside data-flight-fare className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-brand/10 bg-slate-50 px-3 py-2 lg:flex lg:flex-col lg:justify-center lg:border-s lg:border-t-0">
           <div className="min-w-0 lg:text-center">
-            <span className="hidden text-xs leading-snug text-muted sm:block">{flight.return_leg ? "نرخ رفت‌وبرگشت یک بزرگسال" : "نرخ یک بزرگسال · یک‌طرفه"}</span><span className="block text-xs text-muted sm:hidden">۱ بزرگسال</span>
+            <span className="hidden text-xs leading-snug text-muted sm:block">{flight.return_leg ? "نرخ رفت‌وبرگشت یک بزرگسال" : "نرخ یک بزرگسال · یک‌طرفه"}</span><span className="block text-xs text-muted sm:hidden">نرخ هر بزرگسال</span>
             <strong className="block text-base leading-tight text-brand">{formatCurrency(flight.amount, flight.currency)}</strong>
           </div>
           <div className="grid gap-1 text-center lg:w-full">
@@ -130,10 +131,10 @@ export function ErpFlightResultCard({
                 ظرفیت تکمیل است
               </button>
             ) : (
-              <a className="inline-flex min-h-10 items-center justify-center rounded-md bg-brand px-3 text-xs font-black text-white lg:w-full lg:text-sm"
+              <MobileInquiryAction label="تماس برای استعلام پرواز" description={`${flight.origin} به ${flight.destination}`}><a className="inline-flex min-h-10 items-center justify-center rounded-md bg-brand px-3 text-xs font-black text-white lg:w-full lg:text-sm"
                 href={flightCheckoutHref(flight, passengerCounts, resultsSearch)}>
                 انتخاب بلیت
-              </a>
+              </a></MobileInquiryAction>
             )}
           </div>
         </aside>
@@ -237,14 +238,14 @@ export function ErpFlightCheckoutRecovery() {
               حذف درخواست ناموفق و انتخاب دوباره
             </button>
           ) : pending ? (
-            <button
+            <MobileInquiryAction label="تماس برای پیگیری رزرو پرواز"><button
               className="mt-3 min-h-11 rounded-xl bg-brand px-4 text-sm font-black text-white disabled:opacity-60"
               disabled={busy}
               onClick={() => void recover(pending)}
               type="button"
             >
               {busy ? "در حال پیگیری…" : "ادامه ثبت درخواست"}
-            </button>
+            </button></MobileInquiryAction>
           ) : null}
         </>
       )}

@@ -1,0 +1,80 @@
+.identity, .navigationRoot, .facilities, .mobileLabel, .mobileFallback, .reservationCopy, .reservationHotel, .reservationChecklist, .callButton, .mapIcon { display: none; }
+
+@media (max-width: 639px) {
+  .desktopIntro, .desktopLabel, .desktopAmenities { display: none; }
+  .content { display: flex; flex-direction: column; padding-top: 12px; color: var(--brand); }
+  .gallery { order: 0; min-width: 0; }
+  .gallery > section { direction: ltr; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 4px; overflow: hidden; border-radius: 12px; }
+  .gallery > section:not(:has(> div[aria-label="تصاویر دیگر هتل"])) { grid-template-columns: minmax(0, 1fr); }
+  .gallery > section > div:first-child { height: 214px; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; }
+  .gallery > section > div[aria-label="تصاویر دیگر هتل"] { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px; overflow: hidden; padding: 0; max-height: 214px; }
+  .gallery > section > div[aria-label="تصاویر دیگر هتل"] > button { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; opacity: 1; }
+  .gallery > section > div[aria-label="تصاویر دیگر هتل"] > button:nth-child(n + 3) { display: none; }
+  .gallery [role="dialog"] { direction: rtl; z-index: 100; }
+  .gallery > section > div:first-child > div { background: none; padding: 10px; }
+  .gallery > section > div:first-child > div > span { display: none; }
+  .gallery > section > div:first-child > div > button { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; min-height: 36px; border-radius: 4px; padding: 6px 10px; font-size: 12px; line-height: 1; font-weight: 500; box-shadow: none; }
+  .gallery > section > div:first-child > div > button > span:first-child { align-items: center; justify-content: center; line-height: 20px; }
+  .identity { order: 1; display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 16px; row-gap: 18px; direction: ltr; padding: 20px 4px 0; }
+  .name { min-width: 0; }
+  .name > span { gap: 3px; }
+  .name svg { width: 16px; height: 16px; color: #b57d10; fill: #b57d10; }
+  .name svg[class*="fill-transparent"] { fill: transparent; }
+  .name h1 { margin-top: 10px; color: var(--brand); text-align: left; font-size: 20px; font-weight: 700 !important; line-height: 1.65; overflow-wrap: anywhere; }
+  .share { position: relative; }
+  .share button { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--brand); }
+  .share svg { width: 21px; height: 21px; }
+  .share [role="status"]:not(:empty) { position: absolute; z-index: 3; right: 0; top: 50px; width: 180px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); text-align: right; direction: rtl; font-size: 12px; line-height: 1.8; }
+  .locationLink { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-height: 30px; color: var(--muted); font-size: 13px; }
+  .navigationRoot { order: 2; display: block; min-height: 56px; margin: 22px -16px 0; }
+  .navigation { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 16px 0; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .navigation[data-pinned] { position: fixed; top: var(--hotel-nav-top, 80px); inset-inline: 0; z-index: 35; }
+  .navigation > div { display: flex; flex: 1; align-self: stretch; justify-content: space-between; gap: 10px; min-width: 0; }
+  .navigation a { position: relative; display: flex; justify-content: center; align-items: center; min-height: 44px; white-space: nowrap; font-size: 12px; color: var(--brand); }
+  .navigation > div a[aria-current]::after { position: absolute; bottom: -1px; inset-inline: 0; height: 3px; border-radius: 2px; content: ""; background: var(--brand); }
+  .navigation .reserve { flex: 0 1 43%; min-height: 36px; align-self: center; margin-bottom: 6px; padding: 8px 12px; border-radius: 8px; background: var(--brand); color: white; font-size: 13px; font-weight: 700; }
+  .details { display: contents; }
+  .about { order: 3; margin-top: 0; }
+  .content .about > section, .mobileFallback { margin: 0; padding: 24px 4px 28px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0 !important; box-shadow: none !important; background: transparent; }
+  .about h2, .facilities h2, .map h2, .reservation h2 { margin: 0 0 16px; font-size: 18px; font-weight: 500; line-height: 1.8; color: var(--brand); }
+  .about p, .mobileFallback p { margin: 0; font-size: 14px; line-height: 2.3; color: var(--muted); }
+  .mobileLabel { display: inline; }
+  .mobileFallback { display: block; }
+  .facilities { order: 4; display: block; padding: 24px 4px 28px; border-bottom: 1px solid var(--border); }
+  .facilities ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .facilities li { display: flex; align-items: start; gap: 8px; color: var(--brand); font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
+  .facilities li svg { flex-shrink: 0; margin-top: 4px; }
+  .emptyAmenities { padding: 20px; border-radius: 16px; background: var(--surface-muted); text-align: center; font-size: 14px; line-height: 2.3; color: var(--muted); }
+  .map { order: 5; margin-top: 0; padding: 24px 4px 28px; border-bottom: 1px solid var(--border); }
+  .content .map > section { overflow: hidden; border: 1px solid var(--border); border-radius: 16px !important; padding: 0; background: #f7faff; box-shadow: none !important; }
+  .map .mapHeader { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: 12px; padding: 22px 18px; }
+  .mapHeader > div { grid-column: 2; min-width: 0; }
+  .mapIcon { display: grid; grid-column: 1; grid-row: 1; width: 44px; height: 44px; place-items: center; border-radius: 14px; background: #e4efff; color: var(--brand); }
+  .map .mapHeader > a { display: none; }
+  .map .mapHeader h2 { font-size: 17px; line-height: 1.8; }
+  .map .mapHeader p { font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
+  .map h2 { margin-bottom: 4px; }
+  .map iframe { display: block; height: 260px; margin-top: 0; border-radius: 0; }
+  .map a { color: var(--brand); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  .content .reservation { order: 6; width: 100%; margin-top: 28px; border: 1px solid #d5e0f1; border-radius: 20px; padding: 24px 20px; background: #f6f9ff; box-shadow: 0 12px 30px -20px rgb(1 37 105 / 25%); }
+  .reservation h2 { margin-bottom: 8px; font-size: 20px; font-weight: 700 !important; }
+  .reservationHotel { display: block; margin-bottom: 22px; color: var(--brand); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+  .reservationCopy { display: block; color: var(--muted); font-size: 14px; line-height: 2.2; }
+  .reservationChecklist { display: block; margin-top: 22px; padding-block: 18px; border-block: 1px solid #dce5f2; color: var(--brand); font-size: 12px; line-height: 2; }
+  .reservationChecklist ul { display: flex; flex-wrap: wrap; column-gap: 22px; margin-top: 8px; padding-inline-start: 16px; list-style: disc; }
+  .reservation dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; font-size: 12px; line-height: 1.9; }
+  .reservation dl > div { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .reservation dl dd { font-weight: 400; }
+  .reservation .desktopContact { display: none; }
+  .reservation .callButton { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 84px; margin-top: 24px; padding: 16px; border-radius: 12px; background: var(--brand); color: white; text-align: center; font-size: 15px; line-height: 1.6; }
+  .callButton span { font-weight: 700 !important; }
+  .callButton b { font-size: 17px; font-weight: 500 !important; font-variant-numeric: tabular-nums; }
+  .callButton:hover { background: #123d80; }
+  .about, .facilities, .map, .reservation { scroll-margin-top: 154px; }
+  .content :is(a, button):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+}
+@media (max-width: 359px) {
+  .navigation { gap: 8px; padding-inline: 12px; }
+  .navigation .reserve { flex-basis: 36%; }
+  .navigation > div { gap: 8px; }
+}

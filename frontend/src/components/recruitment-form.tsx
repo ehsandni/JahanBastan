@@ -1,5 +1,6 @@
 "use client";
 
+import { BrowserSelect } from "@/components/ui/browser-select";
 import { type FormEvent, useRef, useState } from "react";
 import {
   abilities, computerSkills, cooperation, history, languages, military, personal,
@@ -22,10 +23,10 @@ function Questions({ fields, prefix = "" }: { fields: Question[]; prefix?: strin
     }
     return <label key={name} className={type === "textarea" ? "sm:col-span-2" : undefined}>
       {label}
-      {options ? <select className={fieldClass} name={name}>
+      {options ? <BrowserSelect className={fieldClass} name={name}>
         <option value="">انتخاب کنید</option>
         {options.map(option => <option key={option}>{option}</option>)}
-      </select> : type === "textarea" ?
+      </BrowserSelect> : type === "textarea" ?
         <textarea className={fieldClass} name={name} rows={3} maxLength={500} /> :
         <input className={fieldClass} name={name} type={type ?? "text"} min={type === "number" ? 0 : undefined} max={max} maxLength={220} />}
     </label>;

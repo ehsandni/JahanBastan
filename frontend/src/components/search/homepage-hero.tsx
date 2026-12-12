@@ -41,7 +41,7 @@ export function HomepageHero({
   transportOptions,
   tourTransportOptions,
 }: HomepageHeroProps) {
-  const { serviceType, setServiceType, searchVisa } = useHomepageSearchService();
+  const { serviceType, setServiceType, searchVisa, visaCountry } = useHomepageSearchService();
   return (
     <section data-homepage-hero className={styles.hero} aria-label="جستجوی خدمات سفر">
       <Container className={styles.layout}>
@@ -53,7 +53,7 @@ export function HomepageHero({
         </div>
         <div className={styles.content}>
           <div id="trip-search" tabIndex={-1} data-home-search="true" className={styles.search}>
-            <TravelSearch key={serviceType} visaCountries={visaCountries}
+            <TravelSearch key={serviceType === "visa" ? `${serviceType}:${visaCountry}` : serviceType} initialCountry={visaCountry} visaCountries={visaCountries}
               destinations={destinations} departures={departures} transportOptions={transportOptions}
               tourTransportOptions={tourTransportOptions} serviceType={serviceType} onServiceTypeChange={setServiceType} onVisaSearch={searchVisa} />
           </div>

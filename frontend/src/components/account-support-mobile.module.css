@@ -1,0 +1,37 @@
+.loginPrompt { display: none; }
+@media (max-width: 639px) {
+  .resetPage.resetPage, .operationsPage.operationsPage { padding-block: 24px 32px; background: white; color: #292826; }
+  .resetPage > div > div { padding: 0 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .resetPage h1 { font-size: 27px; font-weight: 800; line-height: 1.55; color: #292826; }
+  .resetPage h1 + p { padding-bottom: 16px; margin-top: 8px; border-bottom: 1px solid #e8e4de; font-size: 14px; line-height: 1.9; color: #68635c; }
+  .resetPage form { display: grid; gap: 12px; margin-top: 20px; }
+  .resetPage form > * { margin-block: 0; }
+  .resetPage form > div { gap: 4px; }
+  .resetPage label { font-size: 14px; line-height: 24px; color: #37332e; }
+  .resetPage input { min-height: 48px; padding: 9px 14px; border: 1px solid #d7d2ca; border-radius: 10px; background: #faf9f7; direction: ltr; text-align: left; font-size: 16px; color: #292826; box-shadow: none; }
+  .resetPage input:focus { outline: 2px solid #71695e; outline-offset: 2px; border-color: #71695e; box-shadow: none; }
+  .resetPage form > p { padding: 0; border-radius: 0; background: transparent; color: #68635c; font-size: 12px; line-height: 23px; }
+  .resetPage form button[type="submit"] { min-height: 48px; border-radius: 10px; background: #012569; color: white; font-size: 15px; box-shadow: none; transform: none; }
+  .resetPage form button:disabled { opacity: .5; }
+  .resetPage form > a { display: flex; align-items: center; justify-content: center; min-height: 44px; color: #49443d; font-size: 13px; text-underline-offset: 4px; }
+  .resetPage :is(a,button):focus-visible, .operations :is(a,button):focus-visible { outline: 2px solid #012569; outline-offset: 4px; }
+  .operations.operations { display: grid; gap: 20px; padding-inline: 4px; }
+  .operations > * { margin-block: 0; }
+  .operations > header { padding: 0 0 18px; border-bottom: 1px solid #e8e4de; border-radius: 0; background: transparent; color: #292826; box-shadow: none; }
+  .operations > header > p:first-child { display: none; }
+  .operations > header h1 { margin-top: 0; font-size: 26px; font-weight: 800; line-height: 1.6; text-wrap: balance; }
+  .operations > header > p:last-child { margin-top: 8px; font-size: 14px; line-height: 1.9; color: #68635c; }
+  .operations[data-login-required] > section, .operations[data-login-required] > p[role="status"] { display: none; }
+  .operations .loginPrompt { display: block; padding: 24px 20px; border: 1px solid #ded9d1; border-radius: 12px; background: #f5f3ef; }
+  .loginPrompt h2 { font-size: 19px; font-weight: 700; line-height: 1.7; color: #292826; }
+  .loginPrompt p { margin-top: 10px; font-size: 14px; line-height: 1.9; color: #625e57; }
+  .loginPrompt a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 20px; padding: 10px 16px; border-radius: 10px; background: #012569; color: white; font-size: 14px; font-weight: 700; }
+  .operations > section { gap: 18px; padding: 18px 14px; border: 1px solid #ded9d1; border-radius: 12px; background: #faf9f7; box-shadow: none; }
+  .operations h2 { font-size: 20px; line-height: 1.6; color: #292826; }
+  .operations section p { font-size: 13px; line-height: 1.9; color: #68635c; }
+  .operations section > div > div > p:first-child { color: #68635c; }
+  .operations form { padding: 16px 0; border: 0; border-radius: 0; background: transparent; }
+  .operations :is(input,textarea,select) { min-width: 0; width: 100%; min-height: 48px; border: 1px solid #d7d2ca; border-radius: 10px; background: white; color: #292826; font-size: 16px; }
+  .operations section :is(a,button) { min-height: 44px; font-size: 13px; line-height: 22px; }
+  .operations form button { border-radius: 10px; background: #012569; color: white; }
+}

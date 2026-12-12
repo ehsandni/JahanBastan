@@ -10,6 +10,7 @@ import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { apiGet } from "@/lib/api/client";
+import { hotelSearchGuests } from "@/lib/hotel-search-state";
 import { normalizeCountryName } from "@/lib/country-name";
 
 export const metadata: Metadata = {
@@ -25,9 +26,11 @@ type DestinationOption = { id: number; title: string; slug: string; country: str
 export default async function HotelsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ country?: string; passengerCount?: string; destinationSlug?: string; page?: string; hotelQuery?: string }>;
+  searchParams: Promise<{ country?: string; passengerCount?: string; destinationSlug?: string; page?: string; hotelQuery?: string; departureFrom?: string; departureTo?: string; adultCount?: string; childCount?: string; infantCount?: string; olderChildCount?: string }>;
 }) {
-  const { country = "", passengerCount = "", destinationSlug = "", page = "1", hotelQuery = "" } = await searchParams;
+  const rawSearch = await searchParams;
+  const initialGuests = hotelSearchGuests(rawSearch);
+  const { country = "", passengerCount = "", destinationSlug = "", page = "1", hotelQuery = "", departureFrom = "", departureTo = "" } = rawSearch;
   const pageSize = 24;
   const currentPage = Math.max(1, Number.parseInt(page, 10) || 1);
   const query = new URLSearchParams({ pageSize: String(pageSize), offset: String((currentPage - 1) * pageSize) });
@@ -63,6 +66,10 @@ export default async function HotelsPage({
               country={country}
               countryFlagImageIds={Object.fromEntries(countryPayload.items.map((item) => [normalizeCountryName(item.name), item.imageId]))}
               destinations={destinationPayload.items}
+              hotelSearch={hotelSearch}
+              departureFrom={departureFrom}
+              departureTo={departureTo}
+              initialGuests={initialGuests}
               hotels={hotelPayload.items}
               passengerCount={passengerCount}
               selectedDestinationSlug={destinationSlug}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BedIcon, ChevronDownIcon } from "@/components/layout/site-icons";
 import { Dialog } from "@/components/ui/dialog";
+import type { TourSearchRoom } from "@/lib/tour-search-rooms";
 
 const newRoom = () => ({ adults: 2, children: 0, infants: 0 });
 const groups = [
@@ -11,10 +12,10 @@ const groups = [
   ["infants", "نوزاد", 0],
 ] as const;
 
-export function MobileTourRooms({ onComplete }: { onComplete: () => void }) {
+export function MobileTourRooms({ onComplete, initialRooms }: { onComplete: () => void; initialRooms?: TourSearchRoom[] }) {
   const addedRoomHeading = useRef<HTMLLegendElement>(null);
-  const previousRoomCount = useRef(1);
-  const [rooms, setRooms] = useState([newRoom()]);
+  const previousRoomCount = useRef(initialRooms?.length || 1);
+  const [rooms, setRooms] = useState(initialRooms?.length ? initialRooms : [newRoom()]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (rooms.length > previousRoomCount.current && rooms.length >= 3) {
@@ -25,6 +26,7 @@ export function MobileTourRooms({ onComplete }: { onComplete: () => void }) {
   const sum = (group: keyof ReturnType<typeof newRoom>) => rooms.reduce((total, room) => total + room[group], 0);
   const total = sum("adults") + sum("children") + sum("infants");
   return <div className="mobile-tour-rooms" data-guests-field>
+    <input type="hidden" name="rooms" value={JSON.stringify(rooms)} />
     <input type="hidden" name="adultCount" value={sum("adults")} />
     <input type="hidden" name="childCount" value={sum("children")} />
     <input type="hidden" name="infantCount" value={sum("infants")} />

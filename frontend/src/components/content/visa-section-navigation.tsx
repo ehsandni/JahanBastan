@@ -3,6 +3,7 @@
 import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { BookIcon, ClipboardIcon, PassportIcon } from "@/components/layout/site-icons";
 import styles from "./visa-section-navigation.module.css";
+import { isSectionNavigationPinned } from "@/lib/section-navigation-bounds";
 
 
 function headerHeight() {
@@ -49,7 +50,9 @@ export function VisaSectionNavigation({ documents, description }: { documents: b
 
       const height = headerHeight();
       setTop(height);
-      setPinned((root.current?.getBoundingClientRect().top ?? Infinity) <= height && (root.current?.parentElement?.getBoundingClientRect().bottom ?? 0) > height + 60);
+      setPinned(window.matchMedia("(max-width: 639px)").matches
+        ? isSectionNavigationPinned(root.current, height, navigation.current?.offsetHeight ?? 52)
+        : (root.current?.getBoundingClientRect().top ?? Infinity) <= height && (root.current?.parentElement?.getBoundingClientRect().bottom ?? 0) > height + 60);
       const offset = height + (navigation.current?.offsetHeight ?? 49) + 17;
       if (pending.current) {
         const target = document.getElementById(pending.current.id);

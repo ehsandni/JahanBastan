@@ -37,6 +37,7 @@ export function TourResultDates({
   mobileCountry = false,
   airline = "",
   airlineLogoUrl,
+  matchingDepartureIds,
 }: {
   href: string;
   slug: string | null;
@@ -45,6 +46,7 @@ export function TourResultDates({
   mobileCountry?: boolean;
   airline?: string;
   airlineLogoUrl?: string | null;
+  matchingDepartureIds?: number[];
 }) {
   const [ranges, setRanges] = useState<Range[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -80,7 +82,7 @@ export function TourResultDates({
     }
   }
 
-  const visible = slug ? ranges ?? [] : fallback ? [fallback] : [];
+  const visible = slug ? (ranges ?? []).filter(range => !matchingDepartureIds || (range.departureId != null && matchingDepartureIds.includes(range.departureId))) : fallback ? [fallback] : [];
   return (
     <details className={styles.dateDisclosure} onToggle={(event) => {
       if (event.currentTarget.open) void loadDates();
@@ -96,7 +98,7 @@ export function TourResultDates({
       <div className={styles.dateBody}>
         {loading && <p role="status">در حال دریافت تاریخ‌ها…</p>}
         {failed && <p role="status">دریافت تاریخ‌ها انجام نشد. <button type="button" className="underline" onClick={() => void loadDates()}>تلاش دوباره</button></p>}
-        {ranges?.length === 0 && <p role="status">در حال حاضر تاریخ قابل رزروی برای این تور وجود ندارد.</p>}
+        {ranges !== null && visible.length === 0 && <p role="status">تاریخ قابل رزروی مطابق این جست‌وجو پیدا نشد.</p>}
         {visible.length ? <>
           <p className={styles.dateHeading}><span className={styles.dateDesktopLabel}>بازه‌های سفر</span>{mobileCountry && <span className={styles.dateMobileLabel}>بازه‌های برگزاری</span>}</p>
           <ul className={styles.dateRanges}>

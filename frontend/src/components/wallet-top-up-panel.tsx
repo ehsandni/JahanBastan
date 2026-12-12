@@ -1,8 +1,10 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import { useEffect, useState } from "react";
 
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
+import styles from "./account-dashboard-mobile.module.css";
 
 type PaymentConfiguration = {
   enabled: boolean;
@@ -91,8 +93,20 @@ export function WalletTopUpPanel() {
     window.location.assign(payload.checkoutUrl);
   }
 
+  const presets = [500000, 1000000, 2000000, 5000000].map((value) => (
+    <button
+      className="rounded-lg border border-pink-200 px-3 py-2 text-xs font-bold text-pink-600 transition hover:bg-pink-50"
+      key={value}
+      aria-pressed={numericAmount === value}
+      onClick={() => setAmount(String(value))}
+      type="button"
+    >
+      {new Intl.NumberFormat("fa-IR").format(value)} ریال
+    </button>
+  ));
+
   return (
-    <section className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+    <section className={`${styles.topUp} rounded-2xl border border-border bg-white p-5 shadow-sm`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-black text-brand">افزایش موجودی</h2>
@@ -100,9 +114,9 @@ export function WalletTopUpPanel() {
             مبلغ را به ریال وارد کنید؛ پس از تأیید امن پرداخت، همان مبلغ به کیف پولتان اضافه می‌شود.
           </p>
         </div>
-        <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-black text-pink-600">پرداخت امن</span>
+        <span className={`${styles.securePayment} rounded-full bg-pink-50 px-3 py-1 text-xs font-black text-pink-600`}>پرداخت امن</span>
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">
+      <div className={`${styles.amountRow} mt-5 grid gap-3 sm:grid-cols-[1fr_auto]`}>
         <label className="grid gap-1.5 text-sm font-bold text-brand">
           <span>مبلغ شارژ (ریال)</span>
           <input
@@ -114,27 +128,17 @@ export function WalletTopUpPanel() {
             value={amount}
           />
         </label>
-        <button
+        <div className={`${styles.presetAmounts} ${styles.mobilePresets}`}>{presets}</div>
+        <MobileInquiryAction label="تماس برای راهنمایی افزایش موجودی"><button
           className="mt-auto min-h-12 rounded-xl bg-pink-500 px-6 text-sm font-black text-white transition hover:bg-pink-600 disabled:cursor-not-allowed disabled:bg-slate-300"
           disabled={loadingConfiguration || !configuration?.enabled || submitting}
           onClick={() => void startTopUp()}
           type="button"
         >
           {submitting ? "در حال انتقال…" : "افزایش موجودی و پرداخت"}
-        </button>
+        </button></MobileInquiryAction>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {[500000, 1000000, 2000000, 5000000].map((value) => (
-          <button
-            className="rounded-lg border border-pink-200 px-3 py-2 text-xs font-bold text-pink-600 transition hover:bg-pink-50"
-            key={value}
-            onClick={() => setAmount(String(value))}
-            type="button"
-          >
-            {new Intl.NumberFormat("fa-IR").format(value)} ریال
-          </button>
-        ))}
-      </div>
+      <div className={`${styles.presetAmounts} ${styles.desktopPresets} mt-3 flex flex-wrap gap-2`}>{presets}</div>
       {loadingConfiguration ? <p className="mt-4 text-sm text-muted">در حال بررسی اتصال امن درگاه پرداخت…</p> : null}
       {!loadingConfiguration && !configuration?.enabled ? (
         <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">

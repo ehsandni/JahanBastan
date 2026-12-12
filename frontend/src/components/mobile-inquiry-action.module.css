@@ -1,0 +1,10 @@
+.inquiry { display: none !important; }
+@media (max-width: 639px) {
+  .desktop { display: none !important; }
+  .inquiry.inquiry { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 68px; height: auto; padding: 12px 14px; border-radius: 12px; background: var(--brand); color: white; text-align: center; text-decoration: none; line-height: 1.8; white-space: normal; }
+  .inquiry > span { font-size: 13px; font-weight: 700 !important; }
+  .inquiry > small { font-size: 11px; font-weight: 400; }
+  .inquiry > b { font-size: 14px; font-weight: 500 !important; font-variant-numeric: tabular-nums; }
+  .inquiry[aria-disabled] { opacity: .6; cursor: default; }
+  .inquiry:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+}

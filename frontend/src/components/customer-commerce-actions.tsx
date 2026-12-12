@@ -7,6 +7,7 @@ import { useState } from "react";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { addGuestCartIntent, notifyCartUpdated, type GuestCartPayload } from "@/lib/guest-cart";
 import { useOnlineSalesEnabled } from "@/components/online-sales-provider";
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 
 type CartAddButtonProps = {
   onPendingChange?: (pending: boolean) => void;
@@ -42,12 +43,12 @@ function CartFinalizationNotice({ href }: { href: string }) {
       <p className="text-xs font-bold leading-6 text-emerald-900">
         انتخاب شما ثبت شد. برای تکمیل مشخصات و نهایی‌کردن خرید ادامه دهید.
       </p>
-      <Link
+      <MobileInquiryAction label="تماس برای استعلام رزرو"><Link
         className="mt-2 inline-flex min-h-10 items-center justify-center rounded-xl bg-brand px-4 text-xs font-black text-white transition hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent"
         href={href}
       >
         ادامه خرید
-      </Link>
+      </Link></MobileInquiryAction>
     </div>
   );
 }
@@ -107,14 +108,14 @@ export function CartAddButton({
 
   return (
     <div className={"space-y-1 " + className}>
-      <button
+      <MobileInquiryAction label={`تماس برای استعلام ${itemType === "tour" ? "تور" : itemType === "flight" ? "پرواز" : itemType === "train" ? "بلیت قطار" : "بلیت اتوبوس"}`}><button
         className={"inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-4 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60 " + buttonClassName}
         disabled={!onlineSalesEnabled || disabled || state === "loading" || state === "added"}
         onClick={() => void addToCart()}
         type="button"
       >
         {!onlineSalesEnabled ? "تماس حاصل فرمایید" : state === "loading" ? "در حال افزودن…" : state === "added" ? successLabel : idleLabel}
-      </button>
+      </button></MobileInquiryAction>
       {state === "added" ? (
         <CartFinalizationNotice href={requiresPassengerDetails ? "/account/?tab=tickets&checkout=1" : "/tours/resume/"} />
       ) : null}
@@ -165,14 +166,14 @@ export function FlightCartAddButton({
 
   return (
     <div className={"space-y-1 " + className}>
-      <button
+      <MobileInquiryAction label="تماس برای استعلام پرواز رفت‌وبرگشت"><button
         className={"inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-brand/90 disabled:opacity-60 " + buttonClassName}
         disabled={!onlineSalesEnabled || !ids.length || state === "loading" || state === "added"}
         onClick={() => void addToCart()}
         type="button"
       >
         {!onlineSalesEnabled ? "تماس حاصل فرمایید" : state === "loading" ? "در حال افزودن…" : state === "added" ? successLabel : idleLabel}
-      </button>
+      </button></MobileInquiryAction>
       {state === "added" ? <CartFinalizationNotice href="/account/?tab=tickets&checkout=1" /> : null}
       {state === "error" ? <p className="text-xs text-red-700">افزودن هر دو بلیط ناموفق بود. دوباره تلاش کنید.</p> : null}
     </div>
