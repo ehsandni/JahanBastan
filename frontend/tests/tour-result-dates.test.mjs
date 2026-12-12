@@ -67,6 +67,16 @@ test("tour ranges load once, deduplicate available departures and preserve each 
   assert.equal(h.calls.length, 1);
 });
 
+test("tour logo fills missing departure logos while date-specific logos take precedence", async () => {
+  const h = harness();
+  h.render().props.onToggle({ currentTarget: { open: true } });
+  await h.settle();
+  const html = renderToStaticMarkup(h.render({ airlineLogoUrl: "/api/media/2958" }));
+  assert.ok(html.includes('src="/api/media/2958"'));
+  assert.ok(html.includes('src="/api/media/17"'));
+  assert.ok(html.includes('alt="لوگوی Test Airline"'));
+});
+
 test("failed date loading can be retried without inventing a departure", async () => {
   const h = harness({ failOnce: true });
   h.render().props.onToggle({ currentTarget: { open: true } });
@@ -77,6 +87,18 @@ test("failed date loading can be retried without inventing a departure", async (
   await h.settle();
   assert.equal(nodes(h.render(), node => node.props?.href?.includes("departureId=")).length, 2);
   assert.equal(h.calls.length, 2);
+});
+
+test("changing search criteria never exposes cached dates from the previous search", async () => {
+  const h = harness();
+  const tree = h.render({ matchingDepartureIds: [1] });
+  tree.props.onToggle({ currentTarget: { open: true } });
+  await h.settle();
+  assert.deepEqual(nodes(h.render({ matchingDepartureIds: [1] }), node => Boolean(node.props?.href)).map(node => node.props.href), ["/tours/sample/?departureId=1"]);
+  assert.deepEqual(nodes(h.render({ matchingDepartureIds: [2] }), node => Boolean(node.props?.href)).map(node => node.props.href), ["/tours/sample/?departureId=2"]);
+  const empty = h.render({ matchingDepartureIds: [] });
+  assert.equal(nodes(empty, node => node.props?.href?.includes("departureId")).length, 0);
+  assert.ok(nodes(empty, node => node.props?.role === "status").length);
 });
 
 test("dated-tour fallback retains its destination and dates without fetching a native tour", () => {

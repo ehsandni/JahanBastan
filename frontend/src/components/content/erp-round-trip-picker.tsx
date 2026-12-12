@@ -26,8 +26,9 @@ export function ErpRoundTripPicker({ flights, passengerCounts, resultsSearch }: 
 
   if (!groups.size) return null;
   return (
-    <section className="grid gap-3" aria-label="انتخاب پرواز رفت و برگشت آوینا">
-      <div className="depth-box grid gap-3 rounded-2xl border border-border bg-surface p-4">
+    <section className="grid gap-3" aria-label="پروازهای رفت‌وبرگشت">
+      <div className="grid gap-4 sm:hidden">{flights.map(flight => <ErpFlightResultCard key={flight.product_ids.join("/")} flight={flight} passengerCounts={passengerCounts} resultsSearch={resultsSearch} />)}</div>
+      <div className="depth-box hidden gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-black text-brand">{returns.length ? "انتخاب بلیت برگشت آوینا" : "انتخاب بلیت رفت آوینا"}</h3>
           {returns.length ? <button type="button" className="text-sm font-bold underline" onClick={() => { setOutbound(""); setPair(""); }}>تغییر پرواز رفت</button> : null}
@@ -63,7 +64,7 @@ export function ErpRoundTripPicker({ flights, passengerCounts, resultsSearch }: 
           </div>
         )}
       </div>
-      {selected ? <ErpFlightResultCard key={pair} flight={selected} passengerCounts={passengerCounts} resultsSearch={resultsSearch} /> : null}
+      {selected ? <div className="hidden sm:block"><ErpFlightResultCard key={pair} flight={selected} passengerCounts={passengerCounts} resultsSearch={resultsSearch} /></div> : null}
     </section>
   );
 }

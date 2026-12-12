@@ -1,7 +1,8 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import styles from "./account-form-mobile.module.css";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Alert } from "@/components/ui/feedback";
@@ -9,6 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { sendYektanetEvent, YEKTANET_SIGNUP_TAG } from "@/lib/yektanet-events";
+
+function subscribeMobile(callback: () => void) {
+  const query = window.matchMedia("(max-width: 639px)");
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+const mobileSnapshot = () => window.matchMedia("(max-width: 639px)").matches;
+const serverMobileSnapshot = () => false;
 
 type Mode = "login" | "register";
 type Method = "email" | "sms";
@@ -60,7 +69,13 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
     !compact && searchParams.get("mode") === "register" ? "register" : "login",
   );
   const [method, setMethod] = useState<Method>(compact ? "sms" : "email");
+  const smallScreen = useSyncExternalStore(subscribeMobile, mobileSnapshot, serverMobileSnapshot);
+  const mobileView = !compact && smallScreen;
+  const root = useRef<HTMLElement>(null);
+  const [mobileMethod, setMobileMethod] = useState<Method>(searchParams.get("mode") === "register" ? "email" : "sms");
+  const [showPassword, setShowPassword] = useState(false);
   const [accountType, setAccountType] = useState<AccountType>("customer");
+  const effectiveMethod = mobileView && accountType === "customer" ? mobileMethod : method;
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [smsStep, setSmsStep] = useState<"request" | "verify">("request");
@@ -78,6 +93,11 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
     const timer = window.setInterval(updateTimer, 1000);
     return () => window.clearInterval(timer);
   }, [smsDeadline, smsStep]);
+  useEffect(() => {
+    if (!mobileView || !root.current) return;
+    const header = document.querySelector(".site-header")?.getBoundingClientRect().height ?? 80;
+    window.scrollTo({ top: Math.max(0, root.current.getBoundingClientRect().top + window.scrollY - header - 16), behavior: "instant" });
+  }, [mobileView, mode, mobileMethod, accountType, smsStep]);
   async function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -266,9 +286,9 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
       : "در کمتر از یک دقیقه حساب مشتری جهان باستان خود را ایجاد کنید.";
 
   return (
-    <section className="mx-auto w-full max-w-xl" dir="rtl">
+    <section className={`${!compact ? styles.root : ""} mx-auto w-full max-w-xl`} dir="rtl" ref={root}>
       <div className={compact ? "" : "overflow-hidden rounded-[1.5rem] border sm:rounded-[2rem] border-brand/10 bg-white shadow-[0_24px_70px_rgba(1,37,105,0.13)]"}>
-        {!compact && <header className="relative overflow-hidden bg-[linear-gradient(135deg,#012569,#0c4c9c)] px-5 py-6 text-center text-white sm:px-10 sm:py-9">
+        {!compact && <header className={styles.desktopHeader + " relative overflow-hidden bg-[linear-gradient(135deg,#012569,#0c4c9c)] px-5 py-6 text-center text-white sm:px-10 sm:py-9"}>
           <div aria-hidden="true" className="absolute -right-12 -top-16 size-40 rounded-full bg-white/10" />
           <div aria-hidden="true" className="absolute -bottom-20 -left-12 size-44 rounded-full bg-accent/35" />
           <div className="relative">
@@ -278,9 +298,13 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
           </div>
         </header>}
 
-        <div className={compact ? "" : "p-4 sm:p-6"}>
+        {!compact && <header className={styles.mobileHeader}>
+          <h1>{accountType === "agency" ? (isLogin ? "ورود همکاران آژانس" : "ثبت‌نام آژانس") : mobileMethod === "sms" ? "ورود یا ساخت حساب" : isLogin ? "ورود با ایمیل" : "ساخت حساب با ایمیل"}</h1>
+          <p>{accountType === "agency" ? (isLogin ? "با ایمیل ثبت‌شده آژانس وارد شوید." : "اطلاعات حساب و مشخصات آژانس را تکمیل کنید.") : mobileMethod === "sms" ? (smsStep === "verify" ? "کد پیامک‌شده را برای ادامه وارد کنید." : "با شماره موبایل، وارد حساب جهان باستان شوید.") : isLogin ? "ایمیل و رمز عبور حساب خود را وارد کنید." : "اطلاعات زیر را برای ایجاد حساب وارد کنید."}</p>
+        </header>}
+        <div className={compact ? "" : styles.body + " p-4 sm:p-6"}>
           {!compact && <>
-          <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-brand/10 bg-brand-soft p-1.5" aria-label="نوع حساب">
+          <div className={styles.desktopControls + " mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-brand/10 bg-brand-soft p-1.5"} aria-label="نوع حساب">
             <button
               aria-pressed={accountType === "customer"}
               className={`min-h-11 rounded-xl px-3 text-sm font-black transition ${accountType === "customer" ? "bg-brand text-white" : "text-brand hover:bg-white"}`}
@@ -298,7 +322,7 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
               آژانس همکار
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-muted p-1.5" role="tablist" aria-label="انتخاب ورود یا ثبت‌نام">
+          <div className={styles.desktopControls + " grid grid-cols-2 gap-1 rounded-2xl bg-surface-muted p-1.5"} role="tablist" aria-label="انتخاب ورود یا ثبت‌نام">
             <button
               aria-selected={isLogin}
               className={`min-h-11 rounded-xl px-3 text-sm font-black transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${isLogin ? "bg-pink-500 text-white shadow-[0_8px_18px_rgba(236,72,153,0.25)]" : "text-brand hover:bg-white"}`}
@@ -321,7 +345,7 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
 
           </>}
           {!compact && isLogin && accountType === "customer" ? (
-            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-white p-1.5" role="group" aria-label="روش ورود">
+            <div className={styles.desktopControls + " mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-border bg-white p-1.5"} role="group" aria-label="روش ورود">
               <button
                 aria-pressed={method === "sms"}
                 className={`min-h-10 rounded-xl px-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${method === "sms" ? "bg-brand text-white shadow-sm" : "text-brand hover:bg-brand-soft"}`}
@@ -347,7 +371,7 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
             </div>
           ) : null}
 
-          {method === "sms" && isLogin ? (
+          {effectiveMethod === "sms" && isLogin ? (
             smsStep === "request" ? (
               <form className="mt-5 space-y-4" onSubmit={requestSms}>
                 <Input
@@ -356,9 +380,12 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
                   label="شماره موبایل"
                   placeholder="۰۹۱۲۱۲۳۴۵۶۷"
                   type="tel"
+                  inputMode="tel"
+                  dir="ltr"
                   autoComplete="tel"
                   required
                 />
+                {mobileView && <p className={styles.phoneNote}>در اولین ورود، حساب شما ساخته می‌شود.</p>}
                 {error ? <Alert variant="error">{error}</Alert> : null}
                 <Button className="account-primary w-full focus-visible:ring-[#25466e]" loading={submitting} size="lg" type="submit">
                   دریافت کد ورود
@@ -426,7 +453,7 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
               ) : (
               <Input key="customer-email" id="customer-email" name="email" label="ایمیل" placeholder="name@example.com" type="email" autoComplete="email" required />
               )}
-              <Input id="customer-password" name="password" label="رمز عبور" type="password" minLength={8} maxLength={128} autoComplete={isLogin ? "current-password" : "new-password"} hint={!isLogin ? "حداقل ۸ کاراکتر" : undefined} required />
+              <div className={!compact ? styles.passwordField : undefined}><Input id="customer-password" name="password" label="رمز عبور" type={mobileView && showPassword ? "text" : "password"} minLength={8} maxLength={128} autoComplete={isLogin ? "current-password" : "new-password"} hint={!isLogin ? "حداقل ۸ کاراکتر" : undefined} required />{!compact && <button className={styles.reveal} type="button" aria-label={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"} aria-pressed={showPassword} aria-controls="customer-password" onClick={() => setShowPassword(value => !value)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{showPassword && <path d="m3 3 18 18"/>}</svg></button>}</div>
               {isLogin && !(compact && isAgencyLogin) ? <Link className="-mt-1 inline-flex text-xs font-bold text-pink-600 underline-offset-4 hover:underline" href="/account/forgot-password/">رمز عبور را فراموش کرده‌اید؟</Link> : null}
               {!isLogin ? <Input id="customer-password-confirmation" name="passwordConfirmation" label="تکرار رمز عبور" type="password" minLength={8} maxLength={128} autoComplete="new-password" required /> : null}
               {!isLogin && accountType === "agency" ? (
@@ -455,6 +482,13 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
             </form>
           )}
 
+          {!compact && <div className={styles.mobileOptions}>
+            {accountType === "customer" && <button type="button" disabled={submitting} onClick={() => { switchMode("login"); setMobileMethod(mobileMethod === "sms" ? "email" : "sms"); setShowPassword(false); }}>
+              {mobileMethod === "sms" ? "ورود با ایمیل و رمز عبور" : "ورود با کد پیامکی"}
+            </button>}
+            {(accountType === "agency" || mobileMethod === "email") && <p>{isLogin ? "حساب ندارید؟" : "حساب دارید؟"} <button type="button" disabled={submitting} onClick={() => { switchMode(isLogin ? "register" : "login"); setMobileMethod("email"); setShowPassword(false); }}>{isLogin ? "ساخت حساب" : "ورود به حساب"}</button></p>}
+            <div className={styles.agencyEntry}><span>{accountType === "customer" ? "همکار آژانس هستید؟" : "مسافر هستید؟"}</span><button type="button" disabled={submitting} onClick={() => { switchMode("login"); setAccountType(accountType === "customer" ? "agency" : "customer"); setMobileMethod("sms"); setShowPassword(false); }}>{accountType === "customer" ? "ورود همکاران" : "ورود مسافران"}<span aria-hidden="true"> ←</span></button></div>
+          </div>}
           {compact ? (
             <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-4 text-sm font-bold text-brand">
               {isLogin && accountType === "customer" && (
@@ -477,7 +511,7 @@ export function AccountForm({ onAuthenticated, refreshAfterAuthentication = true
               )}
             </div>
           ) : (
-            <Link className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border border-brand bg-white px-4 py-3 text-sm font-black text-brand transition hover:bg-brand-soft" href="/account/operations/">پیگیری درخواست‌ها و لغو رزرو</Link>
+            <Link className={styles.operations + " mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border border-brand bg-white px-4 py-3 text-sm font-black text-brand transition hover:bg-brand-soft"} href="/account/operations/"><svg className={styles.operationsIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h4"/></svg><span>پیگیری درخواست‌ها و لغو رزرو</span><span className={styles.operationsArrow} aria-hidden="true">←</span></Link>
           )}
         </div>
       </div>

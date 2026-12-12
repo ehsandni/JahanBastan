@@ -7,6 +7,7 @@ import { hasHotelRoomPrice, setTourDepartureUrl, tourReturnDate } from "@/lib/to
 import { formatPersianDate } from "@/lib/persian-date";
 import type { PublicCombinedPackage } from "@/types/combined-pricing";
 import type { ExchangeRates } from "@/lib/currency-conversion";
+import styles from "./combined-package-card.module.css";
 
 type Departure = { id: number; label: string; returnDate?: string | null; nights?: number | null; departureDate: string | null; bookingStatus: string; capacityRemaining: number | null };
 
@@ -94,9 +95,9 @@ export function DatedCombinedPackages({ packages, departures, country, standalon
   });
   const closed = selected && (selected.bookingStatus !== "open" || selected.capacityRemaining === 0);
   return (
-    <section className="space-y-5 rounded-3xl border border-violet-200 bg-white p-4 sm:p-6" id={standaloneHotels ? "tour-combined-prices" : "tour-booking"}>
-      <h2 className="text-xl font-black text-brand">هتل‌ها و قیمت‌های تور ترکیبی</h2>
-      <p className="text-sm leading-7 text-muted">هر قیمت برای کل اقامت در هتل‌های همان ترکیب است. هزینه پرواز فقط برای گزینه‌های دارای قیمت نمایش داده می‌شود.</p>
+    <section className={`${styles.section} space-y-5 rounded-3xl border border-violet-200 bg-white p-4 sm:p-6`} id={standaloneHotels ? "tour-combined-prices" : "tour-booking"}>
+      <h2 className={`${styles.introduction} text-xl font-black text-brand`}>هتل‌ها و قیمت‌های تور ترکیبی</h2>
+      <p className={`${styles.introduction} text-sm leading-7 text-muted`}>هر قیمت برای کل اقامت در هتل‌های همان ترکیب است. هزینه پرواز فقط برای گزینه‌های دارای قیمت نمایش داده می‌شود.</p>
       {closed ? <p className="rounded-xl bg-amber-50 p-3 font-bold text-amber-900" role="status">این تاریخ در حال حاضر قابل رزرو نیست.</p> : null}
       {offers.length ? offers.map((item, index) => <CombinedPackageCard country={country} lastTravelDay={selected?.departureDate ? tourReturnDate(selected.departureDate, selected.returnDate ?? null, selected.nights) ?? selected.departureDate : null} bookingDisabled={Boolean(closed)} capacityRemaining={selected?.capacityRemaining ?? null} departureId={selected?.id ?? null} exchangeRates={exchangeRates} item={item} key={`${item.id ?? index}-${item.combinedDeparturePriceId ?? "base"}`} tourId={tourId} />) : <p className="py-6 text-center text-muted">قیمت ترکیب‌ها برای این تاریخ هنوز ثبت نشده است.</p>}
     </section>

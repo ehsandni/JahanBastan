@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Link from "next/link";
 import { SiteSelect } from "@/components/ui/site-select";
 import { SearchIcon } from "@/components/layout/site-icons";
@@ -165,9 +166,9 @@ export function AvinaHotelSelection({ tour, exchangeRates }: { tour: Departure &
             rates={<>
               <HotelRates rates={tour.rates.filter(rate => rate.hotelId === hotel.id)} hotelName={hotel.name} />
               {canSell && tour.bookingPublicationId && tour.kind === "tour" && (
-                <Link className="mt-2 inline-flex min-h-9 items-center rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white" href={`/cart/avina-tour/?${new URLSearchParams({ offer: tour.bookingPublicationId, hotel: hotel.name })}`}>
+                <MobileInquiryAction label="تماس برای استعلام تور و هتل"><Link className="mt-2 inline-flex min-h-9 items-center rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white" href={`/cart/avina-tour/?${new URLSearchParams({ offer: tour.bookingPublicationId, hotel: hotel.name })}`}>
                   انتخاب اتاق و ادامه خرید
-                </Link>
+                </Link></MobileInquiryAction>
               )}
             </>} />
         </article>;

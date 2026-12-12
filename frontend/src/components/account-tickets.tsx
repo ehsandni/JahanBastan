@@ -1,9 +1,12 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ErpFlightOrders } from "@/components/content/erp-flight-orders";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
+import { AccountEmptyState } from "./account-empty-state";
+import styles from "./account-dashboard-mobile.module.css";
 
 type Item = { itemType: string; titleSnapshot: string };
 type Booking = { id: number; bookingNumber: string; items: Item[]; status: string };
@@ -34,17 +37,20 @@ export function AccountTickets({ cartItems }: { cartItems: Item[] }) {
   const drafts = cartItems.filter(item => ticketTypes.has(item.itemType));
   return <section className="grid min-w-0 gap-4 text-brand">
     <h1 className="border-b border-border pb-2 text-lg font-black sm:text-xl">بلیط‌های من</h1>
-    <ErpFlightOrders />
+    <ErpFlightOrders empty={<>
+      <p className={`${styles.desktopLabel} mt-2 text-sm text-muted`}>هنوز درخواست پروازی برای این حساب ثبت نشده است.</p>
+      <div className={styles.mobileOnly}><AccountEmptyState icon="tickets" title="هنوز بلیتی ثبت نشده است" description="پس از ثبت درخواست پرواز، بلیت و وضعیت سفارش را اینجا دنبال کنید." action={{ href: "/services/flights/", label: "جست‌وجوی پرواز" }} /></div>
+    </>} />
     {state === "error" && <p role="alert">دریافت رزروها انجام نشد. صفحه را دوباره باز کنید.</p>}
     {(drafts.length > 0 || bookings.length > 0) && <section className="grid gap-2 rounded-xl border border-border bg-surface p-3 text-sm">
       <h3 className="font-bold">رزروهای بلیط</h3>
       {drafts.length > 0 && <div className="grid justify-items-start gap-2">
         <strong>بلیط‌های در حال خرید</strong><p>{drafts.map(item => item.titleSnapshot).join("، ")}</p>
-        <Link className={action} href="/account/?tab=tickets&checkout=1">ادامه خرید بلیط</Link>
+        <MobileInquiryAction label="تماس برای استعلام بلیت"><Link className={action} href="/account/?tab=tickets&checkout=1">ادامه خرید بلیط</Link></MobileInquiryAction>
       </div>}
       {bookings.map(row => <article key={row.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3">
         <div><strong>{row.items.map(item => item.titleSnapshot).join("، ")}</strong><p>شماره رزرو <bdi>{row.bookingNumber}</bdi></p></div>
-        <Link className={action} href={`/payment/waiting/?booking=${row.id}`}>{row.status === "approved" ? "ادامه پرداخت" : "مشاهده بلیط و وضعیت سفارش"}</Link>
+        {row.status === "approved" ? <MobileInquiryAction label="تماس برای پیگیری پرداخت"><Link className={action} href={`/payment/waiting/?booking=${row.id}`}>ادامه پرداخت</Link></MobileInquiryAction> : <Link className={action} href={`/payment/waiting/?booking=${row.id}`}>مشاهده بلیط و وضعیت سفارش</Link>}
       </article>)}
     </section>}
   </section>;

@@ -4,6 +4,9 @@ import { useMemo, useState } from "react";
 
 import { JalaliDateInput } from "@/components/admin/jalali-date-input";
 import { formatCurrency } from "@/lib/currency";
+import { InstallmentMobileCalculator } from "./installment-mobile-calculator";
+import styles from "./installment-mobile.module.css";
+import { installmentPaymentDate } from "@/lib/installment-payment-date";
 
 type Props = {
   defaultAmount: number;
@@ -62,7 +65,7 @@ export function InstallmentCalculator({
 
   const inputClassName = "mt-2 min-h-12 w-full rounded-xl border border-border bg-white px-3 text-left text-sm font-black text-foreground outline-none transition focus:border-accent-strong focus:ring-4 focus:ring-accent/30";
 
-  return <section aria-labelledby="installment-calculator-title" className="rounded-[2rem] border border-border bg-white p-4 shadow-[0_20px_52px_rgba(1,37,105,0.10)] sm:p-6">
+  return <><InstallmentMobileCalculator amount={amount} downPayment={downPayment} feeRate={feeRate} months={months} firstPaymentDate={firstPaymentDate} allowedTerms={allowedTerms} minimumPercent={requiredMinimumDownPaymentPercent} maximumFeeRate={maximumFeeRate} expertHref={expertHref} result={result} schedule={Array.from({ length: months }, (_, index) => firstPaymentDate ? formatDate(installmentPaymentDate(firstPaymentDate, index)) : "تاریخ انتخاب نشده")} onAmount={setAmount} onDownPayment={setDownPayment} onFeeRate={setFeeRate} onMonths={setMonths} onDate={setFirstPaymentDate} /><section aria-labelledby="installment-calculator-title" className={`${styles.desktopCalculator} rounded-[2rem] border border-border bg-white p-4 shadow-[0_20px_52px_rgba(1,37,105,0.10)] sm:p-6`}>
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.04fr)_minmax(0,.96fr)]" dir="rtl">
       <form className="rounded-3xl bg-brand p-5 text-white shadow-[0_18px_36px_rgba(1,37,105,0.22)] sm:p-6" onSubmit={(event) => event.preventDefault()}>
         <p className="text-sm font-bold text-[#ffd3e7]">اطلاعات سفر و اقساط</p>
@@ -86,7 +89,7 @@ export function InstallmentCalculator({
         <div className="mt-4 grid gap-3 sm:grid-cols-2"><button className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-accent-strong bg-white px-4 font-black text-accent-strong transition hover:bg-[#fff1f7] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35" onClick={() => window.print()} type="button">دریافت PDF <span aria-hidden="true">▱</span></button><a className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-strong px-4 font-black text-white shadow-[0_8px_18px_rgba(235,93,159,0.26)] transition hover:bg-[#d94687] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35" href={expertHref}>ارسال برای کارشناس <span aria-hidden="true">←</span></a></div>
       </div>
     </div>
-  </section>;
+  </section></>;
 }
 
 function Metric({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {

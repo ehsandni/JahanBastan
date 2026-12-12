@@ -83,3 +83,48 @@ test("flight result editor retains route dates and passenger categories", () => 
   assert.equal(query.has("departureTo"), false);
   assert.equal(query.get("childCount"), "1");
 });
+
+for (const fields of [{}, { departure: "تهران" }, { destination: "دبی" }, { departureFrom: "2027-01-02" }]) test(`mobile flight accepts partial criteria: ${JSON.stringify(fields)}`, () => {
+  const { nodes, pushed } = load("flight", true);
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { ...fields, tripType: "one_way", adultCount: "1" } });
+  const query = new URL(pushed[0], "https://site.test").searchParams;
+  assert.equal(query.get("showResults"), "1");
+  assert.equal(query.get("mobileSearch"), "1");
+  if (fields.departure) assert.equal(query.get("origin"), fields.departure);
+  if (fields.destination) assert.equal(query.get("destination"), fields.destination);
+});
+
+for (const destination of ["", "antalya-turkey"]) test(`mobile tour distinguishes departure range from travel dates: ${destination}`, () => {
+  const { nodes, pushed } = load("tour", true, { destination });
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { destination, departureFrom: "2027-01-02", departureTo: "2027-01-09" } });
+  const query = new URL(pushed[0], "https://site.test").searchParams;
+  assert.equal(query.get("mobileSearch"), "1");
+  assert.equal(query.get("dateMode"), destination ? "travel" : "departure-range");
+});
+
+for (const service of ["tour", "hotel", "flight", "bus", "train"]) test(`mobile ${service} rejects reversed dates`, () => {
+  const { nodes, pushed } = load(service, true);
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { tripType: "round_trip", departureFrom: "2027-01-09", departureTo: "2027-01-02" } });
+  assert.equal(pushed.length, 0);
+});
+
+test("mobile hotel rejects a zero-night stay", () => {
+  const { nodes, pushed } = load("hotel", true);
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { departureFrom: "2027-01-02", departureTo: "2027-01-02" } });
+  assert.equal(pushed.length, 0);
+});
+
+for (const service of ["flight", "bus", "train"]) test(`mobile ${service} rejects the same city as origin and destination`, () => {
+  const { nodes, pushed } = load(service, true, { origin: "تهران", destination: "تهران" });
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: {} });
+  assert.equal(pushed.length, 0);
+});
+
+test("mobile tour submits the complete room selection for editing the result search", () => {
+  const rooms = JSON.stringify([{ adults: 2, children: 0, infants: 0 }, { adults: 1, children: 1, infants: 0 }]);
+  const { nodes, pushed } = load("tour", true);
+  nodes.find(node => node.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { rooms, adultCount: "3", childCount: "1", passengerCount: "4" } });
+  const query = new URL(pushed[0], "https://site.test").searchParams;
+  assert.equal(query.get("rooms"), rooms);
+  assert.equal(query.get("adultCount"), "3");
+});

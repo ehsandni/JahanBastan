@@ -14,11 +14,14 @@ import { CompassIcon, LocationIcon, PassportIcon, SearchIcon, UsersIcon } from "
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import styles from "./travel-search.module.css";
+import type { TourSearchRoom } from "@/lib/tour-search-rooms";
 
 export type SearchOption = {
   label: string;
   value: string;
 };
+
+export type InitialTravelSearch = { origin: string; destination: string; departureFrom: string; departureTo: string; tripType: "one_way" | "round_trip"; adults: number; children: number; infants: number; olderChildren?: number; rooms?: TourSearchRoom[] };
 
 type Option = SearchOption;
 
@@ -171,8 +174,12 @@ export function TravelSearch({
   onServiceTypeChange,
   onVisaSearch,
   initialSearch,
+  initialCountry = "",
+  showServiceTabs = true,
 }: {
-  initialSearch?: { origin: string; destination: string; departureFrom: string; departureTo: string; tripType: "one_way" | "round_trip"; adults: number; children: number; infants: number };
+  initialSearch?: InitialTravelSearch;
+  initialCountry?: string;
+  showServiceTabs?: boolean;
   destinations: Option[];
   departures: Option[];
   transportOptions: TransportSearchOptions;
@@ -194,8 +201,9 @@ export function TravelSearch({
     });
   }
   const [searching, startSearch] = useTransition();
+  const [validationError, setValidationError] = useState("");
   const [routeOrigin, setRouteOrigin] = useState(initialSearch?.origin ?? "");
-  const [routeDestination, setRouteDestination] = useState(initialSearch?.destination ?? "");
+  const [routeDestination, setRouteDestination] = useState(initialSearch?.destination ?? (serviceType === "visa" ? initialCountry : ""));
   const selectedTransportOptions =
     serviceType === "flight" || serviceType === "bus" || serviceType === "train"
       ? transportOptions[serviceType]
@@ -236,7 +244,7 @@ export function TravelSearch({
       serviceType !== "tour" &&
       selectedTransportOptions &&
       routeDestination &&
-      !selectedTransportOptions.routes.some(
+      value && selectedTransportOptions.routes.length > 0 && !selectedTransportOptions.routes.some(
         (route) =>
           route.origin === value && route.destination === routeDestination,
       )
@@ -247,11 +255,6 @@ export function TravelSearch({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (phone && serviceType === "flight" && (!routeOrigin || !routeDestination)) {
-      advance(routeOrigin ? '[data-location="destination"]' : '[data-location="origin"]');
-      return;
-    }
-
     const formData = new FormData(event.currentTarget);
     const params = new URLSearchParams();
 
@@ -266,6 +269,7 @@ export function TravelSearch({
       "passengerCount",
       "adultCount",
       "childCount",
+      "olderChildCount",
       "infantCount",
       "tripType",
       "compartmentType",
@@ -273,6 +277,7 @@ export function TravelSearch({
       "carTransport",
       "flightRouteMode",
       "multiCitySegments",
+      "rooms",
     ]) {
       const value = String(formData.get(key) || "").trim();
 
@@ -283,6 +288,24 @@ export function TravelSearch({
 
     if (["flight", "train", "bus"].includes(serviceType) && params.get("tripType") === "one_way") {
       params.delete("departureTo");
+    }
+
+    if (phone) {
+      setValidationError("");
+      if (["flight", "bus", "train"].includes(serviceType) && routeOrigin && routeOrigin === routeDestination) {
+        setValidationError("مبدأ و مقصد باید متفاوت باشند.");
+        return;
+      }
+      const from = params.get("departureFrom");
+      const to = params.get("departureTo");
+      if (from && to && (to < from || (serviceType === "hotel" && to === from))) {
+        setValidationError(serviceType === "hotel" ? "تاریخ خروج باید پس از تاریخ ورود باشد." : "تاریخ پایان نباید پیش از تاریخ شروع باشد.");
+        return;
+      }
+      if (serviceType === "tour" || serviceType === "flight") params.set("mobileSearch", "1");
+      if (serviceType === "tour") {
+        params.set("dateMode", routeDestination ? "travel" : "departure-range");
+      }
     }
 
     if (["flight", "train", "bus"].includes(serviceType)) {
@@ -328,7 +351,7 @@ export function TravelSearch({
       aria-label="جستجوی سفر"
       className={styles.search}
     >
-      <HomeServiceBar><div
+      {showServiceTabs && <HomeServiceBar><div
         className={styles.tabs}
         data-service-tabs
         role="group"
@@ -361,7 +384,7 @@ export function TravelSearch({
           })}
         </div>
       </div>
-      </HomeServiceBar><div className={styles.body}>
+      </HomeServiceBar>}<div className={styles.body}>
         <form
           ref={formRef}
           onSubmit={handleSubmit}
@@ -420,11 +443,12 @@ export function TravelSearch({
               : serviceType === "tour"
                 ? { departure: "از تاریخ", return: "تا تاریخ", field: "بازهٔ تاریخ حرکت" }
                 : { departure: "تاریخ رفت", return: "تاریخ برگشت", field: "تاریخ سفر" }} />}
-          {phone && serviceType === "tour" ? <MobileTourRooms onComplete={() => advance('button[type="submit"]', false)} /> : (!phone || serviceType !== "visa") && <div className={styles.field} data-guests-field>
+          {phone && serviceType === "tour" ? <MobileTourRooms initialRooms={initialSearch?.rooms ?? [{ adults: initialSearch?.adults ?? 2, children: initialSearch?.children ?? 0, infants: initialSearch?.infants ?? 0 }]} onComplete={() => advance('button[type="submit"]', false)} /> : (!phone || serviceType !== "visa") && <div className={styles.field} data-guests-field>
             <UsersIcon className={styles.fieldIcon} />
-            <PassengerSelector key={phone ? serviceType : "desktop"} initialChildren={initialSearch?.children} initialInfants={initialSearch?.infants} initialAdults={initialSearch?.adults ?? (phone && (serviceType === "hotel" || serviceType === "train") ? 2 : 1)} mobileSheet={phone} onComplete={() => advance('button[type="submit"]', false)} labelUntilSelection={!phone && serviceType !== "flight"} tourAgeGroups={serviceType === "tour" || serviceType === "hotel"} label={serviceType === "visa" ? "تعداد متقاضیان" : phone ? "تعداد مسافر" : "مسافران"} required={serviceType === "flight"} />
+            <PassengerSelector key={phone ? serviceType : "desktop"} initialChildren={initialSearch ? initialSearch.children - (serviceType === "hotel" ? initialSearch.olderChildren ?? 0 : 0) : undefined} initialOlderChildren={serviceType === "hotel" ? initialSearch?.olderChildren : undefined} initialInfants={initialSearch?.infants} initialAdults={initialSearch?.adults ?? (phone && (serviceType === "hotel" || serviceType === "train") ? 2 : 1)} mobileSheet={phone} onComplete={() => advance('button[type="submit"]', false)} labelUntilSelection={!phone && serviceType !== "flight"} tourAgeGroups={serviceType === "tour" || serviceType === "hotel"} label={serviceType === "visa" ? "تعداد متقاضیان" : phone ? "تعداد مسافر" : "مسافران"} required={serviceType === "flight"} />
           </div>
           }
+          {phone && validationError && <p role="alert" className="col-span-full px-3 text-sm text-red-700">{validationError}</p>}
           <div className={styles.submit}>
             <Button type="submit" loading={searching} className="search-action w-full">
               {phone && serviceType !== "tour" ? <TravelSearchIcon icon={serviceType} width={20} height={20} /> : <SearchIcon className="size-4 shrink-0" />}

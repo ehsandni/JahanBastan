@@ -28,6 +28,10 @@ import { SiteSelect } from "@/components/ui/site-select";
 import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { formatCurrency } from "@/lib/currency";
 import { createCountryImageMap, normalizeCountryName } from "@/lib/country-name";
+import { TransportSearchEditor } from "@/components/search/transport-search-editor";
+import { TransportResultsTools } from "@/components/content/transport-results-tools";
+import transportStyles from "@/components/content/transport-results.module.css";
+import { transportSearchGuests, transportSearchHeading, transportSearchHref } from "@/lib/transport-search-state";
 
 export const metadata: Metadata = {
   title: "خدمات سفر",
@@ -91,6 +95,10 @@ type SearchParams = {
   minPrice?: string;
   maxPrice?: string;
   showResults?: string;
+  passengerCount?: string;
+  adultCount?: string;
+  childCount?: string;
+  infantCount?: string;
 };
 
 const serviceTypes = [
@@ -175,11 +183,11 @@ export default async function ServicesPage({
   const [payload, returnPayload, transportCatalogPayload, settings, destinationPayload, faqPayload, countryPayload] = await Promise.all([
     !isTransport || shouldShowTransportResults
       ? apiGet<{ items: Service[]; total: number }>(`/services?${query}`, { cache: "no-store" })
-          .catch(() => emptyServicePayload)
+          .catch(() => ({ ...emptyServicePayload, failed: true }))
       : Promise.resolve(emptyServicePayload),
     shouldLoadReturnTickets
       ? apiGet<{ items: Service[]; total: number }>(`/services?${returnQuery}`, { cache: "no-store" })
-          .catch(() => emptyServicePayload)
+          .catch(() => ({ ...emptyServicePayload, failed: true }))
       : Promise.resolve(emptyServicePayload),
     isTransport
       ? apiGet<{ items: Service[]; total: number }>(`/services?${transportCatalogQuery}`, { cache: "no-store" })
@@ -278,20 +286,24 @@ export default async function ServicesPage({
     params.availableOnly || params.transportClass || params.compartmentType ||
     params.passengerCategory || params.carTransport || params.featured || params.minPrice || params.maxPrice,
   );
+  const searchGuests = transportSearchGuests(params);
+  const transportLoadFailed = shouldShowTransportResults && ("failed" in payload || (shouldLoadReturnTickets && "failed" in returnPayload));
+  const outboundCount = transportTickets.filter(ticket => ticket.direction === "outbound").length;
+  const returnCount = transportTickets.filter(ticket => ticket.direction === "return").length;
 
   return (
     <>
       {isVisa && <MobileVisaHomeRedirect country={params.country} />}
-      <PageIntro compact
+      <PageIntro compact className={shouldShowTransportResults ? transportStyles.desktopIntro : undefined}
         bannerSrc={isVisa ? "/images/service-banners/visa.webp" : selectedType === "train" ? "/images/service-banners/train.webp" : undefined}
         description={isTransport
           ? "مسیر، ساعت حرکت، شرکت حمل‌ونقل و ظرفیت را مقایسه کنید و بلیت مناسب را انتخاب کنید."
           : "خدمات منتشرشده را مستقیم از اطلاعات پنل مدیریت بررسی کنید."}
         title={isTransport ? `${transportLabel} ${params.country || "همه کشورها"}` : isVisa ? `ویزا ${params.country || "بر اساس کشور"}` : "خدمات سفر"}
       />
-      <section className="py-10 sm:py-14">
+      <section className={`py-10 sm:py-14 ${shouldShowTransportResults ? transportStyles.page : ""}`}>
         <Container className={catalogStyles.catalogContainer}>
-          <nav aria-label="فیلتر نوع خدمت" className="mb-7 flex flex-wrap gap-2">
+          <nav aria-label="فیلتر نوع خدمت" className={`mb-7 flex flex-wrap gap-2 ${shouldShowTransportResults ? transportStyles.serviceTabs : ""}`}>
             {serviceTypes.map((item) => (
               <Link
                 aria-current={selectedType === item.value ? "page" : undefined}
@@ -305,8 +317,18 @@ export default async function ServicesPage({
           </nav>
 
           {isTransport ? (
-            <div className={shouldShowTransportResults ? catalogStyles.layout : "w-full"}>
-              {shouldShowTransportResults ? <aside data-mobile-filter-panel className={catalogStyles.sidebar}>
+            <div className={shouldShowTransportResults ? `${catalogStyles.layout} ${transportStyles.layout}` : "w-full"}>
+              {shouldShowTransportResults && <>
+                <header className={transportStyles.mobileHeading}>
+                  <h1>{transportSearchHeading(selectedType, params.origin, params.destination, params.country)}</h1>
+                  <p role="status">{transportLoadFailed ? "تعداد بلیت‌ها در دسترس نیست" : tripType === "round_trip" ? `${outboundCount.toLocaleString("fa-IR")} بلیت رفت · ${returnCount.toLocaleString("fa-IR")} بلیت برگشت` : `${outboundCount.toLocaleString("fa-IR")} بلیت موجود`}</p>
+                </header>
+                <div id="trip-search" className={transportStyles.search}>
+                  <TransportSearchEditor key={JSON.stringify(params)} kind={selectedType} origins={transportOriginOptions} destinations={transportDestinationOptions}
+                    initialSearch={{ origin: params.origin || "", destination: params.destination || "", departureFrom: params.departureFrom || "", departureTo: tripType === "one_way" ? "" : params.departureTo || "", tripType, ...searchGuests }} />
+                </div>
+              </>}
+              {shouldShowTransportResults ? <aside data-mobile-filter-panel className={`${catalogStyles.sidebar} ${transportStyles.desktopFilters}`}>
                 <ResponsiveFilterPanel title="فیلترهای سفر">
                   <div className="mt-4 block xl:mt-0">
                     <div className="flex items-center justify-between gap-3">
@@ -387,10 +409,11 @@ export default async function ServicesPage({
                   </div>
                 </ResponsiveFilterPanel>
               </aside> : null}
-              <div>
+              <div className={shouldShowTransportResults ? transportStyles.content : undefined}>
                 {shouldShowTransportResults ? (
                   <>
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <TransportResultsTools key={`tools-${JSON.stringify(params)}`} kind={selectedType} params={{ ...params, type: selectedType, showResults: "1", tripType }} minPrice={transportPriceMin} maxPrice={transportPriceMax} />
+                <div className={`flex flex-wrap items-center justify-between gap-3 ${transportStyles.desktopResultsHeading}`}>
                   <div>
                     <h2 className="text-xl font-black text-brand">
                       {params.origin && params.destination ? `${transportLabel} ${params.origin} به ${params.destination}` : `${transportLabel}های موجود`}
@@ -406,9 +429,11 @@ export default async function ServicesPage({
                     <button className="mt-2 rounded-lg border border-border px-4 py-2 text-sm" type="submit">اعمال ترتیب</button>
                   </form>
                 </div>
-                <TransportDateStrip pathname="/services/" selectedDate={params.departureFrom} searchParams={Object.fromEntries(Object.entries(params).filter(([, value]) => typeof value === "string"))} />
-                <TicketSelectionProvider kind={selectedType} roundTrip={tripType === "round_trip"}>
+                <div className={transportStyles.dateStrip} data-no-date={!params.departureFrom || undefined}><TransportDateStrip pathname="/services/" selectedDate={params.departureFrom} searchParams={Object.fromEntries(Object.entries(params).filter(([, value]) => typeof value === "string"))} /></div>
+                <TicketSelectionProvider key={`tickets-${JSON.stringify(params)}`} kind={selectedType} roundTrip={tripType === "round_trip"} compactMobile showMobileSelection={transportTickets.length > 0 && !transportLoadFailed} legCounts={{ outbound: outboundCount, return: returnCount }}>
                   <div className="mt-5 space-y-4">
+                    {transportLoadFailed && <section className={transportStyles.mobileError} role="alert"><h2>دریافت بلیت‌ها انجام نشد</h2><p>لطفاً چند لحظهٔ دیگر دوباره تلاش کنید.</p><Link className={transportStyles.primary} href={transportSearchHref(params)}>تلاش دوباره</Link></section>}
+                    <div className={`space-y-4 ${transportStyles.ticketList} ${transportLoadFailed ? transportStyles.desktopResultsHeading : ""}`}>
                     {transportTickets.length ? transportTickets.map(({ service, direction, useReturnLeg }) => (
                     <TransportResultCard
                       arrivalTime={service.arrivalTime}
@@ -442,7 +467,8 @@ export default async function ServicesPage({
                       summary={service.summary}
                       transportClass={service.transportClass}
                     />
-                    )) : <AvailabilityNotice departureDate={params.departureFrom} destination={params.destination} iconImageId={emptyStateIconId} label={transportLabel} origin={params.origin} serviceType={selectedType} />}
+                    )) : <AvailabilityNotice departureDate={params.departureFrom} destination={params.destination} iconImageId={emptyStateIconId} label={transportLabel} origin={params.origin} serviceType={selectedType} resetHref={transportSearchHref({ type: selectedType, showResults: "1", tripType: "one_way" })} />}
+                    </div>
                   </div>
                   <TransportGuide
                     content={selectedType === "train" ? guideSettings["transportTrainGuide"] : guideSettings["transportBusGuide"]}

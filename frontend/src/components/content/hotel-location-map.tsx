@@ -1,3 +1,6 @@
+import { LocationIcon } from "@/components/layout/site-icons";
+import styles from "./hotel-detail-mobile.module.css";
+
 type HotelLocationMapProps = {
   name: string;
   address?: string | null;
@@ -7,9 +10,10 @@ type HotelLocationMapProps = {
   latitude?: string | null;
   longitude?: string | null;
   compact?: boolean;
+  mobileDetail?: boolean;
 };
 
-export type HotelLocationQuery = Omit<HotelLocationMapProps, "compact">;
+export type HotelLocationQuery = Omit<HotelLocationMapProps, "compact" | "mobileDetail">;
 
 export function hotelMapQuery({
   name,
@@ -31,7 +35,7 @@ export function hotelMapSearchUrl(props: HotelLocationQuery) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotelMapQuery(props))}`;
 }
 
-export function HotelLocationMap({ compact = false, ...hotel }: HotelLocationMapProps) {
+export function HotelLocationMap({ compact = false, mobileDetail = false, ...hotel }: HotelLocationMapProps) {
   const query = hotelMapQuery(hotel);
   const embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed&hl=fa`;
   const searchUrl = hotelMapSearchUrl(hotel);
@@ -39,7 +43,8 @@ export function HotelLocationMap({ compact = false, ...hotel }: HotelLocationMap
 
   return (
     <section className={compact ? "rounded-2xl border border-border bg-surface p-3" : "rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-7"}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={`${mobileDetail ? styles.mapHeader : ""} flex flex-wrap items-center justify-between gap-3`}>
+        {mobileDetail ? <span className={styles.mapIcon}><LocationIcon width={24} height={24} aria-hidden="true" /></span> : null}
         <div>
           <h2 className="text-xl font-black text-brand">موقعیت هتل روی نقشه</h2>
           <p className="mt-1 text-sm text-muted">{hotel.address || locationLabel || "موقعیت در دسترس نیست"}</p>

@@ -6,5 +6,14 @@
   .search form { display: flex; flex-direction: column; }
 }
 @media (max-width: 639px) {
+  .search { border: 0; border-radius: 0; background: transparent; }
+  .search > section > div:nth-child(2) { margin-top: 0; }
   .desktopOnly.desktopOnly { display: none; }
+}
+
+.mobileHeading { display: none; }
+@media (max-width: 639px) {
+  .mobileHeading { display: block; margin: 0; color: var(--brand); }
+  .mobileHeading h1 { font-size: 1.4rem; font-weight: 900; overflow-wrap: anywhere; }
+  .mobileHeading p { margin-top: 6px; color: var(--muted); font-size: 13px; }
 }

@@ -489,7 +489,7 @@ export default async function TourPage({ params, searchParams }: Props) {
         </header>
 
         <div className={`${tourStyles.sideLayout} ${mobileStyles.layout}`}>
-        <TourMobileNavigation hotels={hasHotels} flights={hasDates || Boolean(flightDepartures.length)} documents={hasDocuments} />
+        <TourMobileNavigation hotels={hasHotels} flights={hasDates || Boolean(flightDepartures.length)} itinerary={Boolean(item.travelLegs.length || item.itineraryDays.length)} documents={hasDocuments} />
         <TourDetailTabs
           sections={tourSections}
           sidebar

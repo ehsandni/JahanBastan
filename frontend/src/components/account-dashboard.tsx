@@ -1,13 +1,17 @@
 "use client";
 
 import { TravelCheckout } from "@/components/checkout/travel-checkout";
+import styles from "./account-dashboard-mobile.module.css";
+import { AccountPanelIcon } from "./account-panel-icon";
+import { AccountEmptyState as EmptyState } from "./account-empty-state";
+import { AccountBirthDateInput } from "./account-birth-date-input";
 import { AccountTickets } from "@/components/account-tickets";
 import { TripCard } from "@/components/trip-card";
 
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { AccountForm } from "@/components/account-form";
 import { JalaliDateInput } from "@/components/admin/jalali-date-input";
@@ -119,12 +123,21 @@ function persianDate(value: string): string {
   return new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium" }).format(new Date(value));
 }
 
+function subscribeMobilePanel(callback: () => void) {
+  const query = window.matchMedia("(max-width: 639px)");
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+const mobilePanelSnapshot = () => window.matchMedia("(max-width: 639px)").matches;
+const desktopPanelSnapshot = () => false;
+
 function FieldLabel({ label, required = false, status }: { label: string; required?: boolean; status?: string }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <span>{label}</span>
-      <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${required ? "bg-red-50 text-red-700" : "bg-surface-muted text-muted"}`}>
-        {status ?? (required ? "الزامی" : "اختیاری")}
+      <span data-required={required} className={`${styles.fieldStatus} rounded-full px-2 py-0.5 text-[10px] font-black ${required ? "bg-red-50 text-red-700" : "bg-surface-muted text-muted"}`}>
+        <span className={styles.desktopLabel}>{status ?? (required ? "الزامی" : "اختیاری")}</span>
+        <span className={styles.mobileLabel} aria-label={required ? "الزامی" : undefined}>{required ? "*" : `(${status ?? "اختیاری"})`}</span>
       </span>
     </span>
   );
@@ -138,11 +151,13 @@ function InputField({ label, name, defaultValue, type = "text", placeholder = ""
     </label>
   );
 }
-function EmptyState({ title, description }: { title: string; description: string }) {
-  return <div className="grid min-h-60 place-items-center rounded-2xl border border-dashed border-border bg-white p-7 text-center"><div><div className="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-surface-muted text-2xl text-brand">✦</div><h3 className="font-black text-brand">{title}</h3><p className="mt-2 max-w-md text-sm leading-7 text-muted">{description}</p></div></div>;
-}
 
 export function AccountDashboard() {
+  const mobile = useSyncExternalStore(subscribeMobilePanel, mobilePanelSnapshot, desktopPanelSnapshot);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const passengerFormRef = useRef<HTMLDetailsElement>(null);
+  const navigationRef = useRef<HTMLElement>(null);
+  const previousSection = useRef<string | null>(null);
   const onlineSalesEnabled = useOnlineSalesEnabled();
   const router = useRouter();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
@@ -227,11 +242,32 @@ export function AccountDashboard() {
   }, [active, dashboard?.user.email]);
 
 
+  useEffect(() => {
+    if (!dashboard || !window.matchMedia("(max-width: 639px)").matches) return;
+    const navigation = navigationRef.current;
+    const selected = navigation?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (navigation && selected) {
+      const rail = navigation.getBoundingClientRect();
+      const item = selected.getBoundingClientRect();
+      navigation.scrollBy({ left: item.left - rail.left - (rail.width - item.width) / 2, behavior: "instant" });
+    }
+    if (previousSection.current && previousSection.current !== active && panelRef.current) {
+      const header = document.querySelector(".public-shell > header")?.getBoundingClientRect().height ?? 80;
+      window.scrollTo({ top: Math.max(0, window.scrollY + panelRef.current.getBoundingClientRect().top - header - 12), behavior: "instant" });
+    }
+    previousSection.current = active;
+  }, [active, dashboard]);
+
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const textValue = (name: string) => String(form.get(name) ?? "").trim();
     const optionalValue = (name: string) => textValue(name) || null;
+    if (form.get("birthDateIncomplete") === "true") {
+      setNotice("روز، ماه و سال تولد را کامل انتخاب کنید؛ یا هر سه گزینه را خالی بگذارید.");
+      event.currentTarget.querySelector<HTMLElement>('[aria-label="تاریخ تولد"] button[aria-label="روز تولد"]')?.focus();
+      return;
+    }
     const fullName = textValue("fullName");
     if (fullName.length < 2) {
       setNotice("نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد.");
@@ -278,9 +314,20 @@ export function AccountDashboard() {
   }
 
   async function addPassenger(event: FormEvent<HTMLFormElement>) {
+    if (event.defaultPrevented) return;
     event.preventDefault();
     const element = event.currentTarget;
     const form = new FormData(element);
+    if (mobile && (!form.get("birthDate") || form.get("birthDateIncomplete") === "true")) {
+      setNotice("روز، ماه و سال تولد مسافر را کامل انتخاب کنید.");
+      element.querySelector<HTMLElement>('[aria-label="روز تولد مسافر"]')?.focus();
+      return;
+    }
+    if (mobile && (form.get("passportExpiryDateIncomplete") === "true" || (form.get("passportNumber") && !form.get("passportExpiryDate")))) {
+      setNotice("روز، ماه و سال انقضای گذرنامه را کامل انتخاب کنید.");
+      element.querySelector<HTMLElement>('[aria-label="روز انقضای گذرنامه"]')?.focus();
+      return;
+    }
     const response = await request("/account/passengers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -384,13 +431,13 @@ export function AccountDashboard() {
   }
 
   return (
-    <div className="mx-auto grid max-w-[1160px] items-start gap-4 lg:grid-cols-[12.5rem_minmax(0,1fr)]" dir="rtl">
-      <aside className="min-w-0 rounded-xl border border-border bg-surface p-2 lg:sticky lg:top-24">
-        <div className="border-b border-border px-2.5 py-2">
+    <div ref={panelRef} className={`${styles.root} mx-auto grid max-w-[1160px] items-start gap-4 lg:grid-cols-[12.5rem_minmax(0,1fr)]`} dir="rtl">
+      <aside className={`${styles.sidebar} min-w-0 rounded-xl border border-border bg-surface p-2 lg:sticky lg:top-24`}>
+        <div className={`${styles.identity} border-b border-border px-2.5 py-2`}>
           <p className="text-sm font-bold text-brand">پنل کاربری</p>
           <p className="mt-0.5 truncate text-xs text-muted" dir="auto">{dashboard.user.fullName}</p>
         </div>
-        <nav className="mt-2 grid grid-cols-2 gap-0.5 lg:grid-cols-1" aria-label="بخش‌های پنل کاربری">
+        <nav ref={navigationRef} className={`${styles.nav} mt-2 grid grid-cols-2 gap-0.5 lg:grid-cols-1`} aria-label="بخش‌های پنل کاربری">
           {navItems.map(item => (
             <Link
               aria-current={active === item.id ? "page" : undefined}
@@ -399,52 +446,55 @@ export function AccountDashboard() {
               key={item.id}
               scroll={false}
             >
-              <span className="w-4 shrink-0 text-center" aria-hidden>{item.icon}</span>
-              <span>{item.label}</span>
+              <span className={`${styles.desktopIcon} w-4 shrink-0 text-center`} aria-hidden>{item.icon}</span>
+              <span className={styles.mobileIcon}><AccountPanelIcon name={item.id === "insurance" || item.id === "alerts" ? "empty" : item.id} /></span>
+              <span className={styles.desktopLabel}>{item.label}</span>
+              <span className={styles.mobileLabel}>{{profile: "حساب", tickets: "بلیت‌ها", trips: "سفرها", passengers: "مسافران", visa: "ویزا", support: "پشتیبانی", wallet: "کیف پول", insurance: "بیمه", alerts: "اعلان‌ها"}[item.id]}</span>
             </Link>
           ))}
         </nav>
-        <button className="mt-2 flex min-h-10 w-full items-center gap-2 rounded-lg border-t border-border px-2 text-sm text-red-700 hover:bg-red-50" onClick={() => void logout()} type="button">
-          <span aria-hidden className="w-4 text-center">↩</span>
-          خروج از حساب کاربری
+        <button className={`${styles.logout} mt-2 flex min-h-10 w-full items-center gap-2 rounded-lg border-t border-border px-2 text-sm text-red-700 hover:bg-red-50`} onClick={() => void logout()} type="button">
+          <span aria-hidden className={`${styles.desktopIcon} w-4 text-center`}>↩</span>
+          <span className={styles.mobileIcon}><AccountPanelIcon name="logout" /></span>
+          <span className={styles.desktopLabel}>خروج از حساب کاربری</span><span className={styles.mobileLabel}>خروج</span>
         </button>
       </aside>
-      <main className="min-w-0 space-y-5">
+      <main className={`${styles.content} min-w-0 space-y-5`}>
         {notice ? <p role="status" aria-live="polite" aria-atomic="true" className="rounded-xl bg-brand/10 px-4 py-3 text-sm font-bold text-brand">{notice}</p> : null}
         {active === "profile" ? (
           <section className="space-y-5">
-            <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+            <div className={`${styles.welcome} rounded-2xl border border-border bg-white p-5 shadow-sm`}>
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div><p className="text-sm text-muted">خوش آمدید</p><h1 className="mt-1 text-2xl font-black text-brand">{dashboard.user.fullName}</h1><p className="mt-1 text-sm text-muted" dir="ltr">{dashboard.user.email}</p>{dashboard.user.accountType === "agency" ? <span className="mt-2 inline-flex rounded-full bg-brand-soft px-3 py-1 text-xs font-black text-brand">حساب آژانس همکار</span> : null}</div>
-                <div className="grid size-14 place-items-center rounded-full bg-brand/10 text-xl font-black text-brand">{dashboard.user.fullName.slice(0, 1)}</div>
+                <div><p className="text-sm text-muted">خوش آمدید</p><h1 className="mt-1 text-2xl font-black text-brand"><span className={styles.desktopLabel}>{dashboard.user.fullName}</span><span className={styles.mobileLabel}>{dashboard.user.fullName || "حساب کاربری"}</span></h1><p className="mt-1 text-sm text-muted" dir="ltr"><span className={styles.desktopLabel}>{dashboard.user.email}</span><span className={styles.mobileLabel}>{dashboard.user.phone || dashboard.user.email}</span></p>{dashboard.user.accountType === "agency" ? <span className="mt-2 inline-flex rounded-full bg-brand-soft px-3 py-1 text-xs font-black text-brand">حساب آژانس همکار</span> : null}</div>
+                <div aria-hidden className={`${styles.avatar} grid size-14 place-items-center rounded-full bg-brand/10 text-xl font-black text-brand`}>{dashboard.user.fullName.slice(0, 1) || <span className={styles.mobileIcon}><AccountPanelIcon name="profile" /></span>}</div>
               </div>
             </div>
-            <form className="space-y-5" onSubmit={saveProfile}>
+            <form className={`${styles.profileForm} space-y-5`} onSubmit={saveProfile}>
               <section className="rounded-2xl border border-border bg-white p-5">
                 <h2 className="font-black text-brand">اطلاعات حساب کاربری</h2>
                 <p className="mt-1 text-sm text-muted">فقط نام و نام خانوادگی الزامی است؛ سایر اطلاعات را می‌توانید بعداً تکمیل کنید.</p>
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
-                  <InputField label="نام و نام خانوادگی" name="fullName" defaultValue={dashboard.user.fullName} minLength={2} required />
-                  <InputField label="شماره موبایل" name="phone" defaultValue={dashboard.user.phone} type="tel" />
-                  <InputField label="شماره تماس ضروری" name="emergencyPhone" defaultValue={dashboard.user.emergencyPhone} type="tel" />
-                  <InputField label="کد ملی" name="nationalCode" defaultValue={dashboard.user.nationalCode} />
-                  <label className="grid gap-1.5 text-sm font-bold text-brand">
+                  <InputField label="نام و نام خانوادگی" name="fullName" placeholder={mobile ? "مانند: علی رضایی" : ""} defaultValue={dashboard.user.fullName} minLength={2} required />
+                  <InputField label="شماره موبایل" name="phone" placeholder={mobile ? "09123456789" : ""} defaultValue={dashboard.user.phone} type="tel" />
+                  <InputField label="شماره تماس ضروری" name="emergencyPhone" placeholder={mobile ? "09123456789" : ""} defaultValue={dashboard.user.emergencyPhone} type="tel" />
+                  <InputField label="کد ملی" name="nationalCode" placeholder={mobile ? "کد ملی ۱۰ رقمی" : ""} defaultValue={dashboard.user.nationalCode} />
+                  <div className={`${styles.birthField} grid gap-1.5 text-sm font-bold text-brand`}>
                     <FieldLabel label="تاریخ تولد" />
-                    <JalaliDateInput ariaLabel="تاریخ تولد" yearSelection className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm font-normal text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15" max={new Date().toISOString().slice(0, 10)} name="birthDate" value={dashboard.user.birthDate} />
-                  </label>
-                  <InputField label="نشانی" name="address" defaultValue={dashboard.user.address} />
-                  <InputField label="شماره همراه خریدار" name="buyerMobile" defaultValue={dashboard.user.buyerMobile} type="tel" />
-                  <InputField label="تلفن ثابت" name="landline" defaultValue={dashboard.user.landline} type="tel" />
-                  <InputField label="کد پستی" name="postalCode" defaultValue={dashboard.user.postalCode} />
+                    <AccountBirthDateInput key={dashboard.user.birthDate ?? "empty"} value={dashboard.user.birthDate} mobile={mobile} />
+                  </div>
+                  <InputField label="نشانی" name="address" placeholder={mobile ? "شهر، خیابان، پلاک و واحد" : ""} defaultValue={dashboard.user.address} />
+                  <InputField label="شماره همراه خریدار" name="buyerMobile" placeholder={mobile ? "09123456789" : ""} defaultValue={dashboard.user.buyerMobile} type="tel" />
+                  <InputField label="تلفن ثابت" name="landline" placeholder={mobile ? "02112345678" : ""} defaultValue={dashboard.user.landline} type="tel" />
+                  <InputField label="کد پستی" name="postalCode" placeholder={mobile ? "کد پستی ۱۰ رقمی" : ""} defaultValue={dashboard.user.postalCode} />
                 </div>
               </section>
               <section className="rounded-2xl border border-border bg-white p-5">
                 <h2 className="font-black text-brand">اطلاعات حساب بانکی</h2>
                 <p className="mt-1 text-sm text-muted">همهٔ فیلدهای این بخش اختیاری‌اند؛ برای حفظ امنیت فقط چهار رقم آخر کارت نمایش داده می‌شود.</p>
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
-                  <InputField label="شماره شبا" name="bankIban" defaultValue={dashboard.user.bankIban} placeholder="IR…" />
-                  <InputField label="شماره حساب" name="bankAccountNumber" defaultValue={dashboard.user.bankAccountNumber} />
-                  <InputField label={dashboard.user.bankCardLast4 ? `شماره کارت (پایان با ${dashboard.user.bankCardLast4})` : "شماره کارت"} name="bankCardNumber" placeholder="فقط برای ثبت/به‌روزرسانی" inputMode="numeric" />
+                  <InputField label="شماره شبا" name="bankIban" defaultValue={dashboard.user.bankIban} placeholder={mobile ? "IR و ۲۴ رقم" : "IR…"} />
+                  <InputField label="شماره حساب" name="bankAccountNumber" placeholder={mobile ? "شماره حساب بانکی" : ""} defaultValue={dashboard.user.bankAccountNumber} />
+                  <InputField label={dashboard.user.bankCardLast4 ? `شماره کارت (پایان با ${dashboard.user.bankCardLast4})` : "شماره کارت"} name="bankCardNumber" placeholder={mobile ? "شماره کارت ۱۶ رقمی" : "فقط برای ثبت/به‌روزرسانی"} inputMode="numeric" />
                 </div>
               </section>
               <button className="min-h-11 rounded-xl bg-brand px-6 text-sm font-black text-white transition hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60" disabled={profileSaving} type="submit">{profileSaving ? "در حال ذخیره…" : "ذخیره اطلاعات"}</button>
@@ -457,7 +507,7 @@ export function AccountDashboard() {
           <section className="space-y-5">
             <h1 className="text-2xl font-black text-brand">سفرهای من</h1>
             {orders && orders.length > 0 && <OrderList onRemove={removeOrder} orders={orders} />}
-            {orders?.length === 0 && <EmptyState title="هنوز توری خریداری نکرده‌اید" description="پس از خرید تور، مشخصات آن را اینجا می‌بینید." />}
+            {orders?.length === 0 && <EmptyState icon="trips" action={{ href: "/tours/", label: "مشاهده تورها" }} title="هنوز توری خریداری نکرده‌اید" description="پس از خرید تور، مشخصات آن را اینجا می‌بینید." />}
           </section>
         ) : null}
         {active === "passengers" ? (
@@ -466,7 +516,7 @@ export function AccountDashboard() {
               <h1 className="text-2xl font-black text-brand">لیست مسافران</h1>
               <p className="mt-1 text-sm text-muted">مسافران پرتکرار را یک بار ثبت کنید تا در خریدها سریع‌تر انتخاب شوند.</p>
             </header>
-            <div className="flex gap-2"><input className="min-h-11 flex-1 rounded-xl border border-border bg-white px-3 text-sm" onChange={(event) => setPassengerSearch(event.target.value)} placeholder="جستجوی نام، نام انگلیسی، ایمیل، کد ملی یا شماره گذرنامه" value={passengerSearch} /><button className="rounded-xl border border-brand px-4 text-sm font-bold text-brand" onClick={() => void loadSection("passengers")} type="button">جستجو</button></div>
+            <div className={`${styles.search} flex gap-2`}><div className={styles.searchField}><input aria-label="جست‌وجوی مسافران" className="min-h-11 flex-1 rounded-xl border border-border bg-white px-3 text-sm" onChange={(event) => setPassengerSearch(event.target.value)} placeholder={mobile ? "" : "جستجوی نام، نام انگلیسی، ایمیل، کد ملی یا شماره گذرنامه"} value={passengerSearch} />{!passengerSearch && <span className={styles.searchHint} aria-hidden="true"><span>جست‌وجو با نام، نام انگلیسی، ایمیل، کد ملی یا شماره گذرنامه</span></span>}</div><button className="rounded-xl border border-brand px-4 text-sm font-bold text-brand" onClick={() => void loadSection("passengers")} type="button">جستجو</button></div>
             {passengers.length ? (
               <ul className="grid gap-3 md:grid-cols-2">
                 {passengers.map((passenger) => {
@@ -479,7 +529,7 @@ export function AccountDashboard() {
                         <div className="min-w-0 flex-1">
                           <h3 className="font-black text-brand">{persianName}</h3>
                           {englishName ? <p className="mt-1 text-sm text-muted" dir="ltr">{englishName}</p> : null}
-                          <dl className="mt-3 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+                          <dl className={`${styles.passengerData} mt-3 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2`}>
                             <div><dt className="text-muted">جنسیت</dt><dd className="font-bold text-brand">{gender}</dd></div>
                             <div><dt className="text-muted">سن</dt><dd className="font-bold text-brand">{passenger.age ?? "ثبت نشده"}</dd></div>
                             <div><dt className="text-muted">ایمیل</dt><dd className="truncate font-bold text-brand" dir="ltr">{passenger.email ?? "ثبت نشده"}</dd></div>
@@ -496,8 +546,14 @@ export function AccountDashboard() {
                   );
                 })}
               </ul>
-            ) : <EmptyState title="مسافری ثبت نشده است" description="برای دسترسی سریع‌تر در زمان خرید، اولین مسافر را از فرم بالا اضافه کنید." />}
-            <details className="rounded-2xl border border-border bg-white p-4">
+            ) : <EmptyState icon="passengers" title="مسافری ثبت نشده است" desktopDescription="برای دسترسی سریع‌تر در زمان خرید، اولین مسافر را از فرم بالا اضافه کنید." description="مشخصات مسافران پرتکرار را ثبت کنید تا هنگام خرید سریع‌تر انتخاب شوند." action={{ label: "افزودن مسافر جدید", onClick: () => {
+              const form = passengerFormRef.current;
+              if (!form) return;
+              form.open = true;
+              form.scrollIntoView({ block: "start", behavior: "instant" });
+              form.querySelector("input")?.focus({ preventScroll: true });
+            } }} />}
+            <details ref={passengerFormRef} className="rounded-2xl border border-border bg-white p-4">
               <summary className="cursor-pointer font-bold text-brand">افزودن مسافر جدید</summary>
             <form className="grid gap-3 rounded-2xl border border-border bg-white p-4 md:grid-cols-2 xl:grid-cols-3" onSubmit={addPassenger}>
               <InputField label="نام" name="firstName" required />
@@ -506,11 +562,11 @@ export function AccountDashboard() {
               <InputField dir="ltr" label="نام خانوادگی انگلیسی" name="lastNameEn" status="با ثبت گذرنامه الزامی" />
               <InputField label="کد ملی" name="nationalCode" inputMode="numeric" status="کد ملی یا گذرنامه الزامی" />
               <InputField dir="ltr" label="شماره گذرنامه" name="passportNumber" status="کد ملی یا گذرنامه الزامی" />
-              <label className="grid gap-1.5 text-sm font-bold text-brand"><FieldLabel label="تاریخ انقضای گذرنامه" status="با ثبت گذرنامه الزامی" /><JalaliDateInput ariaLabel="تاریخ انقضای گذرنامه" className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm font-normal text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15" min={minimumPassportExpiryDate()} name="passportExpiryDate" value={null} /></label>
+              {mobile ? <div className={`${styles.birthField} grid gap-1.5 text-sm font-bold text-brand`}><FieldLabel label="تاریخ انقضای گذرنامه" status="با ثبت گذرنامه الزامی" /><AccountBirthDateInput value={null} mobile expiry min={minimumPassportExpiryDate()} name="passportExpiryDate" label="تاریخ انقضای گذرنامه" /></div> : <label className="grid gap-1.5 text-sm font-bold text-brand"><FieldLabel label="تاریخ انقضای گذرنامه" status="با ثبت گذرنامه الزامی" /><JalaliDateInput ariaLabel="تاریخ انقضای گذرنامه" className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm font-normal text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15" min={minimumPassportExpiryDate()} name="passportExpiryDate" value={null} /></label>}
               <InputField dir="ltr" label="ایمیل" name="email" type="email" inputMode="email" />
-              <label className="grid gap-1.5 text-sm font-bold text-brand"><FieldLabel label="جنسیت" required /><SiteSelect ariaLabel="جنسیت" id="passenger-gender" name="gender" options={[{ label: "انتخاب کنید", value: "" }, { label: "مرد", value: "male" }, { label: "زن", value: "female" }]} required /></label>
+              {mobile ? <fieldset className={styles.genderField}><legend><FieldLabel label="جنسیت" required /></legend><div className={styles.genderChoices}>{[{ label: "مرد", value: "male" }, { label: "زن", value: "female" }].map(option => <label key={option.value}><input type="radio" name="gender" value={option.value} required /><span>{option.label}</span></label>)}</div></fieldset> : <label className="grid gap-1.5 text-sm font-bold text-brand"><FieldLabel label="جنسیت" required /><SiteSelect ariaLabel="جنسیت" id="passenger-gender" name="gender" options={[{ label: "انتخاب کنید", value: "" }, { label: "مرد", value: "male" }, { label: "زن", value: "female" }]} required /></label>}
               <InputField label="سن" max={120} min={0} name="age" type="number" inputMode="numeric" />
-              <label className="grid gap-1.5 text-sm font-bold text-brand"><FieldLabel label="تاریخ تولد" required /><JalaliDateInput ariaLabel="تاریخ تولد مسافر" yearSelection className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm font-normal text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15" max={new Date().toISOString().slice(0, 10)} name="birthDate" required value={null} /></label>
+              {mobile ? <div className={`${styles.birthField} grid gap-1.5 text-sm font-bold text-brand`}><FieldLabel label="تاریخ تولد" required /><AccountBirthDateInput value={null} mobile label="تاریخ تولد مسافر" required /></div> : <label className="grid gap-1.5 text-sm font-bold text-brand"><FieldLabel label="تاریخ تولد" required /><JalaliDateInput ariaLabel="تاریخ تولد مسافر" yearSelection className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm font-normal text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15" max={new Date().toISOString().slice(0, 10)} name="birthDate" required value={null} /></label>}
               <InputField label="شماره موبایل" name="phone" type="tel" inputMode="tel" />
               <fieldset className="grid gap-3 rounded-2xl border border-brand/15 bg-surface-muted p-4 md:col-span-2 xl:col-span-3">
                 <legend className="px-2 font-black text-brand">اطلاعات حیوان خانگی</legend>
@@ -545,9 +601,9 @@ export function AccountDashboard() {
           </section>
         ) : null}
         {active === "visa" ? <VisaApplicationsPanel /> : null}
-        {active === "support" ? <section className="space-y-5"><header><h1 className="text-2xl font-black text-brand">درخواست پشتیبانی</h1><p className="mt-1 text-sm text-muted">موضوع و جزئیات درخواست خود را ثبت کنید؛ پاسخ در همین بخش قابل پیگیری است.</p></header><form className="space-y-3 rounded-2xl border border-border bg-white p-5" onSubmit={saveSupportRequest}><InputField label="موضوع" minLength={3} maxLength={160} name="subject" required /><label className="grid gap-1.5 text-sm font-bold text-brand"><FieldLabel label="پیام" required /><textarea className="min-h-28 rounded-xl border border-border p-3 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" maxLength={4000} minLength={10} name="message" required /></label><button className="min-h-11 rounded-xl bg-brand px-5 text-sm font-black text-white" type="submit">ثبت درخواست</button></form>{supportRequests.length ? <ul className="space-y-3">{supportRequests.map((item) => <li className="rounded-2xl border border-border bg-white p-4" key={item.id}><div className="flex justify-between gap-3"><h3 className="font-black text-brand">{item.subject}</h3><span className="text-xs font-bold text-muted">{item.status === "open" ? "باز" : item.status === "closed" ? "بسته" : "در حال بررسی"}</span></div><div className="mt-3 space-y-2">{item.messages?.length ? item.messages.map((entry) => <div className={`max-w-[90%] rounded-xl px-3 py-2 text-sm leading-7 ${entry.senderType === "customer" ? "mr-auto bg-brand text-white" : "ml-auto border border-pink-200 bg-pink-50 text-brand"}`} key={entry.id}><strong className="mb-1 block text-[11px]">{entry.senderType === "admin" ? "پشتیبان" : entry.senderType === "bot" ? "پاسخ خودکار" : "شما"}</strong><p className="whitespace-pre-line">{entry.body}</p></div>) : <p className="whitespace-pre-line text-sm leading-7 text-muted">{item.message}</p>}</div></li>)}</ul> : <EmptyState title="درخواست پشتیبانی ندارید" description="برای پیگیری خرید یا دریافت راهنمایی، یک درخواست جدید ثبت کنید." />}</section> : null}
+        {active === "support" ? <section className="space-y-5"><header><h1 className="text-2xl font-black text-brand">درخواست پشتیبانی</h1><p className="mt-1 text-sm text-muted">موضوع و جزئیات درخواست خود را ثبت کنید؛ پاسخ در همین بخش قابل پیگیری است.</p></header><form className={`${styles.supportForm} space-y-3 rounded-2xl border border-border bg-white p-5`} onSubmit={saveSupportRequest}><InputField label="موضوع" minLength={3} maxLength={160} name="subject" required /><label className="grid gap-1.5 text-sm font-bold text-brand"><FieldLabel label="پیام" required /><textarea className="min-h-28 rounded-xl border border-border p-3 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" maxLength={4000} minLength={10} name="message" required /></label><button className="min-h-11 rounded-xl bg-brand px-5 text-sm font-black text-white" type="submit">ثبت درخواست</button></form>{supportRequests.length ? <ul className="space-y-3">{supportRequests.map((item) => <li className="rounded-2xl border border-border bg-white p-4" key={item.id}><div className="flex justify-between gap-3"><h3 className="font-black text-brand">{item.subject}</h3><span className="text-xs font-bold text-muted">{item.status === "open" ? "باز" : item.status === "closed" ? "بسته" : "در حال بررسی"}</span></div><div className="mt-3 space-y-2">{item.messages?.length ? item.messages.map((entry) => <div className={`max-w-[90%] rounded-xl px-3 py-2 text-sm leading-7 ${entry.senderType === "customer" ? "mr-auto bg-brand text-white" : `${styles.messageStaff} ml-auto border border-pink-200 bg-pink-50 text-brand`}`} key={entry.id}><strong className="mb-1 block text-[11px]">{entry.senderType === "admin" ? "پشتیبان" : entry.senderType === "bot" ? "پاسخ خودکار" : "شما"}</strong><p className="whitespace-pre-line">{entry.body}</p></div>) : <p className="whitespace-pre-line text-sm leading-7 text-muted">{item.message}</p>}</div></li>)}</ul> : <EmptyState icon="support" title="درخواست پشتیبانی ندارید" description="برای پیگیری خرید یا دریافت راهنمایی، یک درخواست جدید ثبت کنید." />}</section> : null}
         {active === "alerts" ? <section><h1 className="text-2xl font-black text-brand">اعلان‌ها</h1><p className="mt-1 text-sm text-muted">درخواست‌های اطلاع‌رسانیِ موجودی بلیت شما.</p>{alerts.length ? <ul className="mt-5 space-y-3">{alerts.map((alert) => <li className="rounded-2xl border border-border bg-white p-4" key={alert.id}><strong className="text-brand">{alert.origin} ← {alert.destination}</strong><p className="mt-1 text-sm text-muted">{alert.serviceType} · {persianDate(alert.departureDate)} · {alert.isActive ? "فعال" : "غیرفعال"}</p></li>)}</ul> : <div className="mt-5"><EmptyState title="اعلان فعالی ندارید" description="از صفحه نتایج بلیت، گزینه اطلاع از موجودی را فعال کنید." /></div>}</section> : null}
-        {active === "wallet" ? <section className="space-y-5"><h1 className="text-2xl font-black text-brand">موجودی و اعتبار من</h1><div className={`grid gap-4 ${dashboard.agency ? "md:grid-cols-2" : ""}`}><div className="rounded-2xl bg-brand p-6 text-white"><p className="text-sm text-white/75">موجودی کیف پول</p><strong className="mt-2 block text-3xl font-black">{formatCurrency(dashboard.wallet.availableCredit, dashboard.wallet.currency)}</strong><p className="mt-3 text-sm text-white/75">موجودی فقط پس از تأیید نهایی درگاه پرداخت به کیف پول اضافه می‌شود.</p></div>{dashboard.agency ? <div className="rounded-2xl border border-pink-200 bg-pink-50 p-6 text-brand"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold">اعتبار آژانسی قابل استفاده</p><span className={`rounded-full px-2.5 py-1 text-xs font-black ${dashboard.agency.status === "approved" ? "bg-emerald-100 text-emerald-800" : dashboard.agency.status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>{dashboard.agency.status === "approved" ? "تأییدشده" : dashboard.agency.status === "rejected" ? "ردشده" : "در انتظار تأیید پشتیبان"}</span></div><strong className="mt-2 block text-3xl font-black">{formatCurrency(dashboard.agency.availableCredit, dashboard.agency.currency)}</strong><dl className="mt-4 grid grid-cols-2 gap-2 text-xs"><div><dt className="text-muted">سقف اعتبار</dt><dd className="mt-1 font-black">{formatCurrency(dashboard.agency.creditLimit, dashboard.agency.currency)}</dd></div><div><dt className="text-muted">مصرف‌شده و رزروشده</dt><dd className="mt-1 font-black">{formatCurrency(Number(dashboard.agency.creditUsed) + Number(dashboard.agency.creditReserved), dashboard.agency.currency)}</dd></div></dl>{dashboard.agency.reviewNote ? <p className="mt-3 rounded-xl bg-white/75 p-3 text-xs leading-6">یادداشت پشتیبان: {dashboard.agency.reviewNote}</p> : null}</div> : null}</div>{dashboard.agency ? <section className="rounded-2xl border border-border bg-white p-5"><h2 className="font-black text-brand">مشخصات آژانس</h2><dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"><div><dt className="text-muted">کانتر فروش</dt><dd className="font-bold text-brand">{dashboard.user.fullName}</dd></div><div><dt className="text-muted">نام حقوقی</dt><dd className="font-bold text-brand">{dashboard.agency.legalName}</dd></div><div><dt className="text-muted">شماره ثبت</dt><dd className="font-bold text-brand">{dashboard.agency.registrationNumber}</dd></div><div><dt className="text-muted">شناسه ملی</dt><dd className="font-bold text-brand">{dashboard.agency.nationalId || "ثبت نشده"}</dd></div><div><dt className="text-muted">کد اقتصادی</dt><dd className="font-bold text-brand">{dashboard.agency.economicCode || "ثبت نشده"}</dd></div><div><dt className="text-muted">شماره مجوز</dt><dd className="font-bold text-brand">{dashboard.agency.licenseNumber}</dd></div><div><dt className="text-muted">مدیرعامل</dt><dd className="font-bold text-brand">{dashboard.agency.managerName}</dd></div><div><dt className="text-muted">شماره موبایل مدیرعامل</dt><dd className="font-bold text-brand" dir="ltr">{dashboard.agency.phone}</dd></div><div><dt className="text-muted">شهر</dt><dd className="font-bold text-brand">{dashboard.agency.province}، {dashboard.agency.city}</dd></div></dl></section> : null}<WalletTopUpPanel /></section> : null}
+        {active === "wallet" ? <section className="space-y-5"><h1 className="text-2xl font-black text-brand">موجودی و اعتبار من</h1><div className={`grid gap-4 ${dashboard.agency ? "md:grid-cols-2" : ""}`}><div className={`${styles.balance} rounded-2xl bg-brand p-6 text-white`}><p className="text-sm text-white/75">موجودی کیف پول</p><strong className="mt-2 block text-3xl font-black">{formatCurrency(dashboard.wallet.availableCredit, dashboard.wallet.currency)}</strong><p className="mt-3 text-sm text-white/75">موجودی فقط پس از تأیید نهایی درگاه پرداخت به کیف پول اضافه می‌شود.</p></div>{dashboard.agency ? <div className="rounded-2xl border border-pink-200 bg-pink-50 p-6 text-brand"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold">اعتبار آژانسی قابل استفاده</p><span className={`rounded-full px-2.5 py-1 text-xs font-black ${dashboard.agency.status === "approved" ? "bg-emerald-100 text-emerald-800" : dashboard.agency.status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>{dashboard.agency.status === "approved" ? "تأییدشده" : dashboard.agency.status === "rejected" ? "ردشده" : "در انتظار تأیید پشتیبان"}</span></div><strong className="mt-2 block text-3xl font-black">{formatCurrency(dashboard.agency.availableCredit, dashboard.agency.currency)}</strong><dl className="mt-4 grid grid-cols-2 gap-2 text-xs"><div><dt className="text-muted">سقف اعتبار</dt><dd className="mt-1 font-black">{formatCurrency(dashboard.agency.creditLimit, dashboard.agency.currency)}</dd></div><div><dt className="text-muted">مصرف‌شده و رزروشده</dt><dd className="mt-1 font-black">{formatCurrency(Number(dashboard.agency.creditUsed) + Number(dashboard.agency.creditReserved), dashboard.agency.currency)}</dd></div></dl>{dashboard.agency.reviewNote ? <p className="mt-3 rounded-xl bg-white/75 p-3 text-xs leading-6">یادداشت پشتیبان: {dashboard.agency.reviewNote}</p> : null}</div> : null}</div>{dashboard.agency ? <section className="rounded-2xl border border-border bg-white p-5"><h2 className="font-black text-brand">مشخصات آژانس</h2><dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"><div><dt className="text-muted">کانتر فروش</dt><dd className="font-bold text-brand">{dashboard.user.fullName}</dd></div><div><dt className="text-muted">نام حقوقی</dt><dd className="font-bold text-brand">{dashboard.agency.legalName}</dd></div><div><dt className="text-muted">شماره ثبت</dt><dd className="font-bold text-brand">{dashboard.agency.registrationNumber}</dd></div><div><dt className="text-muted">شناسه ملی</dt><dd className="font-bold text-brand">{dashboard.agency.nationalId || "ثبت نشده"}</dd></div><div><dt className="text-muted">کد اقتصادی</dt><dd className="font-bold text-brand">{dashboard.agency.economicCode || "ثبت نشده"}</dd></div><div><dt className="text-muted">شماره مجوز</dt><dd className="font-bold text-brand">{dashboard.agency.licenseNumber}</dd></div><div><dt className="text-muted">مدیرعامل</dt><dd className="font-bold text-brand">{dashboard.agency.managerName}</dd></div><div><dt className="text-muted">شماره موبایل مدیرعامل</dt><dd className="font-bold text-brand" dir="ltr">{dashboard.agency.phone}</dd></div><div><dt className="text-muted">شهر</dt><dd className="font-bold text-brand">{dashboard.agency.province}، {dashboard.agency.city}</dd></div></dl></section> : null}<WalletTopUpPanel /></section> : null}
       </main>
     </div>
   );

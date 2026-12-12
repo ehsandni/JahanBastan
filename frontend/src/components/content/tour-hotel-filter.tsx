@@ -1,4 +1,5 @@
 "use client";
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import { TourRoomRates } from "./tour-room-rates";
 
 import Link from "next/link";
@@ -373,7 +374,7 @@ export function TourHotelFilter({
                         }}>
                         خرید و ادامه ورود اطلاعات مسافران
                       </TourCheckoutButton>
-                    ) : <Link className="account-primary rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white" href="/contact/">تماس با کارشناسان</Link>}
+                    ) : <MobileInquiryAction label="تماس برای استعلام تور و هتل" description="بر اساس تاریخ، اقامت و مسافران انتخاب‌شده"><Link className="account-primary rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white" href="/contact/">تماس با کارشناسان</Link></MobileInquiryAction>}
                   </div>
                 ) : !canSelectRoom ? <p className={hotelStyles.bookingUnavailable}>{!offer.isAvailable || offer.capacityRemaining === 0 ? "تکمیل ظرفیت" : "استعلام قیمت و ظرفیت"}</p> : null}
               </article>

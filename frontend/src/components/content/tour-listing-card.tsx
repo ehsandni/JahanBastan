@@ -25,18 +25,19 @@ type TourListingCardProps = {
   lastMinute?: boolean;
   badgeLabel?: string | null;
   large?: boolean;
+  mobileFlightIcon?: boolean;
 };
 
 export function TourListingCard({
   id, slug, title, destination, country, countryFlagImageId, departureDate, durationDays,
   transportation, airlineName, hotelStars, price, summary, imageUrl, featured,
-  installmentAvailable, directFlight, lastMinute, badgeLabel, large = false,
+  installmentAvailable, directFlight, lastMinute, badgeLabel, large = false, mobileFlightIcon = false,
 }: TourListingCardProps) {
   const href = `/tours/${slug}/`;
   const facts = [
     { icon: <ClockIcon className="size-3.5" />, value: departureDate || "به‌زودی" },
     { icon: <SuitcaseIcon className="size-3.5" />, value: durationDays ? `${durationDays.toLocaleString("fa-IR")} روز` : "مدت اعلام می‌شود" },
-    { icon: <PlaneIcon className="size-3.5" />, value: airlineName || transportation || "حمل‌ونقل اعلام می‌شود" },
+    { icon: mobileFlightIcon ? <><PlaneIcon className="hidden size-3.5 sm:block" /><svg className="size-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path transform="rotate(40 12 12)" d="M12 2c-1.1 0-2 .9-2 2v5l-7 4v2l7-2v5l-3 2v2l5-1 5 1v-2l-3-2v-5l7 2v-2l-7-4V4c0-1.1-.9-2-2-2Z" /></svg></> : <PlaneIcon className="size-3.5" />, value: airlineName || transportation || "حمل‌ونقل اعلام می‌شود" },
   ];
 
   return (

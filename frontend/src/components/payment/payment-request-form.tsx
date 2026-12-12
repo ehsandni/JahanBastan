@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileInquiryAction, useMobileInquiryRedirect } from "@/components/mobile-inquiry-action";
+import { BrowserSelect } from "@/components/ui/browser-select";
 import { FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -28,6 +30,7 @@ const currencies = [
 
 export function PaymentRequestForm() {
   const searchParams = useSearchParams();
+  const redirectToInquiry = useMobileInquiryRedirect();
   const [configuration, setConfiguration] = useState<PaymentConfiguration | null>(null);
   const [contractNumber, setContractNumber] = useState(() => searchParams.get("contract") ?? "");
   const [amount] = useState(() => {
@@ -74,6 +77,7 @@ export function PaymentRequestForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (redirectToInquiry()) return;
     setNotice("");
     if (!configuration?.enabled) return;
 
@@ -146,25 +150,25 @@ export function PaymentRequestForm() {
         </label>
         <label className="block text-sm font-bold text-brand">
           ارز
-          <select
+          <BrowserSelect
             value={currency}
             disabled
             className="mt-2 min-h-12 w-full rounded-xl border border-border bg-white px-4 text-sm text-foreground outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10"
           >
             {currencies.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
+          </BrowserSelect>
         </label>
       </div>
 
       {notice ? <p role="status" aria-live="polite" aria-atomic="true" className="rounded-xl bg-surface-muted p-3 text-sm font-medium text-muted">{notice}</p> : null}
 
-      <button
+      <MobileInquiryAction label="تماس برای پیگیری پرداخت"><button
         type="submit"
         disabled={isDisabled || isSubmitting}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--interaction-hover)] px-5 font-bold text-white shadow-[0_10px_22px_rgba(199,33,105,0.24)] transition hover:bg-[var(--interaction-hover-strong)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isSubmitting ? "در حال ایجاد درخواست…" : "ادامه به پرداخت امن"}
-      </button>
+      </button></MobileInquiryAction>
       <p className="text-xs leading-6 text-muted">مبلغ و ارز از فاکتور تأییدشده خوانده می‌شوند و قابل تغییر نیستند. اطلاعات کارت بانکی در این سایت ذخیره یا دریافت نمی‌شود. مبلغ نهایی فقط پس از تأیید درگاه ثبت خواهد شد.</p>
     </form>
   );

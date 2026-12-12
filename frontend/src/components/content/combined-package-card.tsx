@@ -1,8 +1,9 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Image from "next/image";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { TourCheckoutButton } from "@/components/checkout/tour-checkout-button";
 import { useOnlineSalesEnabled } from "@/components/online-sales-provider";
@@ -15,6 +16,8 @@ import { BedIcon } from "@/components/layout/site-icons";
 import { HotelStars } from "@/components/content/hotel-stars";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import type { PublicCombinedPackage as CombinedPackage } from "@/types/combined-pricing";
+import { CombinedMobileStays } from "./combined-mobile-stays";
+import styles from "./combined-package-card.module.css";
 
 function CombinedPackagePrice({
   label,
@@ -34,9 +37,9 @@ function CombinedPackagePrice({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl border border-border bg-white p-1.5 text-center">
-      <p className="text-xs text-muted">{label}</p>
-      <strong className="mb-1 mt-0.5 flex min-w-0 flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[.65rem] leading-snug text-brand">
+    <div className={`${styles.rateTile} flex min-w-0 flex-col rounded-xl border border-border bg-white p-1.5 text-center`}>
+      <p className={`${styles.rateLabel} text-xs text-muted`}>{["دوتخته", "یک‌تخته"].includes(label) && <span className={styles.mobilePrefix}>اتاق </span>}{label}</p>
+      <strong className={`${styles.rateValue} mb-1 mt-0.5 flex min-w-0 flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[.65rem] leading-snug text-brand`}>
         <bdi className="whitespace-nowrap">{formatCurrency(price, currency)}</bdi>
         {addFlight && flightPrice !== null && Number(flightPrice) > 0 && (
           <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
@@ -66,6 +69,8 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
 }) {
   const onlineSalesEnabled = useOnlineSalesEnabled();
   const [selection, setSelection] = useState<Selection>(emptySelection);
+  const [pricesOpen, setPricesOpen] = useState(false);
+  const pricesId = useId();
   const childFlightPrice = item.childWithBedFlightPrice ?? item.childWithoutBedFlightPrice ?? null;
   const childFlightCurrency = item.childWithBedFlightCurrency ?? item.childWithoutBedFlightCurrency;
   const childWithoutBedFlightPrice = item.childWithoutBedCurrency === "IRT" ? null : childFlightPrice;
@@ -91,8 +96,9 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
   const capacityExceeded = capacityRemaining !== null && capacityRemaining !== undefined && passengerCount > capacityRemaining;
   const updateSelection = (key: SelectionKey, delta: number) => setSelection((current) => ({ ...current, [key]: Math.max(0, Math.min(20, current[key] + delta)) }));
   return (
-    <article className="mx-auto w-full max-w-[880px] overflow-hidden rounded-xl border border-border bg-surface-muted shadow-sm">
-      <div className="grid grid-cols-2 gap-2 p-2">
+    <article className={`${styles.package} mx-auto w-full max-w-[880px] overflow-hidden rounded-xl border border-border bg-surface-muted shadow-sm`} data-combined-package>
+      <CombinedMobileStays hotels={item.hotels}/>
+      <div className={`${styles.desktop} grid grid-cols-2 gap-2 p-2`}>
         {item.hotels.map((assignment, hotelIndex) => {
           const images = [assignment.hotel.imageId, ...assignment.hotel.galleryImageIds].filter(
             (imageId, imageIndex, imageIds): imageId is number => Boolean(imageId) && imageIds.indexOf(imageId) === imageIndex,
@@ -132,24 +138,30 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
           );
         })}
       </div>
-      {availablePrices.length ? <div className={"grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 border-t border-border p-2.5" + (availablePrices.length === 6 ? " " + hotelStyles.sixRateGrid : "")}>
+      <button className={`${styles.mobile} ${styles.toggle}`} type="button" aria-expanded={pricesOpen} aria-controls={pricesId} onClick={() => setPricesOpen(open => !open)}>
+        <span>{pricesOpen ? "بستن قیمت‌ها و مسافران" : "مشاهده قیمت و انتخاب مسافر"}</span>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <section id={pricesId} className={styles.pricePanel} data-open={pricesOpen} aria-label="قیمت و انتخاب مسافران اقامت ترکیبی">
+      <p className={`${styles.mobile} ${styles.priceHint}`}><strong>قیمت‌ها برای هر نفر و برای کل این ترکیب اقامت است.</strong><span>تعداد مسافران را با دکمه‌های + و − انتخاب کنید.</span></p>
+      {availablePrices.length ? <div className={`${styles.rateGrid} grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 border-t border-border p-2.5` + (availablePrices.length === 6 ? ` ${hotelStyles.sixRateGrid} ${styles.sixRateGrid}` : "")}>
         {availablePrices.map(([key, label, price, currency, addFlight, flightPrice, flightCurrency]) => (
           <CombinedPackagePrice key={key} addFlight={addFlight} currency={currency} flightCurrency={flightCurrency}
             flightPrice={flightPrice} label={label} price={price ?? ""}>
-            {canPurchase ? <div className="mx-auto mt-auto flex w-full max-w-28 items-center overflow-hidden rounded-md border border-border bg-surface-muted" dir="rtl">
+            {canPurchase ? <div className={`${styles.controls} mx-auto mt-auto flex w-full max-w-28 items-center overflow-hidden rounded-md border border-border bg-surface-muted`} dir="rtl">
               <button aria-label={`افزودن ${label}`} className="grid h-8 min-w-0 flex-1 place-items-center font-bold text-brand disabled:opacity-35" disabled={passengerCount + (key === "double" ? 2 : 1) > 20} onClick={() => updateSelection(key, 1)} type="button">+</button>
-              <output className="grid h-8 w-8 place-items-center border-x border-border text-xs font-bold text-brand">{(key === "double" ? selection[key] * 2 : selection[key]).toLocaleString("fa-IR")}</output>
+              <output aria-label={`تعداد مسافر ${label}`} aria-live="polite" className="grid h-8 w-8 place-items-center border-x border-border text-xs font-bold text-brand">{(key === "double" ? selection[key] * 2 : selection[key]).toLocaleString("fa-IR")}</output>
               <button aria-label={`کم کردن ${label}`} className="grid h-8 min-w-0 flex-1 place-items-center font-bold text-brand disabled:opacity-35" disabled={selection[key] === 0} onClick={() => updateSelection(key, -1)} type="button">−</button>
             </div> : null}
           </CombinedPackagePrice>
         ))}
       </div> : null}
-      {requiresFlightQuote ? <div className="border-t border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950" role="status">
+      {requiresFlightQuote ? <div className={`${styles.quote} border-t border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950`} role="status">
         <p className="font-black">قیمت‌های نمایش‌داده‌شده شامل نرخ پرواز نیستند؛ نرخ پرواز پس از اخذ ویزا اعلام و در لحظه صادر می‌شود.</p>
         <p>برای دریافت قیمت نهایی و ثبت درخواست با کارشناسان ما تماس بگیرید.</p>
-        <Link className="mt-3 inline-flex rounded-xl bg-brand px-4 py-2 font-black text-white" href="/contact/">تماس با کارشناسان</Link>
+        <MobileInquiryAction label="تماس برای استعلام تور و هتل"><Link className="mt-3 inline-flex rounded-xl bg-brand px-4 py-2 font-black text-white" href="/contact/">تماس با کارشناسان</Link></MobileInquiryAction>
       </div> : null}
-      {tourId && departureId && item.combinedDeparturePriceId && selectedCount > 0 && !requiresFlightQuote ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-white p-2.5">
+      {tourId && departureId && item.combinedDeparturePriceId && selectedCount > 0 && !requiresFlightQuote ? <div className={`${styles.checkout} flex flex-wrap items-center justify-between gap-2 border-t border-border bg-white p-2.5`}>
         <TourPriceBreakdown compact summary={priceSummary} />
         <TourCheckoutButton className="account-primary min-h-10 rounded-lg bg-brand px-3 text-xs font-bold text-white disabled:opacity-50"
           disabled={!onlineSalesEnabled || bookingDisabled || capacityExceeded}
@@ -157,6 +169,7 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
           {!onlineSalesEnabled ? "تماس حاصل فرمایید" : bookingDisabled ? "این تاریخ قابل رزرو نیست" : capacityExceeded ? "ظرفیت کافی نیست" : "خرید و ادامه ورود اطلاعات مسافران"}
         </TourCheckoutButton>
       </div> : null}
+      </section>
     </article>
   );
 }

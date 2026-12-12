@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -295,9 +296,9 @@ export function CartPanel() {
               </button>
             ) : null}
             <p className="mt-4 rounded-xl bg-brand-soft p-3 text-xs leading-6 text-brand">مبلغ نهایی پس از بررسی هتل، پرواز و ظرفیت توسط پشتیبان اعلام می‌شود.</p>
-            <button className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--interaction-hover)] px-4 font-black text-white disabled:opacity-50" disabled={!items.length || busy} onClick={() => void submitBooking()} type="button">
+            <MobileInquiryAction label="تماس برای استعلام سبد سفر"><button className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--interaction-hover)] px-4 font-black text-white disabled:opacity-50" disabled={!items.length || busy} onClick={() => void submitBooking()} type="button">
               {busy ? "در حال ارسال…" : !passengerDetails.length ? "ادامه با ورود اطلاعات مسافر" : "ارسال درخواست برای بررسی پشتیبان"}
-            </button>
+            </button></MobileInquiryAction>
             {notice ? <p className="mt-3 rounded-xl bg-brand-soft p-3 text-sm" role="status" aria-live="polite" aria-atomic="true">{notice}</p> : null}
             {alternatives.length ? <div className="mt-3 rounded-xl border border-pink-200 bg-pink-50 p-3"><strong className="text-sm text-brand">هتل‌های مشابه دارای ظرفیت</strong><div className="mt-2 grid gap-2">{alternatives.map((hotel) => <Link className="rounded-lg bg-white p-3 text-sm shadow-sm" href={`/tours/${hotel.tourSlug}/#tour-booking`} key={hotel.offerId}><span className="block font-black text-brand">{hotel.hotelName} · {hotel.stars.toLocaleString("fa-IR")} ستاره</span><span className="mt-1 block text-xs text-muted">{hotel.region ?? "همان مقصد"} · {hotel.roomType} · {hotel.serviceType} · {formatCurrency(hotel.price, hotel.currency)}</span></Link>)}</div></div> : null}
           </aside>
@@ -323,7 +324,7 @@ export function CartPanel() {
                   {booking.status === "paid" && booking.tickets.length ? <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-black text-emerald-900">بلیت‌های صادرشده ({booking.tickets.length.toLocaleString("fa-IR")})</h4><span className="text-xs font-bold text-emerald-800">پرداخت تأیید شده است</span></div><div className="mt-3 grid gap-3 lg:grid-cols-2">{booking.tickets.map((ticket) => { const ticketUrl = `${PUBLIC_API_BASE_URL}/account/bookings/${booking.id}/tickets/${ticket.id}/pdf`; return <article className="rounded-xl border border-emerald-200 bg-white p-4" key={ticket.id}><div className="flex flex-wrap items-start justify-between gap-2"><div><strong className="block text-brand">{ticket.firstName} {ticket.lastName}</strong><span className="mt-1 block text-xs font-bold text-muted" dir="ltr">{ticket.ticketNumber}</span></div><span className="rounded-lg bg-brand-soft px-2 py-1 text-xs font-black text-brand">{ticket.serviceTitle}</span></div><dl className="mt-3 grid gap-2 text-xs text-muted sm:grid-cols-2"><div><dt className="font-bold text-brand">مسیر</dt><dd className="mt-1">{ticket.route}</dd></div><div><dt className="font-bold text-brand">تاریخ و ساعت</dt><dd className="mt-1">{ticket.departureDate ?? "اعلام می‌شود"}{ticket.departureTime ? ` · ${ticket.departureTime.slice(0, 5)}` : ""}</dd></div><div><dt className="font-bold text-brand">شرکت حمل‌ونقل</dt><dd className="mt-1">{ticket.carrier ?? "اعلام می‌شود"}</dd></div><div><dt className="font-bold text-brand">کلاس و بار مجاز</dt><dd className="mt-1">{[ticket.travelClass, ticket.baggageAllowance].filter(Boolean).join(" · ") || "اعلام می‌شود"}</dd></div></dl><div className="mt-4 flex flex-wrap gap-2"><a className="rounded-lg border border-brand px-3 py-2 text-xs font-black text-brand" href={ticketUrl} rel="noreferrer" target="_blank">مشاهده و چاپ بلیت</a><a className="rounded-lg bg-brand px-3 py-2 text-xs font-black text-white" href={`${ticketUrl}?download=true`}>ذخیره PDF</a></div></article>; })}</div></section> : null}
                   <div className="mt-4 flex flex-wrap gap-2">
                     {invoice ? <a className="rounded-xl border border-brand px-4 py-2 text-sm font-black text-brand" href={PUBLIC_API_BASE_URL + "/account/bookings/" + booking.id + "/invoice.pdf"}>دانلود فاکتور</a> : null}
-                    {approved ? <Link className="rounded-xl bg-[var(--interaction-hover)] px-4 py-2 text-sm font-black text-white" href={"/payment/?contract=" + encodeURIComponent(booking.bookingNumber) + "&amount=" + booking.totalAmount + "&currency=" + booking.currency}>پرداخت در درگاه</Link> : null}
+                    {approved ? <MobileInquiryAction label="تماس برای پیگیری پرداخت"><Link className="rounded-xl bg-[var(--interaction-hover)] px-4 py-2 text-sm font-black text-white" href={"/payment/?contract=" + encodeURIComponent(booking.bookingNumber) + "&amount=" + booking.totalAmount + "&currency=" + booking.currency}>پرداخت در درگاه</Link></MobileInquiryAction> : null}
                   </div>
                 </article>
               );

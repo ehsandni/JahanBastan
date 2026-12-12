@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import accountStyles from "./account-dashboard-mobile.module.css";
 
 type TripCardProps = {
   title: string;
@@ -12,7 +13,7 @@ type TripCardProps = {
 
 export function TripCard({ title, subtitle, status, amount, contractNumber, facts, children }: TripCardProps) {
   return (
-    <details className="group overflow-hidden rounded-2xl border border-brand/15 bg-white shadow-md">
+    <details className={`${accountStyles.trip} group overflow-hidden rounded-2xl border border-brand/15 bg-white shadow-md`}>
       <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-s-4 border-brand bg-gradient-to-l from-brand-soft via-white to-white p-4 text-brand focus-visible:outline-2 focus-visible:outline-offset-[-3px] sm:p-5">
         <span className="grid min-w-0 gap-2">
           <strong className="break-words text-xl">{title}</strong>

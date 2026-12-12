@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -432,7 +433,7 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
         <aside className="grid gap-4 rounded-2xl border border-border bg-white p-5 lg:sticky lg:top-5">
           <div><p className="text-sm text-muted">مبلغ کل مسافران</p><strong className="mt-1 block text-xl text-brand">{review.totals.map((total) => formatCurrency(total.amount, total.currencyCode)).join(" + ")}</strong></div>
           <label className="flex items-start gap-2 rounded-xl bg-brand/5 p-3 text-sm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-1 size-4 accent-brand" />اطلاعات پرواز و مسافران را بررسی و تأیید می‌کنم.</label>
-          <button type="button" disabled={!confirmed || busy} onClick={() => void checkout()} className="min-h-11 rounded-xl bg-brand px-4 font-bold text-white disabled:opacity-50">{busy ? "در حال ثبت…" : "تأیید اطلاعات و ثبت درخواست"}</button>
+          <MobileInquiryAction label="تماس برای استعلام پرواز"><button type="button" disabled={!confirmed || busy} onClick={() => void checkout()} className="min-h-11 rounded-xl bg-brand px-4 font-bold text-white disabled:opacity-50">{busy ? "در حال ثبت…" : "تأیید اطلاعات و ثبت درخواست"}</button></MobileInquiryAction>
         </aside>
       </div>
         </section>
@@ -440,9 +441,9 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
       {phase === "resume" && (
         <div className="rounded-xl border border-border bg-surface p-4">
           <h2 className="font-bold text-brand">ادامهٔ درخواست پرواز</h2>
-          <button type="button" disabled={busy} onClick={() => void checkout()} className="mt-2 min-h-10 rounded-lg bg-brand px-4 text-sm font-bold text-white disabled:opacity-50">
+          <MobileInquiryAction label="تماس برای استعلام پرواز"><button type="button" disabled={busy} onClick={() => void checkout()} className="mt-2 min-h-10 rounded-lg bg-brand px-4 text-sm font-bold text-white disabled:opacity-50">
             {busy ? "در حال پیگیری…" : "ادامه ثبت درخواست"}
-          </button>
+          </button></MobileInquiryAction>
         </div>
       )}
       <Link className="justify-self-start text-sm font-bold text-brand underline underline-offset-4" href={resultsHref}>بازگشت به نتایج پرواز</Link>

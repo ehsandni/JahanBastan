@@ -13,6 +13,7 @@ function render(pathname) {
     "react/jsx-runtime": jsx,
     "next/link": { default: ({ children, prefetch, ...props }) => jsx.jsx("a", { ...props, "data-prefetch": prefetch, children }) },
     "next/navigation": { usePathname: () => pathname },
+    "../account-panel-icon": { AccountPanelIcon: ({ className, name }) => jsx.jsx("svg", { className, "data-account-icon": name }) },
     "./site-icons": Object.fromEntries(["CompassIcon", "CreditCardIcon", "PhoneIcon", "SearchIcon", "SuitcaseIcon", "UsersIcon"].map(name => [name, () => jsx.jsx("svg", {})])),
   };
   runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, { module: compiled, exports: compiled.exports, require: name => modules[name] });

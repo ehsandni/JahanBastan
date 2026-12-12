@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useEffect, useMemo, useState } from "react";
@@ -794,7 +795,7 @@ export function TravelCheckout({ selection, tourPurchase = false }: { tourPurcha
               <h3 className="font-black text-brand">برآورد فعلی سفر</h3>
               <strong className="mt-3 block text-xl">{paymentMethod === "installment" ? money(downPayment || null) : total ? money(String(total), currency) : "پس از استعلام"}</strong>
               {paymentMethod === "agency_credit" && agencyCredit ? <p className="mt-2 text-xs leading-6 text-muted">پس از تأیید قیمت و ظرفیت توسط پشتیبان، مبلغ نهایی به‌صورت خودکار از اعتبار آژانس کسر می‌شود.</p> : null}
-              <button className="mt-5 w-full rounded-xl bg-accent px-5 py-3 font-black text-brand disabled:opacity-50" disabled={busy || !termsAccepted || blockedCartItems.length > 0} onClick={() => void createBooking()} type="button">{busy ? "در حال ثبت…" : "ثبت درخواست رزرو و ادامه مدارک"}</button>
+              <MobileInquiryAction label="تماس برای استعلام رزرو"><button className="mt-5 w-full rounded-xl bg-accent px-5 py-3 font-black text-brand disabled:opacity-50" disabled={busy || !termsAccepted || blockedCartItems.length > 0} onClick={() => void createBooking()} type="button">{busy ? "در حال ثبت…" : "ثبت درخواست رزرو و ادامه مدارک"}</button></MobileInquiryAction>
             </aside>
             {alternatives.length ? <div className="rounded-2xl border border-pink-200 bg-pink-50 p-4 lg:col-span-2"><h3 className="font-black text-brand">هتل‌های مشابه دارای ظرفیت</h3><div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{alternatives.map((hotel) => <Link className="rounded-xl bg-white p-4 shadow-sm" href={`/tours/${hotel.tourSlug}/#tour-booking`} key={hotel.offerId}><strong className="block text-brand">{hotel.hotelName}</strong><span className="mt-1 block text-xs text-muted">{hotel.stars.toLocaleString("fa-IR")} ستاره · {hotel.region ?? "همان مقصد"}</span><span className="mt-2 block text-sm font-bold text-pink-600">{money(hotel.price, hotel.currency)}</span></Link>)}</div></div> : null}
           </section>

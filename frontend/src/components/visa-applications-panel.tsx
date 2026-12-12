@@ -1,10 +1,13 @@
 "use client";
 
+import { BrowserSelect } from "@/components/ui/browser-select";
 import { FormEvent, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { formatCurrency } from "@/lib/currency";
+import { AccountEmptyState } from "./account-empty-state";
+import styles from "./account-dashboard-mobile.module.css";
 
 type VisaService = {
   id: number;
@@ -156,7 +159,7 @@ export function VisaApplicationsPanel() {
   return (
     <section className="space-y-5" dir="rtl" id="visa-applications">
       <header>
-        <h1 className="text-2xl font-black text-brand">درخواست ویزا و اقدام کارشناسی</h1>
+        <h1 className="text-2xl font-black text-brand"><span className={styles.desktopLabel}>درخواست ویزا و اقدام کارشناسی</span><span className={styles.mobileLabel}>درخواست ویزا</span></h1>
         <p className="mt-2 max-w-2xl text-sm leading-7 text-muted">
           نوع ویزا را انتخاب کنید؛ سپس هر مدرک را در فیلد مخصوص خودش بارگذاری نمایید.
           فایل‌ها خصوصی‌اند و فقط کارشناسان مجاز به آن‌ها دسترسی دارند.
@@ -164,13 +167,13 @@ export function VisaApplicationsPanel() {
       </header>
       {notice ? <p className="rounded-xl bg-brand/10 px-4 py-3 text-sm font-bold text-brand" role="status" aria-live="polite" aria-atomic="true">{notice}</p> : null}
       <form className="rounded-2xl border border-border bg-surface p-5 shadow-sm" onSubmit={create}>
-        <h2 className="font-black text-brand">ایجاد درخواست اقدام کارشناسی</h2>
+        <h2 className="font-black text-brand"><span className={styles.desktopLabel}>ایجاد درخواست اقدام کارشناسی</span><span className={styles.mobileLabel}>درخواست جدید</span></h2>
         <p className="mt-1 text-sm text-muted">هزینه و مدارک لازم هر ویزا پیش از ثبت درخواست مشخص است.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto]">
-          <select aria-label="کشور و نوع ویزا" className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm" onChange={(event) => setSelected(event.target.value)} required value={selected}>
+          <BrowserSelect aria-label="کشور و نوع ویزا" className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm" onChange={(event) => setSelected(event.target.value)} required value={selected}>
             <option value="">انتخاب کشور و نوع ویزا</option>
             {services.map((service) => <option key={service.id} value={service.id}>{service.country} — {typeText[service.visaType ?? ""] ?? "ویزای عمومی"} — {service.basePrice ? formatCurrency(service.basePrice, service.currency) : "استعلام قیمت"}</option>)}
-          </select>
+          </BrowserSelect>
           <button className="min-h-11 rounded-xl bg-brand px-5 text-sm font-black text-white disabled:opacity-60" disabled={busy || !selected} type="submit">شروع بارگذاری مدارک</button>
         </div>
       </form>
@@ -245,7 +248,7 @@ export function VisaApplicationsPanel() {
               </button>
             </div> : null}
           </article>;
-        }) : <p className="rounded-2xl border border-dashed border-border bg-surface p-7 text-center text-sm text-muted">هنوز درخواست ویزایی ثبت نکرده‌اید.</p>}
+        }) : <><p className={`${styles.desktopLabel} rounded-2xl border border-dashed border-border bg-surface p-7 text-center text-sm text-muted`}>هنوز درخواست ویزایی ثبت نکرده‌اید.</p><div className={styles.mobileOnly}><AccountEmptyState icon="visa" title="درخواست ویزایی ندارید" description="برای شروع، کشور و نوع ویزا را از فرم بالا انتخاب کنید." /></div></>}
       </div>
     </section>
   );

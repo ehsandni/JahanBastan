@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
@@ -95,7 +96,7 @@ export function OrderPaymentStatus({ kind, id }: Props) {
     <h2 className="text-lg font-black">{view.title}</h2>
     <p>{view.referenceLabel} · <bdi>{view.reference}</bdi></p><p>مبلغ کل · <strong>{view.amount}</strong></p>
     <p className="rounded-xl bg-brand-soft p-3">{view.next}</p>
-    {view.payable && view.booking && <button disabled={paying} className="min-h-11 rounded-xl bg-brand px-5 font-bold text-white" onClick={() => void pay()}>{paying ? "در حال اتصال…" : "پرداخت " + formatPaymentAmount(view.payable, view.booking.currency)}</button>}
+    {view.payable && view.booking && <MobileInquiryAction label="تماس برای پیگیری پرداخت"><button disabled={paying} className="min-h-11 rounded-xl bg-brand px-5 font-bold text-white" onClick={() => void pay()}>{paying ? "در حال اتصال…" : "پرداخت " + formatPaymentAmount(view.payable, view.booking.currency)}</button></MobileInquiryAction>}
     {view.booking?.tickets?.map(ticket => <a key={ticket.id} className="underline" href={PUBLIC_API_BASE_URL + "/account/bookings/" + id + "/tickets/" + ticket.id + "/pdf"}>دریافت بلیت {ticket.ticketNumber}</a>)}
     <div className="flex flex-wrap gap-5"><button disabled={paying} className="underline" onClick={refresh}>به‌روزرسانی وضعیت</button><Link href="/contact/" className="underline">تماس با پشتیبانی</Link></div>
   </section>;

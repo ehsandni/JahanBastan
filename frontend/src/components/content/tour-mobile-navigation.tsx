@@ -1,8 +1,9 @@
 "use client";
 
 import { type CSSProperties, type MouseEvent, type SVGProps, useCallback, useEffect, useRef, useState, useMemo } from "react";
-import { BookIcon, ClipboardIcon, HotelIcon } from "@/components/layout/site-icons";
+import { BookIcon, ClipboardIcon, HotelIcon, MapRouteIcon } from "@/components/layout/site-icons";
 import styles from "./tour-mobile-detail.module.css";
+import { isSectionNavigationPinned } from "@/lib/section-navigation-bounds";
 
 function TourPlaneIcon(props: SVGProps<SVGSVGElement>) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2" /></svg>;
@@ -12,13 +13,23 @@ function headerHeight() {
   return document.querySelector(".site-header")?.getBoundingClientRect().height ?? 80;
 }
 
-export function TourMobileNavigation({ hotels, flights, documents }: { hotels: boolean; flights: boolean; documents: boolean }) {
+function sectionTarget(id: string) {
+  // The desktop documents panel also contains the itinerary. Its outer edge
+  // is not the start of documents in the continuous mobile layout.
+  if (id === "tour-documents") {
+    return document.getElementById("tour-mobile-documents") ?? document.getElementById(id);
+  }
+  return document.getElementById(id);
+}
+
+export function TourMobileNavigation({ hotels, flights, documents, itinerary = false }: { hotels: boolean; flights: boolean; documents: boolean; itinerary?: boolean }) {
   const sections = useMemo(() => [
     {id:"tour-overview",label:"معرفی تور",Icon:BookIcon},
     ...(flights ? [{id:"tour-dates",label:"اطلاعات پرواز",Icon:TourPlaneIcon}] : []),
     ...(hotels ? [{id:"tour-mobile-hotels",label:"هتل‌ها و قیمت‌ها",Icon:HotelIcon}] : []),
+    ...(itinerary ? [{id:"tour-itinerary",label:"مسیر سفر",Icon:MapRouteIcon}] : []),
     ...(documents ? [{id:"tour-documents",label:"مدارک و قوانین",Icon:ClipboardIcon}] : []),
-  ], [hotels, flights, documents]);
+  ], [hotels, flights, documents, itinerary]);
   const [active, setActive] = useState(sections[0].id);
   const [pinned, setPinned] = useState(false);
   const [top, setTop] = useState(80);
@@ -27,7 +38,7 @@ export function TourMobileNavigation({ hotels, flights, documents }: { hotels: b
   const pending = useRef<{ id: string; until: number } | null>(null);
 
   const navigate = useCallback((id: string) => {
-    const target = document.getElementById(id);
+    const target = sectionTarget(id);
     if (!target) return;
     const offset = headerHeight() + (navigation.current?.offsetHeight ?? 49) + 16;
     const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
@@ -38,7 +49,7 @@ export function TourMobileNavigation({ hotels, flights, documents }: { hotels: b
 
   function select(event: MouseEvent<HTMLAnchorElement>, id: string) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (!document.getElementById(id)) return;
+    if (!sectionTarget(id)) return;
     event.preventDefault();
     // Keep Next's history state and the page's query parameters intact.
     window.history.pushState(window.history.state, "", `#${id}`);
@@ -54,17 +65,17 @@ export function TourMobileNavigation({ hotels, flights, documents }: { hotels: b
       if (!window.matchMedia("(max-width: 639px)").matches) { setPinned(false); return; }
       const height = headerHeight();
       setTop(height);
-      setPinned((root.current?.getBoundingClientRect().top ?? Infinity) <= height && (root.current?.parentElement?.getBoundingClientRect().bottom ?? 0) > height + 60);
+      setPinned(isSectionNavigationPinned(root.current, height, navigation.current?.offsetHeight ?? 52));
       const offset = height + (navigation.current?.offsetHeight ?? 49) + 17;
       if (pending.current) {
-        const target = document.getElementById(pending.current.id);
+        const target = sectionTarget(pending.current.id);
         if (target && Math.abs(target.getBoundingClientRect().top - (offset - 1)) > 3 && Date.now() < pending.current.until) return;
         pending.current = null;
       }
       let current = sections[0].id;
       let closest = -Infinity;
       for (const section of sections) {
-        const y = document.getElementById(section.id)?.getBoundingClientRect().top ?? Infinity;
+        const y = sectionTarget(section.id)?.getBoundingClientRect().top ?? Infinity;
         if (y <= offset && y > closest) { closest = y; current = section.id; }
       }
       setActive(current);

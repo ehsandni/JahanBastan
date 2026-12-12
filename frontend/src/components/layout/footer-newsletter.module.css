@@ -160,6 +160,7 @@
 }
 
 @media (max-width: 639px) {
+  .buttonArrow { display: none; }
   .countryNewsletter { padding-bottom: 32px; }
   .countryNewsletter .wrap { width: calc(100% - 32px); padding: 0; border: 1px solid #d5deeb; border-radius: 16px; background: white; box-shadow: none; overflow: hidden; }
   .countryNewsletter .wrap > header { align-items: flex-start; gap: 12px; margin: 0; padding: 20px 16px; background: var(--brand); }

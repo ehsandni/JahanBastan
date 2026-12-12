@@ -16,8 +16,9 @@ import { AppStatus } from "@/components/pwa/app-status";
 import { OnlineSalesProvider } from "@/components/online-sales-provider";
 import { ScrollRevealController } from "@/components/layout/scroll-reveal-controller";
 import { getPublicSettings } from "@/lib/api/public-settings";
+import { MobileInquiryProvider } from "@/components/mobile-inquiry-action";
 
-type Settings = { socialLinks: Record<string, string> };
+type Settings = { phone?: string | null; socialLinks: Record<string, string> };
 export default async function PublicLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const hasSessionCookie = (await cookies()).has(process.env.CUSTOMER_SESSION_COOKIE_NAME ?? "customer_session");
   return <Suspense fallback={null}><AppAccessGate hasSessionCookie={hasSessionCookie}><Suspense fallback={<PublicPageSkeleton />}>
@@ -31,7 +32,7 @@ async function PublicLayoutContent({ children }: Readonly<{ children: React.Reac
   const autumnThemeEnabled = links.autumnThemeEnabled === "true";
   const onlineSalesEnabled = links.onlineSalesEnabled === "true";
   return (
-    <OnlineSalesProvider enabled={onlineSalesEnabled}>
+    <MobileInquiryProvider phone={settings.phone ?? ""}><OnlineSalesProvider enabled={onlineSalesEnabled}>
     <ComparisonProvider>
     <div
       className="public-shell relative flex min-h-screen flex-col overflow-clip"
@@ -51,6 +52,6 @@ async function PublicLayoutContent({ children }: Readonly<{ children: React.Reac
       <MobileBottomNav />
     </div>
     </ComparisonProvider>
-    </OnlineSalesProvider>
+    </OnlineSalesProvider></MobileInquiryProvider>
   );
 }

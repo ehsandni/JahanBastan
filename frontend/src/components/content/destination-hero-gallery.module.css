@@ -1,0 +1,14 @@
+.root { display: none; }
+@media (max-width: 639px) {
+  .root { display: block; position: relative; background: #f7f9fc; }
+  .rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .rail::-webkit-scrollbar { display: none; }
+  .slide { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 3; scroll-snap-align: start; scroll-snap-stop: always; }
+  .image { object-fit: cover; }
+  .thumbnails::-webkit-scrollbar { display: none; }
+  .thumbnails { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px; scrollbar-width: none; }
+  .thumbnails button { position: relative; flex: 0 0 56px; height: 44px; overflow: hidden; border-radius: 8px; opacity: .65; }
+  .thumbnails img { object-fit: cover; }
+  .thumbnails button[aria-pressed=true] { opacity: 1; outline: 2px solid #012569; outline-offset: 2px; }
+  .root button:focus-visible { outline: 2px solid #012569; outline-offset: 3px; }
+}

@@ -15,6 +15,7 @@ import { SearchIcon } from "@/components/layout/site-icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SiteSelect } from "@/components/ui/site-select";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
+import type { HotelSearchGuests } from "@/lib/hotel-search-state";
 import { normalizeCountryName } from "@/lib/country-name";
 
 export type CatalogHotel = {
@@ -41,7 +42,7 @@ function normalizeHotelQuery(value: string) {
     .replace(/\s+/g, " ");
 }
 
-export function HotelCatalog({ hotels, destinations, selectedDestinationSlug, country, passengerCount, countryFlagImageIds, countries }: { countries: { name: string }[]; hotels: CatalogHotel[]; destinations: DestinationOption[]; selectedDestinationSlug: string; country: string; passengerCount: string; countryFlagImageIds: Record<string, number | null> }) {
+export function HotelCatalog({ initialGuests, hotelSearch = "", departureFrom = "", departureTo = "", hotels, destinations, selectedDestinationSlug, country, passengerCount, countryFlagImageIds, countries }: { initialGuests?: HotelSearchGuests; hotelSearch?: string; departureFrom?: string; departureTo?: string; countries: { name: string }[]; hotels: CatalogHotel[]; destinations: DestinationOption[]; selectedDestinationSlug: string; country: string; passengerCount: string; countryFlagImageIds: Record<string, number | null> }) {
   const router = useRouter();
   const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia("(max-width: 639px)").matches, () => false);
   const [selectedStars, setSelectedStars] = useState<number[]>([]);
@@ -75,7 +76,7 @@ export function HotelCatalog({ hotels, destinations, selectedDestinationSlug, co
     );
   };
 
-  if (mobile) return <MobileHotelCountry key={country + selectedDestinationSlug} country={country} passengerCount={passengerCount} selectedDestinationSlug={selectedDestinationSlug} flagId={countryFlagImageIds[normalizeCountryName(country)]} />;
+  if (mobile) return <MobileHotelCountry initialGuests={initialGuests} destinations={destinations} key={JSON.stringify([country, selectedDestinationSlug, hotelSearch, departureFrom, departureTo])} hotelSearch={hotelSearch} departureFrom={departureFrom} departureTo={departureTo} country={country} passengerCount={passengerCount} selectedDestinationSlug={selectedDestinationSlug} flagId={countryFlagImageIds[normalizeCountryName(country)]} />;
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
       <aside className={styles.hotelListFilters}>

@@ -7,6 +7,7 @@ import { ChevronDownIcon } from "@/components/layout/site-icons";
 type PassengerSelectorProps = {
   initialAdults?: number;
   initialChildren?: number;
+  initialOlderChildren?: number;
   initialInfants?: number;
   mobileSheet?: boolean;
   onComplete?: () => void;
@@ -35,7 +36,7 @@ const tourPassengerRows: PassengerRow[] = [
   { ...passengerRows[2], hint: "زیر ۲ سال" },
 ];
 
-export function PassengerSelector({ mobileSheet = false, initialAdults = 1, initialChildren = 0, initialInfants = 0, onComplete,
+export function PassengerSelector({ mobileSheet = false, initialAdults = 1, initialChildren = 0, initialOlderChildren = 0, initialInfants = 0, onComplete,
   className = "",
   label = "مسافران",
   name = "passengerCount",
@@ -46,7 +47,7 @@ export function PassengerSelector({ mobileSheet = false, initialAdults = 1, init
   const [counts, setCounts] = useState<Record<PassengerKind, number>>({
     adults: initialAdults,
     children: initialChildren,
-    olderChildren: 0,
+    olderChildren: initialOlderChildren,
     infants: initialInfants,
   });
   const [hasSelection, setHasSelection] = useState(false);
@@ -84,7 +85,7 @@ export function PassengerSelector({ mobileSheet = false, initialAdults = 1, init
   const update = (key: PassengerKind, delta: number, minimum: number) => {
     setHasSelection(true);
     setCounts((current) => {
-      if (tourAgeGroups && delta > 0 && Object.values(current).reduce((sum, count) => sum + count, 0) >= 20) return current;
+      if ((tourAgeGroups || mobileSheet) && delta > 0 && Object.values(current).reduce((sum, count) => sum + count, 0) >= 20) return current;
       return { ...current, [key]: Math.max(minimum, Math.min(20, current[key] + delta)) };
     });
   };
@@ -114,7 +115,7 @@ export function PassengerSelector({ mobileSheet = false, initialAdults = 1, init
                 </output>
                 <button
                   aria-label={`زیاد کردن ${row.label}`}
-                  disabled={tourAgeGroups && total >= 20}
+                  disabled={(tourAgeGroups || mobileSheet) && total >= 20}
                   className="grid size-7 place-items-center rounded-lg text-brand transition hover:bg-accent hover:text-brand"
                   onClick={(event) => {
                     event.preventDefault();
@@ -138,6 +139,7 @@ export function PassengerSelector({ mobileSheet = false, initialAdults = 1, init
       <input name={name} required={required} type="hidden" value={total} />
       <input name="adultCount" type="hidden" value={counts.adults} />
       <input name="childCount" type="hidden" value={childCount} />
+      {tourAgeGroups && <input name="olderChildCount" type="hidden" value={counts.olderChildren} />}
       <input name="infantCount" type="hidden" value={counts.infants} />
       <div className="relative">
         <button

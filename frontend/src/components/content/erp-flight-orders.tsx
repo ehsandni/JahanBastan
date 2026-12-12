@@ -8,6 +8,8 @@ import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { readCustomerSession } from "@/lib/customer-session";
 import { readPendingErpCheckout, type ErpFlightCheckoutResult, type PendingErpFlightCheckout } from "@/lib/erp-flight-checkout-recovery";
 import { formatPersianDate, formatPersianDateTime } from "@/lib/persian-date";
+import accountStyles from "../account-dashboard-mobile.module.css";
+import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 
 export type FlightCartOrder = ErpFlightCheckoutResult & { routeLabel?: string | null; createdAt: string };
 
@@ -63,11 +65,11 @@ export function ErpFlightOrders({
   if (cart && !problem && visibleOrders?.length === 0) return empty ?? null;
 
   return (
-    <section className={cart ? "min-w-0 rounded-2xl border border-border bg-surface p-4" : "min-w-0"} aria-label={cart ? "پروازهای ثبت‌شده" : "درخواست‌های پرواز"}>
+    <section data-empty={orders?.length === 0 && !pending} className={cart ? "min-w-0 rounded-2xl border border-border bg-surface p-4" : `${accountStyles.flightOrders} min-w-0`} aria-label={cart ? "پروازهای ثبت‌شده" : "درخواست‌های پرواز"}>
       <h2 className="font-bold text-brand">{cart ? "پروازهای ثبت‌شده" : "درخواست‌های پرواز"}</h2>
       {problem ? <p className="mt-2 text-sm text-muted">دریافت درخواست‌ها انجام نشد.</p> : null}
       {!problem && !orders ? <p className="mt-2 text-sm text-muted">در حال دریافت درخواست‌ها…</p> : null}
-      {orders?.length === 0 && !pending ? <p className="mt-2 text-sm text-muted">هنوز درخواست پروازی برای این حساب ثبت نشده است.</p> : null}
+      {orders?.length === 0 && !pending ? empty ?? <p className="mt-2 text-sm text-muted">هنوز درخواست پروازی برای این حساب ثبت نشده است.</p> : null}
       {visibleOrders?.length ? <ul className={cart ? "mt-2 min-w-0 overflow-x-auto divide-y divide-border" : "mt-2 grid min-w-0 gap-3"}>
         {visibleOrders.map((order) => (
           <li key={order.id} className={cart ? "flex min-w-max items-center justify-between gap-3 whitespace-nowrap py-3 text-sm" : "grid min-w-0 gap-2.5 rounded-xl border border-border bg-surface p-3 text-sm"}>
@@ -80,7 +82,11 @@ export function ErpFlightOrders({
             </div>
             {!cart && <AccountFlightLegs orderId={order.id} />}
             <div className={cart ? "contents" : "flex flex-wrap items-center gap-2 border-t border-border pt-2"}>
-              <Link className={cart ? "inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-bold text-white" : "inline-flex min-h-10 items-center rounded-lg bg-brand px-3 text-xs font-bold text-white sm:text-sm"} href={`/payment/waiting/?flight=${encodeURIComponent(order.id)}`}>{!cart && order.state === "draft" && order.contractNumber ? "ادامه خرید و وضعیت پرداخت" : "پیگیری سفارش"}</Link>
+              {!cart && order.state === "draft" && order.contractNumber ? (
+                <MobileInquiryAction label="تماس برای پیگیری رزرو پرواز">
+                  <Link className="inline-flex min-h-10 items-center rounded-lg bg-brand px-3 text-xs font-bold text-white sm:text-sm" href={`/payment/waiting/?flight=${encodeURIComponent(order.id)}`}>ادامه خرید و وضعیت پرداخت</Link>
+                </MobileInquiryAction>
+              ) : <Link className={cart ? "inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-bold text-white" : "inline-flex min-h-10 items-center rounded-lg bg-brand px-3 text-xs font-bold text-white sm:text-sm"} href={`/payment/waiting/?flight=${encodeURIComponent(order.id)}`}>پیگیری سفارش</Link>}
               {onSelect && <button type="button" className="min-h-11 rounded-xl bg-brand px-4 font-bold text-white" onClick={() => onSelect(order, !!order.contractNumber && !["تسویه در آوینا تأیید شد", "لغوشده در آوینا"].includes(statuses[order.id]))}>جزئیات</button>}
               {order.state === "draft" && order.contractNumber ? (
                 <button type="button" disabled={statuses[order.id] === "در حال بررسی…"} className={cart ? "min-h-11 rounded-xl bg-brand px-4 font-bold text-white disabled:opacity-60" : "min-h-10 rounded-lg border border-border px-3 text-xs font-bold text-brand hover:bg-surface-muted disabled:opacity-60 sm:text-sm"} onClick={() => void checkSettlement(order)}>بررسی وضعیت تسویه</button>
