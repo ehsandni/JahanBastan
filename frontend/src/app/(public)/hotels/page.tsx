@@ -40,6 +40,21 @@ function FirstHotelImage({ hotels, firstPage }: { hotels: CatalogHotel[]; firstP
   </>;
 }
 
+// Send only fields read by the two layouts. The API also returns pricing,
+// editorial copy and nested destination data unused by this listing.
+function listingHotel(hotel: CatalogHotel & {
+  serviceCategory?: string | null;
+  serviceType?: string | null;
+  amenitiesDescription?: string | null;
+  diningDescription?: string | null;
+}) {
+  const { id, slug, name, starRating, guestRating, summary, region, address, imageId, galleryImageIds,
+    serviceCategory, serviceType, amenitiesDescription, diningDescription, destination } = hotel;
+  return { id, slug, name, starRating, guestRating, summary, region, address, imageId, galleryImageIds,
+    serviceCategory, serviceType, amenitiesDescription, diningDescription,
+    destination: { slug: destination.slug, title: destination.title, country: destination.country } };
+}
+
 export default async function HotelsPage({
   searchParams,
 }: {
@@ -80,15 +95,15 @@ export default async function HotelsPage({
         <Container className={catalogStyles.catalogContainer}>
           {destinationPayload.items.length ? (
             <HotelCatalog
-              countries={countryPayload.items}
+              countries={countryPayload.items.map(({ name }) => ({ name }))}
               country={country}
               countryFlagImageIds={Object.fromEntries(countryPayload.items.map((item) => [normalizeCountryName(item.name), item.imageId]))}
-              destinations={destinationPayload.items}
+              destinations={destinationPayload.items.map(({ id, title, slug, country }) => ({ id, title, slug, country }))}
               hotelSearch={hotelSearch}
               departureFrom={departureFrom}
               departureTo={departureTo}
               initialGuests={initialGuests}
-              hotels={hotelPayload.items}
+              hotels={hotelPayload.items.map(listingHotel)}
               initialTotal={currentPage === 1 && hotelPayload.items.length ? hotelPayload.total : undefined}
               passengerCount={passengerCount}
               selectedDestinationSlug={destinationSlug}

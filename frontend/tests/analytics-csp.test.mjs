@@ -23,6 +23,18 @@ const { proxy } = load("../src/proxy.ts", {
   "./lib/nora-api-proxy": { NORA_API_PREFIX: "/api/v1/integration/nora/v1" },
 });
 
+test("only public GET pages request immediate streaming through nginx", () => {
+  for (const [path, method, value] of [
+    ["/hotels/?country=Turkey", "GET", "no"], ["/", "GET", "no"],
+    ["/hotels/", "POST", null], ["/backend-gateway/hotels", "GET", null],
+    ["/account/", "GET", null], ["/services/flights/checkout/", "GET", null],
+  ]) {
+    const response = proxy(new NextRequest("https://jahanbastan.ir" + path, { method }));
+    assert.equal(response.headers.get("x-accel-buffering"), value);
+    assert.ok(response.headers.has("content-security-policy"));
+  }
+});
+
 test("GA4 network permissions follow the public page policy", () => {
   const pages = [
     ["/", true], ["/tours/europe/", true], ["/account/", false], ["/admin/", false],

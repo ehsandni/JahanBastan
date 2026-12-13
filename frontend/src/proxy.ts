@@ -59,6 +59,10 @@ export function proxy(request: NextRequest) {
     request: { headers: requestHeaders },
   });
   response.headers.set("Content-Security-Policy", csp);
+  // Flush Next's initial HTML and resource hints while the catalogue is rendering.
+  if (request.method === "GET" && isPublicAnalyticsPath(pathname)) {
+    response.headers.set("X-Accel-Buffering", "no");
+  }
   return response;
 }
 

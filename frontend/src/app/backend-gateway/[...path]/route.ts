@@ -84,9 +84,15 @@ async function proxyPublicRequest(
     ? process.env.MOBILE_HOTEL_CATALOG_API_BASE_URL : undefined;
   const candidates = previewOrigin ? [previewOrigin] : [...new Set([API_BASE_URL, INTERNAL_API_BASE_URL])];
 
+  const hotelList = request.method === "GET" && encodedPath === "hotels";
   const fetchUpstream = (baseUrl: string) => {
     const url = new URL(`${baseUrl.replace(/\/$/, "")}/${encodedPath}`);
     url.search = request.nextUrl.search;
+    if (hotelList && ["backend", "127.0.0.1", "localhost"].includes(url.hostname)) {
+      headers.set("accept-encoding", "identity");
+    } else {
+      headers.delete("accept-encoding");
+    }
     return fetch(url, {
       body,
       cache: "no-store",

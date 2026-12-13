@@ -98,7 +98,15 @@ async function requestApiGet<T>(
     const timeout = AbortSignal.timeout(development ? 12_000 : 4_000);
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
     try {
-      const candidate = await fetch(`${baseUrl}${path}`, { ...requestInit, signal });
+      // FastAPI and Next share a host. Do not spend CPU compressing and then
+      // inflating public JSON on this hop. Leave remote origins untouched.
+      const localRead = /^http:\/\/(?:backend|127\.0\.0\.1|localhost)(?::\d+)?\//.test(baseUrl)
+        && canSharePublicRead(path, init);
+      const candidate = await fetch(`${baseUrl}${path}`, {
+        ...requestInit,
+        ...(localRead && { headers: { Accept: "application/json", "Accept-Encoding": "identity" } }),
+        signal,
+      });
       response = candidate;
       if (candidate.ok) return (await candidate.json()) as T;
       // A valid 4xx response must remain visible to the caller; only a failed

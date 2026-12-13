@@ -23,6 +23,16 @@ function FilterSymbol({ kind }: { kind: "star" | "meal" | "category" | "amenity"
 function DisclosureArrow({ open }: { open: boolean }) {
   return <svg className={styles.arrow} data-open={open} viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="m2 4 4 5 4-5Z" /></svg>;
 }
+const pageSize = 100;
+function filterPageUrl(offset: number, country: string, passengerCount: string, hotelSearch: string, selectedDestinationSlug: string) {
+  const query = new URLSearchParams({ view: "filters", pageSize: String(pageSize), offset: String(offset) });
+  if (country) query.set("country", country);
+  if (hotelSearch) query.set("q", hotelSearch);
+  if (selectedDestinationSlug) query.set("destinationSlug", selectedDestinationSlug);
+  if (passengerCount) query.set("passengerCount", passengerCount);
+  return `${PUBLIC_API_BASE_URL}/hotels?${query}`;
+}
+
 export function MobileHotelCountry({ active = true, initialHotels, initialTotal, country, passengerCount, selectedDestinationSlug, flagId, hotelSearch = "", departureFrom = "", departureTo = "", destinations = [], initialGuests }: { active?: boolean; initialHotels?: FilterHotel[]; initialTotal?: number; destinations?: HotelSearchDestination[]; initialGuests?: HotelSearchGuests; hotelSearch?: string; departureFrom?: string; departureTo?: string; country: string; passengerCount: string; selectedDestinationSlug: string; flagId?: number | null }) {
   // Show the server's first cards immediately while the remaining filter
   // inventory loads. Keep totals and filter submission pending until complete.
@@ -45,14 +55,8 @@ export function MobileHotelCountry({ active = true, initialHotels, initialTotal,
         // origins, or reuse a partial snapshot when retrying after an error.
         const items: FilterHotel[] = !retry && firstPage ? [...firstPage] : [];
         let total = items.length ? initialTotal ?? Infinity : Infinity;
-        const pageSize = 100;
         async function readPage(offset: number) {
-          const query = new URLSearchParams({ view: "filters", pageSize: String(pageSize), offset: String(offset) });
-          if (country) query.set("country", country);
-          if (hotelSearch) query.set("q", hotelSearch);
-          if (selectedDestinationSlug) query.set("destinationSlug", selectedDestinationSlug);
-          if (passengerCount) query.set("passengerCount", passengerCount);
-          const response = await fetch(`${PUBLIC_API_BASE_URL}/hotels?${query}`, {
+          const response = await fetch(filterPageUrl(offset, country, passengerCount, hotelSearch, selectedDestinationSlug), {
             signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
             headers: { "x-mobile-hotel-catalog": "1" },
           });
@@ -118,6 +122,11 @@ export function MobileHotelCountry({ active = true, initialHotels, initialTotal,
   const guests = initialGuests ?? hotelSearchGuests({ passengerCount });
   const count = groups.reduce((sum, group) => sum + group.hotels.length, 0);
   return <section className={styles.page} aria-busy={loading} aria-label="هتل‌ها به تفکیک شهر">
+    {/* Start the first two secondary pages alongside hydration on phones only. */}
+    {loading && !retry && firstPage && initialTotal !== undefined && [firstPage.length, firstPage.length + pageSize]
+      .filter(offset => offset < initialTotal)
+      .map(offset => <link key={offset} rel="preload" as="fetch" crossOrigin="anonymous"
+        media="(max-width: 639px)" fetchPriority="low" href={filterPageUrl(offset, country, passengerCount, hotelSearch, selectedDestinationSlug)} />)}
     <header className={styles.heading}><h1><CountryFlag country={country} imageId={flagId} />{heading}</h1><p role="status">{loading ? "در حال دریافت هتل‌ها…" : error ? "دریافت اطلاعات کامل نشد" : `${count.toLocaleString("fa-IR")} هتل موجود`}</p></header>
     <div id="trip-search" className={styles.searchEditor} data-hotel-search-editor>
       <HotelSearchEditor key={JSON.stringify([searchValue, departureFrom, departureTo, guests])} destinations={destinations.map(city => ({ label: city.title, value: city.title }))}
