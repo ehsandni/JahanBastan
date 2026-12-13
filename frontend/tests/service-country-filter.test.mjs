@@ -16,6 +16,7 @@ async function render(kind, country, extra = {}) {
     "next/image": { default: () => null },
     "next/link": { default: ({ children, href }) => jsx.jsx("a", { children, href }) },
     "@/lib/country-name": { normalizeCountryName: (value) => value ?? "", createCountryImageMap: () => new Map() },
+    "@/lib/api/public-settings": { getPublicSettings: async () => ({ socialLinks: {} }) },
     "@/lib/api/client": { PUBLIC_API_BASE_URL: "/api", apiGet: async (url) => {
       calls.push(url);
       if (url === "/settings") return { socialLinks: {} };

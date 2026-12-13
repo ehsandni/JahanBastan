@@ -176,10 +176,12 @@ export function TravelSearch({
   initialSearch,
   initialCountry = "",
   showServiceTabs = true,
+  initialPhone = false,
 }: {
   initialSearch?: InitialTravelSearch;
   initialCountry?: string;
   showServiceTabs?: boolean;
+  initialPhone?: boolean;
   destinations: Option[];
   departures: Option[];
   transportOptions: TransportSearchOptions;
@@ -191,7 +193,7 @@ export function TravelSearch({
 }) {
   const router = useRouter();
   const [tripTypeHost, setTripTypeHost] = useState<HTMLDivElement | null>(null);
-  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia("(max-width: 639px)").matches, () => false);
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia("(max-width: 639px)").matches, () => initialPhone);
   const formRef = useRef<HTMLFormElement>(null);
   function advance(selector: string, open = true) {
     requestAnimationFrame(() => {

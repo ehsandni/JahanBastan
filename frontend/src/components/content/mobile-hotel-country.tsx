@@ -23,7 +23,7 @@ function FilterSymbol({ kind }: { kind: "star" | "meal" | "category" | "amenity"
 function DisclosureArrow({ open }: { open: boolean }) {
   return <svg className={styles.arrow} data-open={open} viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="m2 4 4 5 4-5Z" /></svg>;
 }
-export function MobileHotelCountry({ initialHotels, initialTotal, country, passengerCount, selectedDestinationSlug, flagId, hotelSearch = "", departureFrom = "", departureTo = "", destinations = [], initialGuests }: { initialHotels?: FilterHotel[]; initialTotal?: number; destinations?: HotelSearchDestination[]; initialGuests?: HotelSearchGuests; hotelSearch?: string; departureFrom?: string; departureTo?: string; country: string; passengerCount: string; selectedDestinationSlug: string; flagId?: number | null }) {
+export function MobileHotelCountry({ active = true, initialHotels, initialTotal, country, passengerCount, selectedDestinationSlug, flagId, hotelSearch = "", departureFrom = "", departureTo = "", destinations = [], initialGuests }: { active?: boolean; initialHotels?: FilterHotel[]; initialTotal?: number; destinations?: HotelSearchDestination[]; initialGuests?: HotelSearchGuests; hotelSearch?: string; departureFrom?: string; departureTo?: string; country: string; passengerCount: string; selectedDestinationSlug: string; flagId?: number | null }) {
   // Show the server's first cards immediately while the remaining filter
   // inventory loads. Keep totals and filter submission pending until complete.
   const firstPage = initialTotal !== undefined && initialHotels?.length && process.env.NODE_ENV === "production"
@@ -36,6 +36,7 @@ export function MobileHotelCountry({ initialHotels, initialTotal, country, passe
   const [filters, setFilters] = useState(draft);
   const [open, setOpen] = useState(false);
   useEffect(() => {
+    if (!active) return;
     const controller = new AbortController();
     async function load() {
       setLoading(true); setError(false);
@@ -44,8 +45,9 @@ export function MobileHotelCountry({ initialHotels, initialTotal, country, passe
         // origins, or reuse a partial snapshot when retrying after an error.
         const items: FilterHotel[] = !retry && firstPage ? [...firstPage] : [];
         let total = items.length ? initialTotal ?? Infinity : Infinity;
-        while (items.length < total) {
-          const query = new URLSearchParams({ view: "filters", pageSize: "100", offset: String(items.length) });
+        const pageSize = 100;
+        async function readPage(offset: number) {
+          const query = new URLSearchParams({ view: "filters", pageSize: String(pageSize), offset: String(offset) });
           if (country) query.set("country", country);
           if (hotelSearch) query.set("q", hotelSearch);
           if (selectedDestinationSlug) query.set("destinationSlug", selectedDestinationSlug);
@@ -55,17 +57,30 @@ export function MobileHotelCountry({ initialHotels, initialTotal, country, passe
             headers: { "x-mobile-hotel-catalog": "1" },
           });
           if (!response.ok) throw new Error("Hotel request failed");
-          const result = await response.json() as { items: FilterHotel[]; total: number };
-          total = result.total;
-          if (!result.items.length && items.length < total) throw new Error("Incomplete hotel page");
-          items.push(...result.items);
+          return await response.json() as { items: FilterHotel[]; total: number };
+        }
+
+        // At most two in flight. Append in catalogue order, even when the
+        // second page arrives first. Never skip rows on a short page.
+        while (items.length < total && !controller.signal.aborted) {
+          const offset = items.length;
+          const pages = [readPage(offset)];
+          if (Number.isFinite(total) && offset + pageSize < total) {
+            pages.push(readPage(offset + pageSize));
+          }
+          for (const result of await Promise.all(pages)) {
+            total = result.total;
+            if (!result.items.length && items.length < total) throw new Error("Incomplete hotel page");
+            items.push(...result.items);
+            if (result.items.length !== pageSize || items.length >= total) break;
+          }
         }
         if (!controller.signal.aborted) setHotels([...new Map(items.map(hotel => [hotel.id, hotel])).values()]);
       } catch { if (!controller.signal.aborted) setError(true); }
       finally { if (!controller.signal.aborted) setLoading(false); }
     }
     void load(); return () => controller.abort();
-  }, [country, passengerCount, hotelSearch, selectedDestinationSlug, retry, firstPage, initialTotal]);
+  }, [active, country, passengerCount, hotelSearch, selectedDestinationSlug, retry, firstPage, initialTotal]);
   const groups = useMemo(() => {
     const byCity = new Map<string, { city: FilterHotel["destination"]; hotels: FilterHotel[] }>();
     for (const hotel of hotels) {

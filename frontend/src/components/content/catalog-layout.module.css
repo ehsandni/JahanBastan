@@ -430,8 +430,7 @@
 @media (max-width: 639px) {
   .hotelListIntro, .hotelDesktopPagination { display: none; }
   @media (scripting: enabled) {
-    .hotelDesktopGrid { min-height: 100svh; }
-    .hotelDesktopGrid > * { display: none; }
+    .hotelDesktopGrid { display: none; }
   }
 }
 

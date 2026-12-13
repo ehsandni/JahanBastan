@@ -20,7 +20,28 @@ export default async function TravelGuidePage() {
   return <>
     <PageIntro title="راهنمای سفر" description="مقاله‌ها و راهنماهای کاربردی منتشرشده توسط تحریریه جهان باستان." />
     <section className="py-12 sm:py-16"><Container>
-      {payload.items.length ? <ResponsiveGrid>{payload.items.map((article) => <Card as="article" key={article.id} className="magazine-card overflow-hidden p-0"><div className="magazine-media aspect-square bg-surface-muted bg-cover bg-center" style={article.imageId ? { backgroundImage: `url("${PUBLIC_API_BASE_URL}/media/${article.imageId}")` } : undefined} /><div className="p-5"><Badge variant="accent">{article.category}</Badge><h2 className="mt-4 text-xl font-black">{article.title}</h2><p className="mt-3 text-sm leading-7 text-muted">{article.excerpt}</p><Link className="magazine-card-link mt-5 inline-block font-bold text-brand" href={`/articles/${article.slug}/`}>مطالعه راهنما ←</Link></div></Card>)}</ResponsiveGrid> : <EmptyState title="هنوز راهنمایی منتشر نشده است" description="مقاله‌های منتشرشده از پنل مدیریت اینجا نمایش داده می‌شوند." />}
+      {payload.items.length ? (
+        <ResponsiveGrid>
+          {payload.items.map((article) => (
+            <Card as="article" key={article.id} className="magazine-card overflow-hidden p-0">
+              <div className="magazine-media relative aspect-square bg-surface-muted [content-visibility:auto]">
+                {article.imageId ? (
+                  <div
+                    className="absolute inset-0 bg-cover bg-center"
+                    style={{ backgroundImage: `url("${PUBLIC_API_BASE_URL}/media/${article.imageId}")` }}
+                  />
+                ) : null}
+              </div>
+              <div className="p-5">
+                <Badge variant="accent">{article.category}</Badge>
+                <h2 className="mt-4 text-xl font-black">{article.title}</h2>
+                <p className="mt-3 text-sm leading-7 text-muted">{article.excerpt}</p>
+                <Link className="magazine-card-link mt-5 inline-block font-bold text-brand" href={`/articles/${article.slug}/`}>مطالعه راهنما ←</Link>
+              </div>
+            </Card>
+          ))}
+        </ResponsiveGrid>
+      ) : <EmptyState title="هنوز راهنمایی منتشر نشده است" description="مقاله‌های منتشرشده از پنل مدیریت اینجا نمایش داده می‌شوند." />}
     </Container></section>
   </>;
 }

@@ -180,6 +180,7 @@ for (const [adults, children, infants, expected] of [[1,0,0,3], [2,0,1,3], [2,1,
     "@/lib/country-name": { normalizeCountryName: value => value },
     "@/lib/flight-destination-country": { flightDestinationCountries: () => () => "ایران" },
     "@/components/content/erp-flight-result-card": { ErpFlightResultCard: child },
+    "@/lib/api/public-settings": { getPublicSettings: async () => ({ socialLinks: {} }) },
     "@/lib/api/client": { apiGet: async path => path.startsWith("/erp/flight-rates") ? flights : path === "/settings" ? { socialLinks: {} } : { items: [], total: 0 } },
   });
   const tree = await Page({ searchParams: Promise.resolve({ mobileSearch: "1", showResults: "1", origin: "تهران", destination: "دبی", tripType: "round_trip", departureFrom: "2030-01-01", departureTo: "2030-01-07", adultCount: String(adults), childCount: String(children), infantCount: String(infants) }) });

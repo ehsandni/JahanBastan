@@ -34,7 +34,7 @@ const inventory = [
   hotel(3, "Garden", 4, "Bukit", "BB", "resort", "استخر|پارکینگ"),
   hotel(4, "Island", 3, null, null, null, null, cities[1], 20),
 ];
-function harness(overrides = {}, { fail = false, incomplete = false } = {}) {
+function harness(overrides = {}, { fail = false, incomplete = false, readPage } = {}) {
   const states = [], effects = [], calls = [];
   let cursor = 0;
   const react = {
@@ -49,6 +49,7 @@ function harness(overrides = {}, { fail = false, incomplete = false } = {}) {
     if (fail) return { ok: false };
     if (incomplete) return { ok: true, json: async () => ({ items: [], total: 4 }) };
     const query = new URL(path, "https://test").searchParams;
+    if (readPage) return { ok: true, json: () => readPage(Number(query.get("offset"))) };
     const term = filters.normalizeHotelText(query.get("q") || "");
     const rows = inventory.filter(row => (!query.get("country") || row.destination.country === query.get("country"))
       && (!query.get("destinationSlug") || row.destination.slug === query.get("destinationSlug"))
@@ -148,4 +149,30 @@ test("mobile inventory continues after the server-rendered page", async () => {
 test("legacy and complete passenger URLs restore the same guest categories", () => {
   assert.equal(JSON.stringify(state.hotelSearchGuests({ passengerCount: "5", childCount: "2", infantCount: "1", olderChildCount: "1" })), JSON.stringify({ adults: 2, children: 2, infants: 1, olderChildren: 1 }));
   assert.equal(state.hotelSearchGuests({}).adults, 2);
+});
+
+test("the hidden mobile layout never fetches a desktop user's inventory", async () => {
+  const h = harness({ active: false, initialHotels: inventory.slice(0, 1), initialTotal: 4 });
+  assert.deepEqual(ids(await h.mount()), [1]);
+  assert.equal(h.calls.length, 0);
+});
+
+test("hotel pages load two at a time and finish in order when the second arrives first", async () => {
+  const rows = Array.from({ length: 225 }, (_, id) => ({ ...inventory[0], id, slug: String(id) }));
+  let release;
+  const first = new Promise(resolve => { release = resolve; });
+  const h = harness({ initialHotels: rows.slice(0, 24), initialTotal: rows.length }, {
+    readPage: async offset => {
+      if (offset === 24) await first;
+      return { items: rows.slice(offset, offset + 100), total: rows.length };
+    },
+  });
+  const offsets = () => h.calls.map(url => Number(new URL(url, "https://test").searchParams.get("offset")));
+  await h.mount();
+  assert.deepEqual(offsets(), [24, 124]);
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(offsets(), [24, 124, 224]);
+  const rail = nodes(h.render(), node => node.props?.cityHotels)[0];
+  assert.deepEqual(Array.from(rail.props.cityHotels, h => h.id), rows.map(h => h.id));
 });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getImageProps } from "next/image";
 
 import {
   HotelCatalog,
@@ -9,7 +10,7 @@ import catalogStyles from "@/components/content/catalog-layout.module.css";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
-import { apiGet } from "@/lib/api/client";
+import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { hotelSearchGuests } from "@/lib/hotel-search-state";
 import { normalizeCountryName } from "@/lib/country-name";
 
@@ -22,6 +23,22 @@ export const metadata: Metadata = {
 
 type Country = { id: number; name: string; slug: string; imageId: number | null };
 type DestinationOption = { id: number; title: string; slug: string; country: string };
+
+// Match the responsive source chosen by each layout, even on high-DPI screens.
+// The browser fetches only the first visible card for the current viewport.
+function FirstHotelImage({ hotels, firstPage }: { hotels: CatalogHotel[]; firstPage: boolean }) {
+  const desktop = hotels.find(hotel => hotel.guestRating === "excellent") ?? hotels[0];
+  const mobileId = firstPage && hotels[0]?.imageId;
+  const desktopId = desktop?.imageId ?? desktop?.galleryImageIds?.[0];
+  function hint(id: number, media: string, sizes: string) {
+    const { props } = getImageProps({ src: `${PUBLIC_API_BASE_URL}/media/${id}`, alt: "", fill: true, sizes });
+    return <link rel="preload" as="image" media={media} imageSrcSet={props.srcSet} imageSizes={props.sizes} fetchPriority="high" />;
+  }
+  return <>
+    {mobileId ? hint(mobileId, "(max-width: 639px)", "(max-width: 639px) 76vw, 280px") : null}
+    {desktopId ? hint(desktopId, "(min-width: 640px)", "(max-width: 640px) 30vw, 260px") : null}
+  </>;
+}
 
 export default async function HotelsPage({
   searchParams,
@@ -54,6 +71,7 @@ export default async function HotelsPage({
 
   return (
     <>
+      {destinationPayload.items.length > 0 && <FirstHotelImage hotels={hotelPayload.items} firstPage={currentPage === 1} />}
       <PageIntro compact className={catalogStyles.hotelListIntro}
         eyebrow="اقامت در مقصد"
         title="هتل‌ها بر اساس کشور"

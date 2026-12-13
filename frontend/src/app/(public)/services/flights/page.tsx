@@ -20,6 +20,7 @@ import { PageIntro } from "@/components/layout/page-intro";
 import { LiveFlightForm } from "@/components/search/live-flight-form";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Container } from "@/components/ui/container";
+import { getPublicSettings } from "@/lib/api/public-settings";
 import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { flightDestinationCountries } from "@/lib/flight-destination-country";
 import { formatCurrency } from "@/lib/currency";
@@ -299,7 +300,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     apiGet<ErpFlightRate[]>("/erp/flight-rates?limit=100", { cache: "no-store" })
       .then((items) => (Array.isArray(items) ? items : []))
       .catch(() => []),
-    apiGet<{ socialLinks: Record<string, string> }>("/settings", { cache: "no-store" })
+    getPublicSettings()
       .catch(() => ({ socialLinks: {} })),
     apiGet<{ items: Destination[] }>("/destinations?pageSize=100", { cache: "no-store" })
       .catch(() => ({ items: [] })),

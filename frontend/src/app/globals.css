@@ -30,6 +30,11 @@
 
 @font-face {
   font-family: Vazirmatn;
+  /* Covers all Unicode cmap entries in the bundled fallback. Don't fetch it
+     for missing symbols such as the route-swap arrow, checks or stars. */
+  unicode-range: U+0000-0323, U+0600-06FF, U+0762-0763, U+2000-215E,
+    U+2202-2265, U+25CA, U+25CC, U+FB00-FBFF, U+FD3E-FD3F, U+FDF2,
+    U+FDFC, U+FE70-FEFF, U+FFFC-FFFD;
   src: url('/fonts/vazirmatn/Vazirmatn.woff2') format('woff2');
   font-style: normal;
   font-weight: 100 900;

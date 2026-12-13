@@ -44,7 +44,9 @@ function normalizeHotelQuery(value: string) {
 
 export function HotelCatalog({ initialTotal, initialGuests, hotelSearch = "", departureFrom = "", departureTo = "", hotels, destinations, selectedDestinationSlug, country, passengerCount, countryFlagImageIds, countries }: { initialTotal?: number; initialGuests?: HotelSearchGuests; hotelSearch?: string; departureFrom?: string; departureTo?: string; countries: { name: string }[]; hotels: CatalogHotel[]; destinations: DestinationOption[]; selectedDestinationSlug: string; country: string; passengerCount: string; countryFlagImageIds: Record<string, number | null> }) {
   const router = useRouter();
-  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia("(max-width: 639px)").matches, () => false);
+  // Let CSS pick the initial layout before hydration, then keep only the
+  // matching tree. The hidden mobile tree must never fetch on desktop.
+  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia("(max-width: 639px)").matches, () => null);
   const [selectedStars, setSelectedStars] = useState<number[]>([]);
   const [hotelQuery, setHotelQuery] = useState("");
   const [sort, setSort] = useState("recommended");
@@ -76,9 +78,25 @@ export function HotelCatalog({ initialTotal, initialGuests, hotelSearch = "", de
     );
   };
 
-  if (mobile) return <MobileHotelCountry initialHotels={hotels} initialTotal={initialTotal} initialGuests={initialGuests} destinations={destinations} key={JSON.stringify([country, selectedDestinationSlug, hotelSearch, departureFrom, departureTo, passengerCount])} hotelSearch={hotelSearch} departureFrom={departureFrom} departureTo={departureTo} country={country} passengerCount={passengerCount} selectedDestinationSlug={selectedDestinationSlug} flagId={countryFlagImageIds[normalizeCountryName(country)]} />;
-  return (
-    <div className={`${styles.hotelDesktopGrid} grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]`}>
+  return <>
+    {mobile !== false && (
+      <MobileHotelCountry
+        key={JSON.stringify([country, selectedDestinationSlug, hotelSearch, departureFrom, departureTo, passengerCount])}
+        active={mobile === true}
+        initialHotels={hotels}
+        initialTotal={initialTotal}
+        initialGuests={initialGuests}
+        destinations={destinations}
+        hotelSearch={hotelSearch}
+        departureFrom={departureFrom}
+        departureTo={departureTo}
+        country={country}
+        passengerCount={passengerCount}
+        selectedDestinationSlug={selectedDestinationSlug}
+        flagId={countryFlagImageIds[normalizeCountryName(country)]}
+      />
+    )}
+    {!mobile && <div className={`${styles.hotelDesktopGrid} grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]`}>
       <aside className={styles.hotelListFilters}>
         <ResponsiveFilterPanel title="فیلتر هتل‌ها">
         <div className="flex items-center justify-between gap-3">
@@ -209,6 +227,6 @@ export function HotelCatalog({ initialTotal, initialGuests, hotelSearch = "", de
           />
         )}
       </div>
-    </div>
-  );
+    </div>}
+  </>;
 }
