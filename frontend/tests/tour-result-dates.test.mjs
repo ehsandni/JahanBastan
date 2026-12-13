@@ -36,11 +36,12 @@ function harness({ failOnce = false } = {}) {
     "@/lib/currency": { formatCurrency: (amount, currency) => `${amount} ${currency}` },
     "@/lib/persian-date": { formatPersianDate: value => value },
     "@/components/layout/site-icons": { ArrowLeftIcon: () => null, CalendarIcon: () => null, PlaneIcon: () => null },
+    "./tour-date-feedback.module.css": { default: {} },
     "./catalog-layout.module.css": { default: new Proxy({}, { get: (_target, key) => key }) },
   };
   runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
     module: compiled, exports: compiled.exports, require: name => modules[name], AbortSignal,
-    fetch: async url => { calls.push(url); return { ok: !failOnce || calls.length > 1, json: async () => ({ departures }) }; },
+    fetch: async url => { calls.push(url); return { ok: !failOnce || calls.length > 1, json: async () => ({ ranges: [...new Map(departures.filter(item => item.canBook && item.departureDate).map(item => [item.id, { departureId: item.id, departureDate: item.departureDate, returnDate: item.returnDate, nights: item.nights, priceAmount: item.priceAmount, currency: item.currency, airlineLogoImageId: item.outboundAirlineLogoImageId }])).values()].sort((a,b) => a.departureDate.localeCompare(b.departureDate)) }) }; },
   });
   const props = { href: "/tours/sample/", slug: "sample", fallback: null, summaryContent: "Tour", mobileCountry: true, airline: "Test Airline" };
   function render(overrides = {}) { cursor = 0; refCursor = 0; return compiled.exports.TourResultDates({ ...props, ...overrides }); }
@@ -65,6 +66,7 @@ test("tour ranges load once, deduplicate available departures and preserve each 
   loaded.props.onToggle({ currentTarget: { open: true } });
   await h.settle();
   assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0], "/api/tour-dates/sample/");
 });
 
 test("tour logo fills missing departure logos while date-specific logos take precedence", async () => {
@@ -82,6 +84,7 @@ test("failed date loading can be retried without inventing a departure", async (
   h.render().props.onToggle({ currentTarget: { open: true } });
   await h.settle();
   const failed = h.render();
+  assert.match(renderToStaticMarkup(failed), /جست‌وجوی دوبارهٔ تاریخ‌ها/);
   assert.equal(nodes(failed, node => node.props?.href?.includes("departureId=")).length, 0);
   nodes(failed, node => node.type === "button")[0].props.onClick();
   await h.settle();

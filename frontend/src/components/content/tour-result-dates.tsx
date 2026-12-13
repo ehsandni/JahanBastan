@@ -4,8 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { type ReactNode, useRef, useState } from "react";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
-import { hasBookableTourPackage, tourReturnDate } from "@/lib/tour-departure-availability";
-import type { PublicCombinedPackage } from "@/types/combined-pricing";
+import feedbackStyles from "./tour-date-feedback.module.css";
+import type { publicTourDates } from "@/lib/public-tour-dates";
 import { formatCurrency } from "@/lib/currency";
 import { formatPersianDate } from "@/lib/persian-date";
 import { ArrowLeftIcon, CalendarIcon, PlaneIcon } from "@/components/layout/site-icons";
@@ -18,15 +18,6 @@ type Range = {
   nights?: number | null;
   price: string | null;
   airlineLogoImageId?: number | null;
-};
-type Departure = Parameters<typeof hasBookableTourPackage>[0] & {
-  id: number;
-  departureDate: string | null;
-  returnDate: string | null;
-  nights?: number | null;
-  priceAmount: string | null;
-  currency: string | null;
-  outboundAirlineLogoImageId?: number | null;
 };
 
 export function TourResultDates({
@@ -59,21 +50,14 @@ export function TourResultDates({
     setLoading(true);
     setFailed(false);
     try {
-      const response = await fetch(`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(slug)}`, {
-        signal: AbortSignal.timeout(8000),
+      const response = await fetch(`/api/tour-dates/${encodeURIComponent(slug)}/`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) throw new Error("Could not load tour dates");
-      const data: { departures?: Departure[]; combinedPackages?: PublicCombinedPackage[] } = await response.json();
-      const unique = new Map<string, Range>();
-      for (const item of data.departures ?? []) {
-        if (!item.departureDate || !hasBookableTourPackage(item, data.combinedPackages)) continue;
-        const price = item.priceAmount ? formatCurrency(item.priceAmount, item.currency) : null;
-        const key = String(item.id);
-        if (!unique.has(key)) {
-          unique.set(key, { departureId: item.id, departureDate: item.departureDate, returnDate: tourReturnDate(item.departureDate, item.returnDate, item.nights), nights: item.nights, price, airlineLogoImageId: item.outboundAirlineLogoImageId });
-        }
-      }
-      setRanges([...unique.values()].sort((a, b) => a.departureDate.localeCompare(b.departureDate)));
+      const data: { ranges: ReturnType<typeof publicTourDates> } = await response.json();
+      if (!Array.isArray(data.ranges)) throw new Error("Invalid date summaries");
+      setRanges(data.ranges.map(range => ({ ...range, price: range.priceAmount ? formatCurrency(range.priceAmount, range.currency) : null })));
     } catch {
       setFailed(true);
     } finally {
@@ -96,8 +80,11 @@ export function TourResultDates({
         </span>
       </summary>
       <div className={styles.dateBody}>
-        {loading && <p role="status">در حال دریافت تاریخ‌ها…</p>}
-        {failed && <p role="status">دریافت تاریخ‌ها انجام نشد. <button type="button" className="underline" onClick={() => void loadDates()}>تلاش دوباره</button></p>}
+        {loading && <p className={feedbackStyles.loading} role="status"><span className={feedbackStyles.spinner} aria-hidden="true" />در حال جست‌وجوی تاریخ‌های قابل رزرو…</p>}
+        {failed && <div className={feedbackStyles.feedback}>
+          <div role="status"><strong>تاریخ‌های سفر دریافت نشد</strong><p>برای دریافت دوبارهٔ تاریخ‌ها و ظرفیت‌های قابل رزرو، دکمهٔ زیر را بزنید.</p></div>
+          <button type="button" onClick={() => void loadDates()}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6 7a7 7 0 0 1 11-2l3 3M4 16l3 3a7 7 0 0 0 11-2" /></svg>جست‌وجوی دوبارهٔ تاریخ‌ها</button>
+        </div>}
         {ranges !== null && visible.length === 0 && <p role="status">تاریخ قابل رزروی مطابق این جست‌وجو پیدا نشد.</p>}
         {visible.length ? <>
           <p className={styles.dateHeading}><span className={styles.dateDesktopLabel}>بازه‌های سفر</span>{mobileCountry && <span className={styles.dateMobileLabel}>بازه‌های برگزاری</span>}</p>

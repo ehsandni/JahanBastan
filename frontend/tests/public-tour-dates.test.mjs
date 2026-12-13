@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {test} from 'node:test';
+import ts from 'typescript';
+function load(path, imports={}){const m={exports:{}};runInNewContext(ts.transpileModule(readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{module:m,exports:m.exports,require:n=>imports[n],Response});return m.exports;}
+const availability=load('../src/lib/tour-departure-availability.ts');
+const {publicTourDates}=load('../src/lib/public-tour-dates.ts',{'./tour-departure-availability':availability});
+const base={id:1,departureDate:'2030-01-02',returnDate:null,nights:3,bookingStatus:'open',capacityRemaining:null,priceAmount:'120',currency:'EUR',hotelPrices:[{doublePrice:'120',singlePrice:'0',isAvailable:true,capacityRemaining:null,hotel:{description:'large catalogue payload'}}]};
+test('date summaries preserve booking eligibility and IDs while omitting hotel inventories',()=>{const result=publicTourDates({departures:[base,{...base},{...base,id:2,bookingStatus:'sold_out'},{...base,id:3,capacityRemaining:0},{...base,id:4,hotelPrices:[]},{...base,id:5,departureDate:'2030-01-01'}]});assert.deepEqual(Array.from(result,x=>x.departureId),[5,1]);assert.equal(result[1].returnDate,'2030-01-05');assert.equal(result[1].priceAmount,'120');assert.doesNotMatch(JSON.stringify(result),/hotelPrices|large catalogue/);});
+test('dated combined packages remain eligible without standalone hotel prices',()=>{assert.equal(publicTourDates({departures:[{...base,hotelPrices:[]}],combinedPackages:[{departurePrices:[{departureId:1,doublePrice:'150',singlePrice:'0',regularFlightPrice:'0'}]}]}).length,1);});
+class ApiError extends Error{constructor(status){super();this.status=status;}}
+test('date API reads fresh data, returns small JSON and preserves errors',async()=>{let calls=0;const api=load('../src/app/api/tour-dates/[slug]/route.ts',{'@/lib/api/client':{ApiError,apiGet:async(path,init)=>{calls++;assert.equal(path,'/tours/sample');assert.equal(init.cache,'no-store');return {departures:[base]};}},'@/lib/public-slug-path':{normalizePublicSlug:s=>s},'@/lib/public-tour-dates':{publicTourDates}});for(let n=0;n<2;n++){const response=await api.GET(new Request('https://site.test'),{params:Promise.resolve({slug:'sample'})});assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/no-store/);assert.ok((await response.text()).length<400);}assert.equal(calls,2);const invalid=await api.GET(new Request('https://site.test'),{params:Promise.resolve({slug:'../x'})});assert.equal(invalid.status,400);assert.equal(calls,2);});
