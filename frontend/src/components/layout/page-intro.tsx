@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import type { ReactNode } from "react";
 import catalogStyles from "@/components/content/catalog-layout.module.css";
 import { Container } from "@/components/ui/container";
@@ -13,8 +13,18 @@ type PageIntroProps = {
 };
 
 export function PageIntro({ eyebrow, title, description, compact = false, className = "", bannerSrc }: PageIntroProps) {
+  const sizes = "(max-width: 1248px) 96vw, 1200px";
+  // Phones forward to the visa tab on the homepage. Only desktops need this banner immediately.
+  const visaBanner = bannerSrc === "/images/service-banners/visa.webp"
+    ? getImageProps({ src: bannerSrc, alt: "", fill: true, sizes }).props
+    : null;
+
   return (
     <section data-page-intro data-scroll-reveal className={`border-b border-border bg-surface-muted ${compact ? "py-7 sm:py-9" : "py-12 sm:py-16"} ${className}`.trim()}>
+      {visaBanner && (
+        <link rel="preload" as="image" media="(min-width: 640px)" imageSrcSet={visaBanner.srcSet}
+          imageSizes={visaBanner.sizes} fetchPriority="high" />
+      )}
       <Container className={compact ? catalogStyles.catalogContainer : undefined}>
         {eyebrow ? (
           <p className="mb-3 text-sm font-bold text-brand">{eyebrow}</p>
@@ -29,7 +39,7 @@ export function PageIntro({ eyebrow, title, description, compact = false, classN
         ) : null}
         {bannerSrc && (
           <div className="relative mt-4 h-32 overflow-hidden rounded-2xl bg-surface sm:h-[clamp(9rem,20vw,13rem)]">
-            <Image src={bannerSrc} alt="" fill sizes="(max-width: 1248px) 96vw, 1200px" className="object-cover" loading={bannerSrc === "/images/service-banners/visa.webp" ? "lazy" : "eager"} />
+            <Image src={bannerSrc} alt="" fill sizes={sizes} className="object-cover" loading={visaBanner ? "lazy" : "eager"} />
           </div>
         )}
       </Container>
