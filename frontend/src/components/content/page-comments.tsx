@@ -6,6 +6,7 @@ import styles from "./page-comments.module.css";
 import { usePathname } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
+import { readCustomerSession } from "@/lib/customer-session";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { isCommentablePage, normalizedPagePath } from "@/lib/reviews/page-path";
 
@@ -44,10 +45,7 @@ export function PageComments() {
     reviewsUrl.searchParams.set("page_path", pagePath);
     const [reviewsResponse, accountResponse] = await Promise.all([
       fetch(reviewsUrl, { cache: "no-store" }).catch(() => null),
-      fetch(`${PUBLIC_API_BASE_URL}/account/me`, {
-        cache: "no-store",
-        credentials: "include",
-      }).catch(() => null),
+      readCustomerSession().catch(() => null),
     ]);
 
     if (reviewsResponse?.ok) {
@@ -73,9 +71,11 @@ export function PageComments() {
     }, 0);
     const refresh = () => void load();
     window.addEventListener("customer-authenticated", refresh);
+    window.addEventListener("customer-logged-out", refresh);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("customer-authenticated", refresh);
+      window.removeEventListener("customer-logged-out", refresh);
     };
   }, [load, shouldShow]);
 

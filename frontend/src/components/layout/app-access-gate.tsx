@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AccountForm } from "@/components/account-form";
+import { AccountForm } from "@/components/lazy-account-form";
 import { invalidateCustomerSession, readCustomerSession } from "@/lib/customer-session";
 import { appReturnPath, isAppEntryExempt } from "@/lib/app-entry";
 import styles from "./app-access-gate.module.css";

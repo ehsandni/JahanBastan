@@ -36,7 +36,7 @@ function ShowcaseImage({ src, sizes }: { src: string | null; sizes: string }) {
 }
 function CountryCard({ country }: { country: ShowcaseCard }) {
   return (
-    <Link href={country.href} className={styles.countryCard}>
+    <Link prefetch={false} href={country.href} className={styles.countryCard}>
       <div className={styles.countryPhoto}><ShowcaseImage src={country.imageUrl} sizes="(max-width:639px) 60vw, (max-width:760px) 36vw, 160px" /></div>
       <div className={styles.countryCopy}>
         <h3><CountryFlag country={country.title} imageId={country.flagId} />{country.title}</h3>
@@ -103,7 +103,7 @@ function PopularHotels({ cards, title }: { cards: ShowcaseCard[]; title: string 
       </div>}
     </header>
     {cards.length ? <div ref={track} id={id} role="region" aria-label={title} dir="rtl" tabIndex={0} className={styles.popularGrid}>
-      {cards.map(card => <Link className={styles.popularCard} href={card.href} key={card.id}>
+      {cards.map(card => <Link prefetch={false} className={styles.popularCard} href={card.href} key={card.id}>
         <div className={styles.popularPhoto}><ShowcaseImage src={card.imageUrl} sizes="(max-width:600px) 90vw, 30vw" /></div>
         <div className={styles.popularBody}>
           {card.stars ? <span className={styles.stars} aria-label={`${card.stars} ستاره`}>{"★".repeat(Math.min(5, card.stars))}</span> : null}
@@ -167,7 +167,7 @@ function TransportShowcase({ kind, panel }: { kind: keyof typeof transportKinds;
         <details className={transportStyles.countries} key={kind}>
           <summary>مرور بر اساس کشور</summary>
           <ul>
-            {panel.tiles.map((country) => <li key={country.id}><Link href={country.href}>{country.title}</Link></li>)}
+            {panel.tiles.map((country) => <li key={country.id}><Link prefetch={false} href={country.href}>{country.title}</Link></li>)}
           </ul>
         </details>
       )}

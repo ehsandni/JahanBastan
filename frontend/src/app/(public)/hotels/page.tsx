@@ -71,6 +71,7 @@ export default async function HotelsPage({
               departureTo={departureTo}
               initialGuests={initialGuests}
               hotels={hotelPayload.items}
+              initialTotal={currentPage === 1 && hotelPayload.items.length ? hotelPayload.total : undefined}
               passengerCount={passengerCount}
               selectedDestinationSlug={destinationSlug}
             />

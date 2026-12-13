@@ -77,14 +77,26 @@
   .public-shell [data-web-card-grid="recommendations"] { scroll-behavior: auto; scroll-snap-type: none; }
 }
 
+/* Keep the footer below the fold while the streamed page replaces its fallback. */
 .app-page-loading {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: .5rem;
-  min-height: 6rem;
+  min-height: calc(100svh - 3.5rem);
   color: var(--brand);
   font-size: .75rem;
+}
+/* The old visa catalogue navigates to the home results on small screens.
+   Do not load its gallery or flash desktop content during that handoff. */
+@media (max-width: 639px) and (scripting: enabled) {
+  #main-content > [data-visa-redirect] {
+    display: grid;
+    place-items: center;
+    min-height: calc(100svh - 3.5rem);
+    font-size: .875rem;
+  }
+  #main-content > [data-visa-redirect] ~ section { display: none; }
 }
 .app-page-loading__indicator {
   width: 1rem;

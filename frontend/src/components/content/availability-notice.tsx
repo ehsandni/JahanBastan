@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
-import { AccountForm } from "@/components/account-form";
+import { AccountForm } from "@/components/lazy-account-form";
 import { FlightTicketIcon, PlaneIcon } from "@/components/layout/site-icons";
 import { Button } from "@/components/ui/button";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";

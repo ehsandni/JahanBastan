@@ -135,7 +135,20 @@ test("mobile hotels send the homepage query on every inventory page and preserve
     const query = new URL(path, "https://test").searchParams;
     assert.equal(query.get("q"), "مشهد"); assert.equal(query.get("passengerCount"), "2"); assert.equal(query.get("country"), "ایران");
   }
-  assert.equal(nodes(tree, node => node.props?.['aria-label']?.startsWith("مشاهده هتل")).length, 101);
+  const [rail] = nodes(tree, node => node.props?.cityHotels);
+  const renderRail = () => {
+    h.reset();
+    component.MobileHotelCountry(props);
+    return rail.type(rail.props);
+  };
+  const rendered = renderRail();
+  const links = nodes(rendered, node => node.props?.['aria-label']?.startsWith("مشاهده هتل"));
+  assert.equal(links.length, 101);
+  assert.equal(nodes(rendered, node => node.type === "h3").length, 4);
+  const track = nodes(rendered, node => node.props?.onScroll)[0];
+  track.props.onScroll({ type: "scroll", currentTarget: { scrollWidth: 10100, scrollLeft: -10000 } });
+  assert.equal(nodes(renderRail(), node => node.type === "h3").length, 101);
+  assert.ok(calls.every(path => new URL(path, "https://test").searchParams.get("view") === "filters"));
   assert.ok(nodes(tree, node => node.props?.role === "status").some(node => JSON.stringify(node.props.children).includes("نیاز به استعلام")));
 });
 test("visa country search includes all defined visa types and each type can be selected", () => {

@@ -95,6 +95,7 @@ export function HotelCard({
         </div>
       ) : (
       <Link
+        prefetch={false}
         aria-label={`مشاهده هتل ${name}`}
         className={`${listLayout ? styles.hotelListPhoto : "catalog-card__media"} relative block overflow-hidden bg-surface-muted`}
         href={href}
@@ -125,7 +126,7 @@ export function HotelCard({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="min-h-10 break-words text-sm font-black leading-5 text-foreground" dir="auto">
-              <Link href={href}>{name}</Link>
+              <Link prefetch={false} href={href}>{name}</Link>
             </h3>
             <div className="mt-2 grid min-w-0 gap-2">
               <p className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-muted">
@@ -164,6 +165,7 @@ export function HotelCard({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Link
+              prefetch={false}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent-strong px-4 text-sm font-black text-white transition hover:bg-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent"
               href={href}
             >

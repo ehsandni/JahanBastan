@@ -36,6 +36,8 @@ from app.schemas.catalog import (
     FAQList,
     HotelCountrySummary,
     HotelDetail,
+    HotelFilterCard,
+    HotelFilterList,
     HotelList,
     HotelRoomDetail,
     HotelSummary,
@@ -382,7 +384,7 @@ async def get_tour(
     return detail
 
 
-@router.get("/hotels", response_model=HotelList)
+@router.get("/hotels", response_model=HotelList | HotelFilterList)
 async def list_hotels(
     session: CatalogSession,
     page_size: PageSize = 24,
@@ -397,7 +399,8 @@ async def list_hotels(
     passenger_count: Annotated[
         int | None, Query(alias="passengerCount", ge=1, le=20)
     ] = None,
-) -> HotelList:
+    view: Literal["full", "filters"] = "full",
+) -> HotelList | HotelFilterList:
     """List published hotels and include each destination without N+1 queries."""
     repository = HotelRepository(session)
     items, total = await repository.list_published(
@@ -409,7 +412,15 @@ async def list_hotels(
         query=q,
         limit=page_size,
         offset=offset,
+        filter_cards=view == "filters",
     )
+    if view == "filters":
+        return HotelFilterList(
+            items=[HotelFilterCard.model_validate(item) for item in items],
+            total=total,
+            limit=page_size,
+            offset=offset,
+        )
     imported_rates = await repository.list_imported_single_room_rates(
         [item.id for item in items]
     )

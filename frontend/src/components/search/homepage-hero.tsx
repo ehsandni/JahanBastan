@@ -48,7 +48,7 @@ export function HomepageHero({
         <div className={styles.serviceBanner}>
           <picture>
             <source media="(width < 1024px)" width={1224} height={mobileBannerHeights[serviceType]} srcSet={`/images/hero/mobile/${serviceType}.webp`} />
-            <Image src={serviceBanners[serviceType]} alt="" width={2172} height={724} unoptimized loading="eager" />
+            <Image src={serviceBanners[serviceType]} alt="" width={2172} height={724} unoptimized loading="eager" fetchPriority="high" />
           </picture>
         </div>
         <div className={styles.content}>

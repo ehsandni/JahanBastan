@@ -514,7 +514,7 @@ export default async function ServicesPage({
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3">
               {payload.items.map((service) => (
                 <article className={`${catalogStyles.catalogCard} flex min-w-0 flex-col overflow-hidden`} key={service.id}>
-                  <Link className="group flex flex-1 flex-col" href={`/services/${service.slug}/`}>
+                  <Link prefetch={false} className="group flex flex-1 flex-col" href={`/services/${service.slug}/`}>
                     {service.imageId || service.isFeatured ? (
                     <div className="relative aspect-[2/1] overflow-hidden bg-surface-muted">{service.isFeatured ? <span className="absolute right-3 top-3 z-10 rounded-full bg-accent-strong px-3 py-1 text-xs font-black text-white">پرفروش</span> : null}
                       {service.imageId ? <Image alt={service.title} className="object-cover transition duration-500 group-hover:scale-105" fill sizes="(max-width: 520px) 100vw, (max-width: 800px) 48vw, (max-width: 1150px) 33vw, 300px" src={`${PUBLIC_API_BASE_URL}/media/${service.imageId}`} /> : null}

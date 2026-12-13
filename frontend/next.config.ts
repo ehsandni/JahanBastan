@@ -15,10 +15,18 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   skipProxyUrlNormalize: true,
   images: {
-    // Public media is served by the same-origin Next.js gateway, so mobile
-    // browsers never need access to the Docker-only backend hostname or port.
-    unoptimized: true,
-    formats: ["image/avif", "image/webp"],
+    // Only public artwork can enter the image cache. Never forward a query,
+    // a signed request or a customer endpoint through the optimizer.
+    localPatterns: [
+      { pathname: "/backend-gateway/media/*", search: "" },
+      { pathname: "/images/**", search: "" },
+      { pathname: "/pwa/**", search: "" },
+    ],
+    deviceSizes: [384, 480, 640, 768, 960, 1280, 1536, 1920],
+    imageSizes: [32, 64, 96, 128, 192, 256, 320],
+    formats: ["image/webp"],
+    minimumCacheTTL: 3600,
+    maximumDiskCacheSize: 256 * 1024 * 1024,
   },
   async headers() {
     return [

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { VisaPrice } from "@/components/content/visa-price";
 import type { VisaPricePart } from "@/lib/visa-price";
 import { VisaSectionNavigation } from "@/components/content/visa-section-navigation";
@@ -34,9 +35,12 @@ const shown = (value: string | null) => value || "اعلام می‌شود";
 const airportLabel = (name: string | null, code: string | null) => code ? `${shown(name)} (${code})` : shown(name);
 const dateShown = (value: string | null) => value ? formatPersianDate(value) : "اعلام می‌شود";
 
+// Page and metadata share the same fresh read for this server render only.
+const readService = cache((slug: string) => apiGet<Service>(`/services/${slug}`, { cache: "no-store" }));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const item = await apiGet<Service>(`/services/${slug}`, { cache: "no-store" }).catch(() => null);
+  const item = await readService(slug).catch(() => null);
   return {
     title: item?.metaTitle ?? item?.title ?? "خدمات سفر",
     description: item?.metaDescription ?? item?.summary,
@@ -47,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ServicePage({ params }: Props) {
   const { slug } = await params;
   const [item, countryPayload] = await Promise.all([
-    apiGet<Service>(`/services/${slug}`, { cache: "no-store" }).catch(() => null),
+    readService(slug).catch(() => null),
     apiGet<{ items: Country[] }>("/countries", { cache: "no-store" }).catch(() => ({ items: [] })),
   ]);
   if (!item) notFound();

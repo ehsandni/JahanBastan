@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -11,8 +12,11 @@ import { formatPersianDate } from "@/lib/persian-date";
 type Props = { params: Promise<{ slug: string }> };
 type Article = { title: string; category: string; excerpt: string; body: string; authorName: string; imageId: number | null; galleryImageIds: number[]; metaTitle: string | null; metaDescription: string | null; publishedAt: string };
 
+// Page and metadata share the same fresh read for this server render only.
+const readArticle = cache((slug: string) => apiGet<Article>(`/articles/${slug}`, { cache: "no-store" }));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params; const item = await apiGet<Article>(`/articles/${slug}`, { cache: "no-store" }).catch(() => null);
+  const { slug } = await params; const item = await readArticle(slug).catch(() => null);
   const title = item?.metaTitle ?? item?.title ?? "مقاله";
   const description = item?.metaDescription ?? item?.excerpt;
   const images = item?.imageId ? [`${PUBLIC_API_BASE_URL}/media/${item.imageId}`] : [];
@@ -25,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 export default async function ArticlePage({ params }: Props) {
-  const { slug } = await params; const item = await apiGet<Article>(`/articles/${slug}`, { cache: "no-store" }).catch(() => null); if (!item) notFound();
+  const { slug } = await params; const item = await readArticle(slug).catch(() => null); if (!item) notFound();
   const galleryImageIds = item.galleryImageIds.filter((id) => id !== item.imageId);
   return (
     <>

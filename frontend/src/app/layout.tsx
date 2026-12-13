@@ -29,7 +29,8 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/images/brand/jahan-bastan-logo.png",
+        url: "/pwa/icon-192.png",
+        sizes: "192x192",
         type: "image/png",
       },
     ],

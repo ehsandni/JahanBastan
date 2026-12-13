@@ -9,29 +9,25 @@ export function ScrollRevealController() {
   const pathname = usePathname();
 
   useEffect(() => {
+    // The effect cleanup removes the previous route's classes.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        window.matchMedia("(max-width: 47.99rem)").matches ||
+        !("IntersectionObserver" in window)) return;
+
     const elements = Array.from(document.querySelectorAll<HTMLElement>(revealSelector))
       .filter((element) => !element.closest("[data-scroll-reveal-skip]") && !element.querySelector(revealSelector));
     if (!elements.length) return;
 
-    const shouldRevealImmediately =
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      window.matchMedia("(max-width: 47.99rem)").matches ||
-      !("IntersectionObserver" in window);
-    if (shouldRevealImmediately) {
-      elements.forEach((element) => {
-        element.classList.remove("scroll-reveal-pending", "scroll-revealed", "scroll-reveal-from-top", "scroll-reveal-from-bottom");
-        element.style.removeProperty("--scroll-reveal-delay");
-      });
-      return;
-    }
-
     const frameIds = new Map<HTMLElement, number>();
     const revealed = new Set<HTMLElement>();
 
-    elements.forEach((element, index) => {
-      element.classList.remove("scroll-revealed", "scroll-reveal-from-top", "scroll-reveal-from-bottom");
+    // Never hide server-rendered content that is already on screen.
+    const viewport = window.innerHeight;
+    const pending = elements.filter(element => element.getBoundingClientRect().top >= viewport);
+    if (!pending.length) return;
+    pending.forEach((element, index) => {
       element.classList.add("scroll-reveal-pending");
-      element.style.setProperty("--scroll-reveal-delay", String(Math.min(index % 4, 3) * 70) + "ms");
+      element.style.setProperty("--scroll-reveal-delay", String((index % 4) * 70) + "ms");
     });
 
     const observer = new IntersectionObserver(
@@ -61,11 +57,11 @@ export function ScrollRevealController() {
       { rootMargin: "0px 0px -10% 0px", threshold: 0 },
     );
 
-    elements.forEach((element) => observer.observe(element));
+    pending.forEach((element) => observer.observe(element));
     return () => {
       frameIds.forEach((frameId) => window.cancelAnimationFrame(frameId));
       observer.disconnect();
-      elements.forEach((element) => {
+      pending.forEach((element) => {
         element.classList.remove("scroll-reveal-pending", "scroll-revealed", "scroll-reveal-from-top", "scroll-reveal-from-bottom");
         element.style.removeProperty("--scroll-reveal-delay");
       });

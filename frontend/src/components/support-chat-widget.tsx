@@ -112,6 +112,10 @@ function profileContact(customer: Customer | null): SupportContact {
 
 export function SupportChatWidget() {
   const pathname = usePathname();
+  return pathname.startsWith("/admin") ? null : <CustomerSupportChat pathname={pathname} />;
+}
+
+function CustomerSupportChat({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const [launcherPosition, setLauncherPosition] = useState<LauncherPosition | null>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -219,12 +223,16 @@ export function SupportChatWidget() {
     const { id, token } = session;
     let cancelled = false;
 
+    let pending = false;
+    const controller = new AbortController();
     async function loadConversation(showLoading = false) {
+      if (pending || document.hidden) return;
+      pending = true;
       if (showLoading) setLoading(true);
       try {
         const response = await fetch(
           `${PUBLIC_API_BASE_URL}/support/conversations/${id}?token=${encodeURIComponent(token)}`,
-          { cache: "no-store", credentials: "include" },
+          { cache: "no-store", credentials: "include", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) },
         );
         if (response.status === 404) {
           if (!cancelled) {
@@ -254,10 +262,13 @@ export function SupportChatWidget() {
           setError("ارتباط با پشتیبانی برقرار نشد. دوباره تلاش کنید.");
         }
       } finally {
+        pending = false;
         if (!cancelled && showLoading) setLoading(false);
       }
     }
 
+    const resume = () => void loadConversation();
+    document.addEventListener("visibilitychange", resume);
     void loadConversation(true);
     const timer = window.setInterval(
       () => void loadConversation(false),
@@ -265,6 +276,8 @@ export function SupportChatWidget() {
     );
     return () => {
       cancelled = true;
+      controller.abort();
+      document.removeEventListener("visibilitychange", resume);
       window.clearInterval(timer);
     };
   }, [customer, open, session]);
@@ -272,8 +285,6 @@ export function SupportChatWidget() {
   useEffect(() => {
     if (open) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [conversation?.messages.length, open]);
-
-  if (pathname.startsWith("/admin")) return null;
 
   async function sendMessage(message: string, quickReplyKey?: QuickReplyKey) {
     const cleanMessage = message.trim();

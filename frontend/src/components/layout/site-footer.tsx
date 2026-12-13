@@ -109,9 +109,9 @@ export async function SiteFooter() {
     >
       <div className={styles.layout}>
         <div className={styles.mobileIntro}>
-          <Link href="/" aria-label={siteName}>
+          <Link prefetch={false} href="/" aria-label={siteName}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/brand/jahan-bastan-horizontal.webp" alt={siteName} width={176} height={36} />
+            <img loading="lazy" decoding="async" src="/images/brand/jahan-bastan-horizontal.webp" alt={siteName} width={176} height={36} />
           </Link>
           <div className={styles.contactLead}><span>مشاوره و پشتیبانی سفر</span><a href={`tel:${phone}`}><PhoneIcon width={20} height={20} /><bdi>{toPersianDigits(phone)}</bdi></a><small>{workingHours}</small></div>
         </div>
@@ -121,10 +121,11 @@ export async function SiteFooter() {
           <nav aria-label={footerQuickTitle} className={styles.column}>
             <h2 className="font-black text-white">{footerQuickTitle}</h2>
             <ul className={`${styles.links} mt-1.5 grid gap-x-2 gap-y-1 text-white/70`}>
-              <li><Link href="/contactus/" className="inline-flex min-h-7 items-center">همکاری با ما</Link></li>
+              <li><Link prefetch={false} href="/contactus/" className="inline-flex min-h-7 items-center">همکاری با ما</Link></li>
               {quickLinks.map((item) => (
                 <li key={item.id}>
                   <Link
+                    prefetch={false}
                     className="inline-flex items-center gap-1.5 transition hover:-translate-x-1 hover:text-white"
                     href={item.href}
                   >
@@ -134,7 +135,7 @@ export async function SiteFooter() {
                 </li>
               ))}
               <li className={styles.installItem}>
-                <Link href="/install/" className="inline-flex min-h-7 items-center gap-1.5 font-bold text-white">
+                <Link prefetch={false} href="/install/" className="inline-flex min-h-7 items-center gap-1.5 font-bold text-white">
                   <span aria-hidden="true">↓</span>نصب وب‌اپ جهان باستان
                 </Link>
               </li>
@@ -185,7 +186,7 @@ export async function SiteFooter() {
                   className="flex h-11 items-center justify-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm transition hover:-translate-y-1 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={organization.image} alt={organization.name} width={100} height={64} className={organization.image.endsWith("caa.png") ? "max-h-8 w-full object-contain brightness-0 opacity-80" : "max-h-8 w-full object-contain"} />
+                  <img loading="lazy" decoding="async" src={organization.image} alt={organization.name} width={100} height={64} className={organization.image.endsWith("caa.png") ? "max-h-8 w-full object-contain brightness-0 opacity-80" : "max-h-8 w-full object-contain"} />
                 </a>
               ))}
             </div>
@@ -216,8 +217,8 @@ export async function SiteFooter() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <p>{footerCopyright}</p>
               <nav aria-label="پیوندهای حقوقی" className="flex flex-wrap gap-x-1.5 gap-y-1 sm:gap-x-3">
-                <Link className="text-white/75 underline-offset-4 hover:text-white hover:underline" href="/terms/">شرایط استفاده و خرید</Link>
-                <Link className="text-white/75 underline-offset-4 hover:text-white hover:underline" href="/privacy/">حریم خصوصی</Link>
+                <Link prefetch={false} className="text-white/75 underline-offset-4 hover:text-white hover:underline" href="/terms/">شرایط استفاده و خرید</Link>
+                <Link prefetch={false} className="text-white/75 underline-offset-4 hover:text-white hover:underline" href="/privacy/">حریم خصوصی</Link>
               </nav>
             </div>
             <div className="flex shrink-0 flex-wrap gap-1" aria-label="شبکه‌های اجتماعی">

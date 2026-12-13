@@ -12,6 +12,7 @@ function load(file, modules = {}, globals = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   runInNewContext(code, { exports: compiled.exports, module: compiled, AbortController, AbortSignal, URLSearchParams,
+    process: { env: { NODE_ENV: "production" } },
     require: name => name === "react/jsx-runtime" ? jsx : modules[name] ?? new Proxy({}, { get: () => child }), ...globals });
   return compiled.exports;
 }
@@ -53,10 +54,15 @@ function harness(overrides = {}, { fail = false, incomplete = false } = {}) {
       && (!query.get("destinationSlug") || row.destination.slug === query.get("destinationSlug"))
       && (!term || [row.name, row.region || "", row.destination.title, row.destination.country].some(text => filters.normalizeHotelText(text).includes(term)))
       && (!query.get("passengerCount") || row.maxGuests == null || row.maxGuests >= Number(query.get("passengerCount"))));
-    return { ok: true, json: async () => ({ items: rows, total: rows.length }) };
+    return { ok: true, json: async () => ({ items: rows.slice(Number(query.get("offset"))), total: rows.length }) };
   } });
   const props = { country: "", passengerCount: "", selectedDestinationSlug: "", destinations: cities, ...overrides };
-  const render = () => { cursor = 0; return MobileHotelCountry(props); };
+  const render = () => {
+    cursor = 0;
+    const tree = MobileHotelCountry(props);
+    const rails = nodes(tree, node => node.props?.cityHotels);
+    return [tree, ...rails.map(node => node.type(node.props))];
+  };
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const open = () => { nodes(render(), node => node.type === "button" && node.props['aria-controls'])[0].props.onClick(); return render(); };
   return { calls, render, open,
@@ -126,6 +132,19 @@ for (const failure of [{ fail: true }, { incomplete: true }]) test(`failed inven
   assert.ok(nodes(tree, node => node.type === "button" && node.props.children === "تلاش دوباره").length);
   assert.equal(nodes(tree, node => node.type === "p" && node.props.children === "هتلی مطابق فیلترهای انتخابی پیدا نشد.").length, 0);
 });
+test("a complete server inventory needs no duplicate mobile request", async () => {
+  const h = harness({ initialHotels: inventory, initialTotal: inventory.length });
+  assert.deepEqual(ids(await h.mount()), [1, 2, 3, 4]);
+  assert.equal(h.calls.length, 0);
+});
+
+test("mobile inventory continues after the server-rendered page", async () => {
+  const h = harness({ initialHotels: inventory.slice(0, 2), initialTotal: inventory.length });
+  assert.deepEqual(ids(await h.mount()), [1, 2, 3, 4]);
+  assert.equal(h.calls.length, 1);
+  assert.equal(new URL(h.calls[0], "https://test").searchParams.get("offset"), "2");
+});
+
 test("legacy and complete passenger URLs restore the same guest categories", () => {
   assert.equal(JSON.stringify(state.hotelSearchGuests({ passengerCount: "5", childCount: "2", infantCount: "1", olderChildCount: "1" })), JSON.stringify({ adults: 2, children: 2, infants: 1, olderChildren: 1 }));
   assert.equal(state.hotelSearchGuests({}).adults, 2);

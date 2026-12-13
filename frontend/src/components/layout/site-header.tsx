@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, Suspense, useCallback, useEffect, useState } from "react";
 
-import { AccountForm } from "@/components/account-form";
+import { AccountForm } from "@/components/lazy-account-form";
 import { Dialog } from "@/components/ui/dialog";
 import { Container } from "@/components/ui/container";
 import { siteConfig } from "@/config/site";

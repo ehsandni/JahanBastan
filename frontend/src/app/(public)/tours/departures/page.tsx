@@ -16,7 +16,7 @@ export default async function DatedToursPage() {
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{tours.map(tour => {
       const image = tour.hotels.flatMap(hotelImages)[0];
       return <Link key={tour.id} href={`/tours/departures/${tour.id}/`} className={`${catalogStyles.catalogCard} overflow-hidden hover:shadow-md`}>
-        {image && <img src={image} alt="" className="aspect-[16/9] w-full object-cover" />}
+        {image && <img loading="lazy" decoding="async" src={image} alt="" className="aspect-[16/9] w-full object-cover" />}
         <div className="space-y-2 p-4"><p className="text-sm text-muted">{tour.outbound.originName} به {tour.outbound.destinationName}</p>
         <h2 className="text-xl font-black text-brand">{tour.title}</h2>
         <p>{formatPersianDate(tour.startsOn)} تا {formatPersianDate(tour.endsOn)}</p>

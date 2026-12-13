@@ -87,8 +87,18 @@ export function SupportConversationManager({
   }
 
   useEffect(() => {
-    const timer = window.setInterval(() => void refresh(), 5000);
-    return () => window.clearInterval(timer);
+    let pending = false;
+    const poll = async () => {
+      if (pending || document.hidden) return;
+      pending = true;
+      try { await refresh(); } finally { pending = false; }
+    };
+    document.addEventListener("visibilitychange", poll);
+    const timer = window.setInterval(poll, 5000);
+    return () => {
+      document.removeEventListener("visibilitychange", poll);
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {

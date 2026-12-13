@@ -151,27 +151,15 @@ function flightShowcaseCard(flight: ErpFlightRate, departure: Date): ShowcaseCar
   };
 }
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ travel_type?: string; country?: string }> }) {
-  const initialSearch = await searchParams;
-  const [searchDestinationPayload, servicePayload, tourPayload, filterOptions, countryPayload, settings, allHotelDirectory, erpFlights] = await Promise.all([
-    apiGet<{ items: HomeDestination[] }>("/destinations?pageSize=100", { cache: "no-store" }).catch(() => ({ items: [] })),
-    loadAllPages<HomeService>((offset, limit) => apiGet(`/services?pageSize=${limit}&offset=${offset}`, { cache: "no-store" })).then((items) => ({ items })).catch(() => ({ items: [] })),
-    loadAllPages<HomeTour>((offset, limit) => apiGet(`/tours?pageSize=${limit}&offset=${offset}`, { cache: "no-store" })).then((items) => ({ items })).catch(() => ({ items: [] })),
-    apiGet<FilterOptions>("/tours/filter-options", { cache: "no-store" }).catch(() => ({ destinations: [], origins: [], tourTypes: [], transportations: [] })),
+async function loadHomepageHotels() {
+  const [countryPayload, hotelDirectory] = await Promise.all([
     apiGet<{ items: HomeCountry[] }>("/countries", { cache: "no-store" }).catch(() => ({ items: [] })),
-    getPublicSettings().catch(() => null),
     apiGet<Array<{ country: string; count: number; imageId: number | null }>>("/hotels/countries").catch(() => []),
-    apiGet<ErpFlightRate[]>("/erp/flight-rates?limit=100", { cache: "no-store" })
-      .then((items) => (Array.isArray(items) ? items : []))
-      .catch(() => []),
   ]);
-  // Only explicitly ordered countries participate in homepage merchandising.
-  const publicTours = tourPayload.items;
   const homepageCountries = selectHomepageCountries(countryPayload.items);
   const visibleCountryNames = new Set(homepageCountries.map(country => normalizeCountryName(country.name)));
   const isHomepageCountry = (name: string) => visibleCountryNames.has(normalizeCountryName(name));
-  tourPayload.items = tourPayload.items.filter(tour => (tour.routeDestinations?.length ? tour.routeDestinations : tour.destination ? [tour.destination] : []).some(destination => isHomepageCountry(destination.country)));
-  const rankedCountries = [...allHotelDirectory].sort((a, b) => b.count - a.count);
+  const rankedCountries = [...hotelDirectory].sort((a, b) => b.count - a.count);
   const iran = rankedCountries.find(item => ["ایران", "iran"].includes(normalizeCountryName(item.country).toLowerCase()));
   const foreign = rankedCountries.filter(item => item !== iran && isHomepageCountry(item.country)).slice(0, 3);
   const groups = await Promise.all([...(iran ? [iran] : []), ...foreign].map(async item => {
@@ -179,7 +167,26 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     return apiGet<{ items: HomeHotel[] }>(`/hotels?${params}`).then(data => data.items).catch(() => []);
   }));
   const hotelItems = groups.flat();
-  const hotelDirectory = allHotelDirectory;
+  return { countryPayload, homepageCountries, isHomepageCountry, iran, hotelItems, hotelDirectory };
+}
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ travel_type?: string; country?: string }> }) {
+  const [searchDestinationPayload, servicePayload, tourPayload, filterOptions, settings, erpFlights, initialSearch, hotels] = await Promise.all([
+    apiGet<{ items: HomeDestination[] }>("/destinations?pageSize=100", { cache: "no-store" }).catch(() => ({ items: [] })),
+    loadAllPages<HomeService>((offset, limit) => apiGet(`/services?pageSize=${limit}&offset=${offset}`, { cache: "no-store" })).then((items) => ({ items })).catch(() => ({ items: [] })),
+    loadAllPages<HomeTour>((offset, limit) => apiGet(`/tours?pageSize=${limit}&offset=${offset}`, { cache: "no-store" })).then((items) => ({ items })).catch(() => ({ items: [] })),
+    apiGet<FilterOptions>("/tours/filter-options", { cache: "no-store" }).catch(() => ({ destinations: [], origins: [], tourTypes: [], transportations: [] })),
+    getPublicSettings().catch(() => null),
+    apiGet<ErpFlightRate[]>("/erp/flight-rates?limit=100", { cache: "no-store" })
+      .then((items) => (Array.isArray(items) ? items : []))
+      .catch(() => []),
+    searchParams,
+    loadHomepageHotels(),
+  ]);
+  const { countryPayload, homepageCountries, isHomepageCountry, iran, hotelItems, hotelDirectory } = hotels;
+  // Only explicitly ordered countries participate in homepage merchandising.
+  const publicTours = tourPayload.items;
+  tourPayload.items = tourPayload.items.filter(tour => (tour.routeDestinations?.length ? tour.routeDestinations : tour.destination ? [tour.destination] : []).some(destination => isHomepageCountry(destination.country)));
   const destinationPayload = { items: searchDestinationPayload.items.slice(0, 12) };
 
   const countryCards = [...homepageCountries];

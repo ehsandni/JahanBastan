@@ -482,6 +482,35 @@ class HotelList(CatalogSchema):
     offset: int
 
 
+class HotelFilterDestination(CatalogSchema):
+    slug: str
+    title: str
+    country: str
+
+
+class HotelFilterCard(CatalogSchema):
+    """Only fields rendered or searched by the mobile country directory."""
+
+    id: int
+    name: str
+    slug: str
+    star_rating: int = Field(ge=1, le=5)
+    region: str | None
+    image_id: int | None
+    service_type: str | None
+    service_category: str | None
+    amenities_description: str | None
+    dining_description: str | None
+    destination: HotelFilterDestination
+
+
+class HotelFilterList(CatalogSchema):
+    items: list[HotelFilterCard]
+    total: int
+    limit: int
+    offset: int
+
+
 class ArticleSummary(CatalogSchema):
     id: int
     title: str

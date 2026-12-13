@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from sqlalchemy import and_, func, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import contains_eager, joinedload, load_only, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.models import (
@@ -595,6 +595,7 @@ class HotelRepository:
         offset: int,
         passenger_count: int | None = None,
         query: str | None = None,
+        filter_cards: bool = False,
     ) -> tuple[list[Hotel], int]:
         filters = [
             Hotel.status == PublicationStatus.PUBLISHED,
@@ -634,16 +635,39 @@ class HotelRepository:
         total = await self.session.scalar(
             select(func.count(Hotel.id)).join(Hotel.destination).where(*filters)
         )
-        result = await self.session.scalars(
-            select(Hotel)
-            .join(Hotel.destination)
-            .options(
-                joinedload(Hotel.destination),
+        statement = select(Hotel).join(Hotel.destination)
+        if filter_cards:
+            statement = statement.options(
+                load_only(
+                    Hotel.id,
+                    Hotel.destination_id,
+                    Hotel.name,
+                    Hotel.slug,
+                    Hotel.star_rating,
+                    Hotel.region,
+                    Hotel.image_id,
+                    Hotel.service_type,
+                    Hotel.service_category,
+                    Hotel.amenities_description,
+                    Hotel.dining_description,
+                    raiseload=True,
+                ),
+                contains_eager(Hotel.destination).load_only(
+                    Destination.slug,
+                    Destination.title,
+                    Destination.country,
+                    raiseload=True,
+                ),
+            )
+        else:
+            statement = statement.options(
+                contains_eager(Hotel.destination),
                 selectinload(Hotel.gallery),
                 selectinload(Hotel.room_types),
                 selectinload(Hotel.price_periods),
             )
-            .where(*filters)
+        result = await self.session.scalars(
+            statement.where(*filters)
             .order_by(Hotel.is_featured.desc(), Hotel.star_rating.desc(), Hotel.id)
             .limit(limit)
             .offset(offset)

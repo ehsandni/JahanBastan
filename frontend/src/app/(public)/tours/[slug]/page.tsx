@@ -1,3 +1,5 @@
+import { getPublicSettings } from "@/lib/api/public-settings";
+import { cache } from "react";
 import mobileStyles from "@/components/content/tour-mobile-detail.module.css";
 import { MobileFaq } from "@/components/content/mobile-faq";
 import flightTicketStyles from "@/components/content/tour-flight-tickets.module.css";
@@ -243,9 +245,12 @@ function hasDepartureFlightDetails(departure: TourDeparture) {
   ].some(Boolean);
 }
 
+// Page and metadata share the same fresh read for this server render only.
+const readTour = cache((slug: string) => apiGet<Tour>(`/tours/${slug}`, { cache: "no-store" }));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const item = await apiGet<Tour>(`/tours/${slug}`, { cache: "no-store" }).catch(() => null);
+  const item = await readTour(slug).catch(() => null);
   if (!item) {
     return {
       title: { absolute: "جزئیات تور | جهان باستان" },
@@ -286,7 +291,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function TourPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const item = await apiGet<Tour>(`/tours/${slug}`, { cache: "no-store" }).catch((error: unknown) => {
+  const related = Promise.all([
+    getPublicSettings().catch((): { socialLinks: Record<string, string> } => ({ socialLinks: {} })),
+    apiGet<{ items: { id: number; question: string; answer: string }[] }>("/faqs?pageSize=8", { cache: "no-store" }).catch(() => ({ items: [] })),
+    apiGet<{ items: { name: string; imageId: number | null }[] }>("/countries", { cache: "no-store" }).catch(() => ({ items: [] })),
+  ]);
+  const item = await readTour(slug).catch((error: unknown) => {
     if (process.env.NODE_ENV === "development" && (!(error instanceof ApiError) || error.status !== 404)) throw error;
     return null;
   });
@@ -357,11 +367,7 @@ export default async function TourPage({ params, searchParams }: Props) {
     ...(hasHotels ? (["hotels"] as const) : []),
     ...(hasDocuments ? (["documents"] as const) : []),
   ];
-  const [settings, faqPayload, countryPayload] = await Promise.all([
-    apiGet<{ socialLinks: Record<string, string> }>("/settings", { cache: "no-store" }).catch((): { socialLinks: Record<string, string> } => ({ socialLinks: {} })),
-    apiGet<{ items: { id: number; question: string; answer: string }[] }>("/faqs?pageSize=8", { cache: "no-store" }).catch(() => ({ items: [] })),
-    apiGet<{ items: { name: string; imageId: number | null }[] }>("/countries", { cache: "no-store" }).catch(() => ({ items: [] })),
-  ]);
+  const [settings, faqPayload, countryPayload] = await related;
   const tourCountry = item.destination?.country ?? null;
   const countryFlagImageId = findCountryImageId(countryPayload.items, tourCountry);
   const pageUrl = absoluteSiteUrl(`/tours/${item.slug}/`);

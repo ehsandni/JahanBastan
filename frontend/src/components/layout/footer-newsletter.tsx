@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useRef, useState, useSyncExternalStore } from "react";
-import { AccountForm } from "@/components/account-form";
+import { AccountForm } from "@/components/lazy-account-form";
 import { JalaliDateRangeInput } from "@/components/search/jalali-date-range-input";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { readCustomerSession, invalidateCustomerSession } from "@/lib/customer-session";

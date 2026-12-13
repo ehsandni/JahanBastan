@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { DestinationHeroGallery } from "@/components/content/destination-hero-gallery";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -65,11 +66,12 @@ type RelatedHotel = {
 };
 type Country = { name: string; imageId: number | null };
 
+// Page and metadata share the same fresh read for this server render only.
+const readDestination = cache((slug: string) => apiGet<Destination>(`/destinations/${slug}`, { cache: "no-store" }));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const item = await apiGet<Destination>(`/destinations/${slug}`, {
-    cache: "no-store",
-  }).catch(() => null);
+  const item = await readDestination(slug).catch(() => null);
   return {
     title: item?.metaTitle ?? item?.title ?? "مقصد",
     description: item?.metaDescription ?? item?.summary,
@@ -87,9 +89,7 @@ export default async function DestinationPage({ params }: Props) {
   tourQuery.set("sort", "featured");
 
   const [item, tourPayload, hotelPayload, countryPayload] = await Promise.all([
-    apiGet<Destination>(`/destinations/${slug}`, {
-      cache: "no-store",
-    }).catch(() => null),
+    readDestination(slug).catch(() => null),
     apiGet<{ items: RelatedTour[] }>(`/tours?${tourQuery}`, {
       cache: "no-store",
     }).catch(() => ({ items: [] })),

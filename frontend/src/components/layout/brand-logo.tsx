@@ -17,7 +17,7 @@ export function BrandLogo({
       alt={decorative ? "" : "جهان باستان"}
       width={1024}
       height={1024}
-      unoptimized
+      sizes="96px"
       priority={priority}
       className={`brand-logo bg-transparent ${className}`}
     />

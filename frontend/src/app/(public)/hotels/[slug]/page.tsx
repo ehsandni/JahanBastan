@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -49,11 +50,12 @@ type Hotel = {
 };
 type Country = { name: string; imageId: number | null };
 
+// Page and metadata share the same fresh read for this server render only.
+const readHotel = cache((slug: string) => apiGet<Hotel>(`/hotels/${slug}`, { cache: "no-store" }));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const hotel = await apiGet<Hotel>(`/hotels/${slug}`, {
-    cache: "no-store",
-  }).catch(() => null);
+  const hotel = await readHotel(slug).catch(() => null);
   return {
     title: hotel?.name ?? "هتل",
     description: hotel?.summary,
@@ -64,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function HotelDetailPage({ params }: Props) {
   const { slug } = await params;
   const [hotel, countryPayload, settings] = await Promise.all([
-    apiGet<Hotel>(`/hotels/${slug}`, { cache: "no-store" }).catch(() => null),
+    readHotel(slug).catch(() => null),
     apiGet<{ items: Country[] }>("/countries", { cache: "no-store" }).catch(() => ({ items: [] })),
     getPublicSettings().catch(() => null),
   ]);

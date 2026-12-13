@@ -11,7 +11,7 @@ function harness(sessionStatus, postStatus = 201, fields = {}) {
   const modules = {
     react: { useState: () => [false, value => updates.push(value)], useRef: () => ({ current: null }), useSyncExternalStore: () => false },
     'react/jsx-runtime': jsx,
-    '@/components/account-form': { AccountForm: () => null },
+    '@/components/lazy-account-form': { AccountForm: () => null },
     '@/components/search/jalali-date-range-input': { JalaliDateRangeInput: () => null },
     '@/lib/api/client': { PUBLIC_API_BASE_URL: '/api' },
     '@/lib/customer-session': { readCustomerSession: async () => ({ status: sessionStatus, ok: sessionStatus === 200, json: async () => ({ fullName: 'Test Customer' }) }), invalidateCustomerSession() {} },
