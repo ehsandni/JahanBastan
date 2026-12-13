@@ -9,12 +9,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const source = readFileSync(new URL("../src/components/search/mobile-flight-preview.tsx", import.meta.url), "utf8");
 const compiled = { exports: {} };
+const persianDateModule = { exports: {} };
+runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/persian-date.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText,
+  { exports: persianDateModule.exports, module: persianDateModule, Intl, Date });
 const modules = {
   react: React,
   "react/jsx-runtime": jsx,
   "next/image": { default: ({ unoptimized, ...props }) => { void unoptimized; return jsx.jsx("img", props); } },
   "next/link": { default: props => jsx.jsx("a", props) },
   "@/lib/api/client": { PUBLIC_API_BASE_URL: "/backend-gateway" },
+  "@/lib/persian-date": persianDateModule.exports,
   "./mobile-flight-preview.module.css": { default: {} },
 };
 runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText,

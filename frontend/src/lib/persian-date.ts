@@ -23,6 +23,25 @@ const displayDateTimeFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   timeZone: "Asia/Tehran",
 });
 
+const flightDateFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Tehran",
+});
+
+export function formatFlightDate(value: string | Date | null | undefined): string {
+  if (!value) return "—";
+  const date = typeof value === "string" ? parseIsoDate(value) : value;
+  if (Number.isNaN(date.getTime())) return "—";
+  // Assemble parts explicitly: Intl's Persian field order varies across runtimes.
+  const parts = flightDateFormatter.formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("weekday")}، ${part("day")} ${part("month")} ${part("year")}`;
+}
+
 export function formatPersianDate(value: string | Date): string {
   const date = typeof value === "string" ? parseIsoDate(value) : value;
   return displayFormatter.format(date);

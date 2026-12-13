@@ -9,6 +9,7 @@ import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { readCustomerSession } from "@/lib/customer-session";
 import { formatCurrency } from "@/lib/currency";
+import { formatFlightDate } from "@/lib/persian-date";
 import {
   checkoutRecoveryDisposition,
   discardPendingErpCheckout,
@@ -49,10 +50,6 @@ export type ErpFlightRate = ErpFlightLeg & {
 };
 
 type CustomerSession = { user?: Partial<FlightBuyerContact> & { id?: number; phone?: string } };
-const flightDate = new Intl.DateTimeFormat("fa-IR", {
-  dateStyle: "full",
-  timeZone: "Asia/Tehran",
-});
 const flightTime = new Intl.DateTimeFormat("fa-IR", {
   hour: "2-digit",
   minute: "2-digit",
@@ -70,8 +67,8 @@ export type FlightTimelineLeg = Pick<ErpFlightLeg,
 export function FlightTimeline({ leg, label, detailed = false, compact = false }: { leg: FlightTimelineLeg; label: string; detailed?: boolean; compact?: boolean }) {
   const departure = new Date(leg.departure);
   const arrival = new Date(leg.arrival);
-  const date = flightDate.format(departure);
-  const arrivalDate = flightDate.format(arrival);
+  const date = formatFlightDate(departure);
+  const arrivalDate = formatFlightDate(arrival);
   const minutes = Math.round((arrival.getTime() - departure.getTime()) / 60000);
   const duration = [
     minutes >= 60 ? `${number.format(Math.floor(minutes / 60))} ساعت` : "",

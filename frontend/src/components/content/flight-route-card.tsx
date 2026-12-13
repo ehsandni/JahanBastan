@@ -27,7 +27,7 @@ export function FlightRouteCard({ label, date, carrier, logo, flightNumber, cabi
           </span>
           <div className={styles.airlineText}><strong>{carrier || "شرکت هواپیمایی"}</strong><span>{flightNumber ? <>پرواز <bdi>{flightNumber}</bdi></> : null}{flightNumber && cabin ? " · " : null}{cabin}</span></div>
         </div>
-        <div className={styles.date}><span className={styles.badge}>{label}</span>{date ? <time dateTime={origin.dateTime}>{date}</time> : null}</div>
+        <div className={styles.date}><span className={styles.badge}>{label}</span>{date ? <time dir="rtl" dateTime={origin.dateTime}>{date}</time> : null}</div>
       </header>
       <div className={styles.route}>
         <div className={styles.endpoint}>
@@ -51,7 +51,7 @@ export function FlightRouteCard({ label, date, carrier, logo, flightNumber, cabi
           <time className={styles.time} dateTime={destination.dateTime} dir="ltr">{destination.time}</time>
           <div className={styles.city}>{destination.city}{destination.code ? <bdi className={styles.code}>{destination.code}</bdi> : null}</div>
           {destination.airport ? <span className={styles.airport}>{destination.airport}</span> : null}
-          {destination.date ? <span className={styles.airport}>{destination.date}</span> : null}
+          {destination.date ? <span className={styles.airport} dir="rtl">{destination.date}</span> : null}
         </div>
       </div>
       {baggage ? <footer className={styles.footer}><SuitcaseIcon className="size-4 shrink-0" aria-hidden /><span>بار مجاز</span><strong>{baggage}</strong></footer> : null}

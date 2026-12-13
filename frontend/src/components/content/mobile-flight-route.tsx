@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useId, useState } from "react";
+import { formatFlightDate } from "@/lib/persian-date";
 import styles from "../search/mobile-flight-preview.module.css";
 
 type Endpoint = { city: string; code?: string | null; airport?: string | null; time: string; dateTime?: string };
@@ -11,6 +12,7 @@ export function MobileFlightRoute({ label, date, carrier, logo, flightNumber, ca
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const departure = origin.dateTime ? new Date(origin.dateTime) : null;
+  const departureDate = departure ? formatFlightDate(departure) : date;
   const shortDate = departure && Number.isFinite(departure.getTime()) ? new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "numeric", day: "numeric", timeZone: "Asia/Tehran" }).format(departure) : date;
   return <section className={styles.leg} aria-label={label}>
     <header className={styles.legHeader}>
@@ -23,7 +25,7 @@ export function MobileFlightRoute({ label, date, carrier, logo, flightNumber, ca
       <div className={styles.endpoint}><time dir="ltr">{destination.time}</time><span>{destination.city} <bdi>{destination.code}</bdi></span></div>
     </div>
     <dl id={detailsId} hidden={!expanded} className={styles.flightDetails}>
-      {[["تاریخ پرواز", date], ["نوع بلیط", label], ["کلاس پروازی", cabin], ["شماره پرواز", flightNumber], ["بار مجاز", baggage], ...(origin.airport ? [["فرودگاه مبدأ", origin.airport]] : []), ...(destination.airport ? [["فرودگاه مقصد", destination.airport]] : []), ...(aircraft ? [["هواپیما", aircraft]] : [])].map(([name, value]) => <div key={name}><dt>{name}</dt><dd><bdi>{value || "اعلام نشده"}</bdi></dd></div>)}
+      {[["تاریخ پرواز", departureDate], ["نوع بلیط", label], ["کلاس پروازی", cabin], ["شماره پرواز", flightNumber], ["بار مجاز", baggage], ...(origin.airport ? [["فرودگاه مبدأ", origin.airport]] : []), ...(destination.airport ? [["فرودگاه مقصد", destination.airport]] : []), ...(aircraft ? [["هواپیما", aircraft]] : [])].map(([name, value]) => <div key={name}><dt>{name}</dt><dd><bdi dir={name === "تاریخ پرواز" ? "rtl" : "auto"}>{value || "اعلام نشده"}</bdi></dd></div>)}
     </dl>
   </section>;
 }
