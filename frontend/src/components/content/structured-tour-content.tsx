@@ -86,9 +86,9 @@ function DateOffer({ offer }: { offer: DatePrice }) {
     ["دو تخته", offer.doublePrice, offer.doubleCurrency ?? offer.packageCurrency, offer.doubleFlightPrice ?? offer.flightPricePerPerson, offer.flightCurrency],
     ["یک تخته", offer.singlePrice, offer.singleCurrency ?? offer.packageCurrency, offer.singleFlightPrice ?? offer.flightPricePerPerson, offer.flightCurrency],
     ...(Number(offer.extraPrice) > 0 ? [["تخت اضافه", offer.extraPrice ?? "0", offer.extraCurrency ?? offer.packageCurrency, offer.flightPricePerPerson, offer.flightCurrency] as const] : []),
-    ["کودک با تخت", offer.childWithBedPrice, offer.childWithBedCurrency ?? offer.packageCurrency, isFinalLocalTourPrice(offer.childWithBedCurrency ?? offer.packageCurrency) ? "0" : offer.childWithBedFlightPrice ?? "0", offer.childWithBedFlightCurrency ?? "IRT"],
-    ["کودک بدون تخت", offer.childWithoutBedPrice, offer.childWithoutBedCurrency, (["IRT", "IRR", "RIAL"].includes(offer.childWithoutBedCurrency.toUpperCase()) ? "0" : offer.childWithBedFlightPrice ?? "0"), offer.childWithBedFlightCurrency ?? "IRT"],
-    ["نوزاد", offer.infantPrice, offer.infantCurrency, "0", "IRT"],
+    ["کودک با تخت (۶ تا ۱۲ سال)", offer.childWithBedPrice, offer.childWithBedCurrency ?? offer.packageCurrency, isFinalLocalTourPrice(offer.childWithBedCurrency ?? offer.packageCurrency) ? "0" : offer.childWithBedFlightPrice ?? "0", offer.childWithBedFlightCurrency ?? "IRT"],
+    ["کودک بدون تخت (۲ تا ۶ سال)", offer.childWithoutBedPrice, offer.childWithoutBedCurrency, (["IRT", "IRR", "RIAL"].includes(offer.childWithoutBedCurrency.toUpperCase()) ? "0" : offer.childWithBedFlightPrice ?? "0"), offer.childWithBedFlightCurrency ?? "IRT"],
+    ["نوزاد (زیر ۲ سال)", offer.infantPrice, offer.infantCurrency, "0", "IRT"],
   ] as const;
   return <article className="overflow-hidden rounded-2xl border border-border bg-surface">
     <div className="grid gap-4 p-4 sm:grid-cols-[7rem_1fr]">
@@ -362,7 +362,7 @@ export function StructuredTourContent({ item, showHotelPackages = true, showDepa
             {item.hotelPackages.map((hotelPackage, index) => (
               <div className={styles.legacyHotelItem} key={`${hotelPackage.hotel.slug}-${index}`}>
                 <div className="p-4"><h3 className="text-lg font-black">{hotelPackage.hotel.name}</h3><HotelStars rating={hotelPackage.hotel.starRating} /><p className="mt-2 text-sm text-muted">{hotelPackage.city ?? ""} · {hotelPackage.nights.toLocaleString("fa-IR")} شب {hotelPackage.boardType ? `· ${hotelPackage.boardType}` : ""}</p><a className="mt-2 inline-flex text-xs font-black text-accent-strong underline-offset-4 hover:underline" href={hotelMapSearchUrl({ name: hotelPackage.hotel.name, address: hotelPackage.hotel.address, region: hotelPackage.city })} rel="noreferrer" target="_blank">مشاهده نقشه</a></div>
-                <div className="grid grid-cols-2 border-t border-violet-100 sm:grid-cols-4">{[["دو تخته", hotelPackage.doublePrice], ["یک تخته", hotelPackage.singlePrice], ["کودک با تخت", hotelPackage.childWithBedPrice], ["کودک بدون تخت", hotelPackage.childWithoutBedPrice]].map(([label, price]) => <div className="p-3 text-center" key={label}><p className="text-xs text-muted">{label}</p><strong className="mt-1 block">{price ? formatTourBookingPrice(price, hotelPackage.currency) : "—"}</strong></div>)}</div>
+                <div className="grid grid-cols-2 border-t border-violet-100 sm:grid-cols-4">{[["دو تخته", hotelPackage.doublePrice], ["یک تخته", hotelPackage.singlePrice], ["کودک با تخت (۶ تا ۱۲ سال)", hotelPackage.childWithBedPrice], ["کودک بدون تخت (۲ تا ۶ سال)", hotelPackage.childWithoutBedPrice]].map(([label, price]) => <div className="p-3 text-center" key={label}><p className="text-xs text-muted">{label}</p><strong className="mt-1 block">{price ? formatTourBookingPrice(price, hotelPackage.currency) : "—"}</strong></div>)}</div>
               </div>
             ))}
           </div>

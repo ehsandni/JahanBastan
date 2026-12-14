@@ -79,9 +79,9 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
     ["double", "دوتخته", item.doublePrice, item.doubleCurrency, item.addFlightToDouble, item.doubleFlightPrice ?? item.regularFlightPrice, item.regularFlightCurrency],
     ["single", "یک‌تخته", item.singlePrice, item.singleCurrency, item.addFlightToSingle, item.singleFlightPrice ?? item.regularFlightPrice, item.regularFlightCurrency],
     ...(Number(item.extraPrice) > 0 ? [["extra", "تخت اضافه", item.extraPrice ?? null, item.extraCurrency ?? "IRT", true, item.regularFlightPrice, item.regularFlightCurrency] as const] : []),
-    ["childWithBed", "کودک با تخت", item.childWithBedPrice, item.childWithBedCurrency, item.addFlightToChildWithBed && !isFinalLocalTourPrice(item.childWithBedCurrency), item.childWithBedFlightPrice ?? null, item.childWithBedFlightCurrency ?? "IRT"],
-    ["childWithoutBed", "کودک بدون تخت", item.childWithoutBedPrice, item.childWithoutBedCurrency, item.addFlightToChildWithoutBed, childWithoutBedFlightPrice, childFlightCurrency],
-    ["infant", "نوزاد", item.infantPrice, item.infantCurrency, Number(item.infantSupplementPrice) > 0, item.infantSupplementPrice ?? null, item.infantSupplementCurrency ?? "IRT"],
+    ["childWithBed", "کودک با تخت (۶ تا ۱۲ سال)", item.childWithBedPrice, item.childWithBedCurrency, item.addFlightToChildWithBed && !isFinalLocalTourPrice(item.childWithBedCurrency), item.childWithBedFlightPrice ?? null, item.childWithBedFlightCurrency ?? "IRT"],
+    ["childWithoutBed", "کودک بدون تخت (۲ تا ۶ سال)", item.childWithoutBedPrice, item.childWithoutBedCurrency, item.addFlightToChildWithoutBed, childWithoutBedFlightPrice, childFlightCurrency],
+    ["infant", "نوزاد (زیر ۲ سال)", item.infantPrice, item.infantCurrency, Number(item.infantSupplementPrice) > 0, item.infantSupplementPrice ?? null, item.infantSupplementCurrency ?? "IRT"],
   ] as const;
   const availablePrices = prices.filter(([, , price]) => price !== null && Number(price) > 0);
   const selectedCount = Object.values(selection).reduce((sum, count) => sum + count, 0);

@@ -106,9 +106,9 @@ const rooms: Array<{
   { key: "double", label: "اتاق دوتخته", price: "doublePrice", currency: "doubleCurrency" },
   { key: "single", label: "اتاق یک‌تخته", price: "singlePrice", currency: "singleCurrency" },
   { key: "extra", label: "تخت اضافه", price: "extraPrice", currency: "extraCurrency" },
-  { key: "childWithBed", label: "کودک با تخت", price: "childWithBedPrice", currency: "childWithBedCurrency" },
-  { key: "childWithoutBed", label: "کودک بدون تخت", price: "childWithoutBedPrice", currency: "childWithoutBedCurrency" },
-  { key: "infant", label: "نوزاد", price: "infantPrice", currency: "infantCurrency" },
+  { key: "childWithBed", label: "کودک با تخت (۶ تا ۱۲ سال)", price: "childWithBedPrice", currency: "childWithBedCurrency" },
+  { key: "childWithoutBed", label: "کودک بدون تخت (۲ تا ۶ سال)", price: "childWithoutBedPrice", currency: "childWithoutBedCurrency" },
+  { key: "infant", label: "نوزاد (زیر ۲ سال)", price: "infantPrice", currency: "infantCurrency" },
 ];
 
 function isBaseRoom(key: keyof RoomSelection) {
