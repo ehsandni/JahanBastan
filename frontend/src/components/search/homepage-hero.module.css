@@ -22,3 +22,26 @@
   .serviceBanner { order: 1; margin-block-end: 0; }
   .serviceBanner img { mix-blend-mode: multiply; }
 }
+
+@media (max-width: 639px) {
+  .serviceBanner picture[data-loading="true"] { position: relative; }
+  .serviceBanner picture[data-loading="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #d5deeb;
+    border-top-color: var(--brand);
+    pointer-events: none;
+  }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .serviceBanner picture[data-loading="true"]::after { animation: waiting .8s linear infinite; }
+}
+@keyframes waiting { to { transform: rotate(1turn); } }
+@media (max-width: 639px) {
+  .hero:not([data-ready]) [data-service-tabs] { cursor: progress; }
+}

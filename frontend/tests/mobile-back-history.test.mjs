@@ -32,6 +32,9 @@ test("primary tabs and checkout flows retain their own navigation", () => {
 });
 test("direct entries use section-specific fallbacks and empty history is safe", () => {
   assert.equal(previousPage([], "/tours/one/"), undefined);
+  assert.equal(backFallback("/hotels/"), "/?travel_type=hotel");
+  assert.equal(backFallback("/tours/"), "/?travel_type=tour");
+  assert.equal(backFallback("/services/?type=train"), "/?travel_type=train");
   assert.equal(backFallback("/articles/one/"), "/articles/");
   assert.equal(backFallback("/hotels/one/"), "/hotels/");
   assert.equal(backFallback("/tours/one/"), "/tours/");
@@ -55,7 +58,7 @@ test("without Navigation API, repeated taps navigate once with saved URL and scr
   };
   const output = { exports: {} };
   runInNewContext(ts.transpileModule(component, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText,
-    { exports: output.exports, module: output, require: name => modules[name], window, scrollX: 0, scrollY: 0, sessionStorage: window.sessionStorage, location, document: { documentElement: { style } }, history: { scrollRestoration: "auto" }, clearTimeout() {}, URL });
+    { exports: output.exports, module: output, require: name => modules[name], window, scrollX: 0, scrollY: 0, sessionStorage: window.sessionStorage, location, document: { querySelector: () => null, documentElement: { style } }, history: { scrollRestoration: "auto" }, clearTimeout() {}, URL });
   const button = output.exports.MobileHeaderBack({});
   button.props.onClick();
   button.props.onClick();

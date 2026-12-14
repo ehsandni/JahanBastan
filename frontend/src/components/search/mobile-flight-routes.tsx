@@ -30,7 +30,7 @@ export function MobileFlightRoutes({ cards }: { cards: ShowcaseCard[] }) {
     <div className={styles.filters} role="group" aria-label="نوع مسیر پرواز">
       {[["all", "همه"], ["domestic", "داخلی"], ["international", "خارجی"]].map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
     </div>
-    <div className={styles.track} tabIndex={0} role="region" aria-label="مسیرهای پرواز">
+    <div data-service-row="" className={styles.track} tabIndex={0} role="region" aria-label="مسیرهای پرواز">
       {[...routes.entries()].map(([key, card]) => {
         const route = card.route!;
         return <Link key={key} href={card.href} prefetch={false} className={styles.card}>

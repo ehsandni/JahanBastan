@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { backFallback, hasMobileBack, previousPage, rememberPage, routeKey, type BackEntry } from "@/lib/mobile-back-history";
+import { backFallback, hasMobileBack, isBackTarget, previousPage, rememberPage, routeKey, type BackEntry } from "@/lib/mobile-back-history";
 import styles from "./mobile-header-back.module.css";
 
 const storageKey = "jahan-mobile-back-v1";
@@ -32,6 +32,8 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
   const params = useSearchParams();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const entryPath = useRef(pathname);
+  const fresh = useRef(true);
   const locked = useRef(false);
   const restore = useRef<BackEntry | null>(null);
   const finishRef = useRef<() => void>(() => {});
@@ -39,6 +41,13 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
   const traversalFinished = useRef(true);
 
   useEffect(() => {
+    if (fresh.current) {
+      fresh.current = false;
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const internal = document.referrer && new URL(document.referrer).origin === location.origin;
+      if (nav?.type === "reload" || (nav?.type === "navigate" && !internal)) savePages([]);
+    }
+    if (pathname !== entryPath.current) entryPath.current = "";
     leaving.current = false;
     let leavingTimer: number | undefined;
     const sync = () => {
@@ -100,6 +109,12 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
 
   function goBack() {
     if (locked.current) return;
+    const modal = document.querySelector<HTMLDialogElement>("dialog:modal") ?? document.querySelector<HTMLDialogElement>("dialog[open]");
+    if (modal) {
+      if (typeof modal.requestClose === "function") modal.requestClose();
+      else if (modal.dispatchEvent(new Event("cancel", { cancelable: true }))) modal.close();
+      return;
+    }
     savePages(rememberPage(readPages(), page()));
     locked.current = true;
     setBusy(true);
@@ -124,10 +139,10 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
     const navigation = (window as Window & { navigation?: NavigationHistory }).navigation;
     try {
       const currentIndex = navigation?.currentEntry?.index ?? -1;
-      const previous = navigation?.entries().filter(entry => entry.index < currentIndex).reverse().find(entry => {
+      const previous = entryPath.current && !saved ? undefined : navigation?.entries().filter(entry => entry.index < currentIndex).reverse().find(entry => {
         if (!entry.url) return false;
         const url = new URL(entry.url);
-        return url.origin === location.origin && routeKey(url.href) !== routeKey(pathname);
+        return url.origin === location.origin && isBackTarget(url.href, pathname);
       });
       if (navigation && previous?.url) {
         traversalFinished.current = false;
@@ -139,7 +154,7 @@ export function MobileHeaderBack({ fallbackHref }: { fallbackHref?: string }) {
         }).catch(() => { traversalFinished.current = true; finishRef.current(); });
         return;
       }
-      restore.current = saved ?? { url: fallbackHref || backFallback(pathname), x: 0, y: 0 };
+      restore.current = (navigation ? undefined : saved) ?? { url: fallbackHref || backFallback(location.pathname + location.search), x: 0, y: 0 };
       router.replace(restore.current.url, { scroll: false });
     } catch { finishRef.current(); }
   }

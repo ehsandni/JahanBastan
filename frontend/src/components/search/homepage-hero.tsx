@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 
 import {
@@ -34,6 +35,17 @@ type HomepageHeroProps = {
   tourTransportOptions: TransportSearchOptions;
 };
 
+function ServicePicture({ serviceType }: { serviceType: ServiceType }) {
+  const [loading, setLoading] = useState(true);
+  return (
+    <picture data-loading={loading}>
+      <source media="(width < 1024px)" width={1224} height={mobileBannerHeights[serviceType]} srcSet={`/images/hero/mobile/${serviceType}.webp`} />
+      <Image src={serviceBanners[serviceType]} alt="" width={2172} height={724} unoptimized loading="eager" fetchPriority="high"
+        onLoad={() => setLoading(false)} onError={() => setLoading(false)} />
+    </picture>
+  );
+}
+
 export function HomepageHero({
   visaCountries,
   destinations,
@@ -46,10 +58,7 @@ export function HomepageHero({
     <section data-homepage-hero className={styles.hero} aria-label="جستجوی خدمات سفر">
       <Container className={styles.layout}>
         <div className={styles.serviceBanner}>
-          <picture>
-            <source media="(width < 1024px)" width={1224} height={mobileBannerHeights[serviceType]} srcSet={`/images/hero/mobile/${serviceType}.webp`} />
-            <Image src={serviceBanners[serviceType]} alt="" width={2172} height={724} unoptimized loading="eager" fetchPriority="high" />
-          </picture>
+          <ServicePicture key={serviceType} serviceType={serviceType} />
         </div>
         <div className={styles.content}>
           <div id="trip-search" tabIndex={-1} data-home-search="true" className={styles.search}>

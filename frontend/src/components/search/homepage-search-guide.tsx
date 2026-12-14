@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { RichText } from "@/components/content/rich-text";
 import styles from "./homepage-search-guide.module.css";
@@ -17,13 +17,42 @@ const SearchServiceContext = createContext<{
   setServiceType: (service: ServiceType) => void;
 } | null>(null);
 
-export function HomepageSearchProvider({ children, initialVisaCountry = "", initialVisa = false }: { children: ReactNode; initialVisaCountry?: string; initialVisa?: boolean }) {
-  const [serviceType, setServiceType] = useState<ServiceType>(initialVisa ? "visa" : "tour");
+function serviceFrom(value?: string | null): ServiceType {
+  return searchGuides.find(item => item.service === value)?.service ?? "tour";
+}
+
+export function HomepageSearchProvider({ initialService, children, initialVisaCountry = "", initialVisa = false }: { initialService?: string; children: ReactNode; initialVisaCountry?: string; initialVisa?: boolean }) {
+  const [serviceType, selectService] = useState<ServiceType>(serviceFrom(initialService));
   const [visaCountry, setVisaCountry] = useState(initialVisaCountry);
   const [visaSearchVersion, setVisaSearchVersion] = useState(initialVisa ? 1 : 0);
+  useEffect(() => {
+    function restore() {
+      const query = new URLSearchParams(location.search);
+      selectService(serviceFrom(query.get("travel_type")));
+      setVisaCountry(query.get("country") ?? "");
+    }
+    restore();
+    const hero = document.querySelector<HTMLElement>("[data-homepage-hero]");
+    if (hero) hero.dataset.ready = "true";
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
+  const setServiceType = useCallback((service: ServiceType) => {
+    if (matchMedia("(max-width: 639px)").matches) {
+      if (service !== serviceType) {
+        window.history.replaceState(null, "", "/?travel_type=" + service);
+        setVisaCountry("");
+        setVisaSearchVersion(0);
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    selectService(service);
+  }, [serviceType]);
+
   const value = useMemo(() => ({ serviceType, setServiceType, visaCountry, setVisaCountry, visaSearchVersion,
     searchVisa: (country: string) => { setVisaCountry(country); setVisaSearchVersion(version => version + 1); },
-  }), [serviceType, visaCountry, visaSearchVersion]);
+  }), [serviceType, setServiceType, visaCountry, visaSearchVersion]);
   return <SearchServiceContext.Provider value={value}>{children}</SearchServiceContext.Provider>;
 }
 

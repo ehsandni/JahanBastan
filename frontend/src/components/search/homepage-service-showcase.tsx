@@ -50,7 +50,7 @@ function CountryCard({ country }: { country: ShowcaseCard }) {
 }
 
 function HotelCountryGrid({ cards, expanded }: { cards: ShowcaseCard[]; expanded: boolean }) {
-  return <div className={styles.hotelGrid} role="region" aria-label="کشورهای هتل" tabIndex={0}>
+  return <div data-service-row="" className={styles.hotelGrid} role="region" aria-label="کشورهای هتل" tabIndex={0}>
     {cards.map((card, index) => <Link href={card.href} prefetch={false} key={card.id} className={`${styles.hotelTile} ${!expanded && index >= 5 ? styles.extraHotelCountry : ""}`}>
       <div className={styles.hotelCountryPhoto}><ShowcaseImage src={card.imageUrl} sizes="(max-width:639px) 60vw, 48vw" /></div>
       <div className={styles.hotelCountryCopy}>
@@ -102,7 +102,7 @@ function PopularHotels({ cards, title }: { cards: ShowcaseCard[]; title: string 
         <button type="button" aria-controls={id} aria-label={`بعدی، ${title}`} disabled={!edges.next} onClick={() => move(-1)}>←</button>
       </div>}
     </header>
-    {cards.length ? <div ref={track} id={id} role="region" aria-label={title} dir="rtl" tabIndex={0} className={styles.popularGrid}>
+    {cards.length ? <div ref={track} id={id} role="region" aria-label={title} dir="rtl" tabIndex={0} data-service-row="" className={styles.popularGrid}>
       {cards.map(card => <Link prefetch={false} className={styles.popularCard} href={card.href} key={card.id}>
         <div className={styles.popularPhoto}><ShowcaseImage src={card.imageUrl} sizes="(max-width:600px) 90vw, 30vw" /></div>
         <div className={styles.popularBody}>
@@ -133,7 +133,7 @@ function TransportShowcase({ kind, panel }: { kind: keyof typeof transportKinds;
         <Link href={panel.href}>{panel.action} <span aria-hidden="true">←</span></Link>
       </header>
       {cards.length ? (
-        <ul className={transportStyles.grid} aria-label={title}>
+        <ul key={kind} data-service-row="" className={transportStyles.grid} aria-label={title}>
           {cards.map((card) => (
             <li key={card.id}>
               {kind === "flight" && <MobileFlightPreview card={card} />}
@@ -141,7 +141,7 @@ function TransportShowcase({ kind, panel }: { kind: keyof typeof transportKinds;
                 <div className={transportStyles.cardTop}>
                   <span className={transportStyles.carrier}>
                     {card.transport?.logoUrl ? (
-                      <Image src={card.transport.logoUrl} alt="" width={24} height={24} />
+                      <Image unoptimized src={card.transport.logoUrl} alt="" width={24} height={24} />
                     ) : <Icon aria-hidden="true" />}
                     {card.transport?.carrier || label}
                   </span>
@@ -187,12 +187,12 @@ export function HomepageServiceShowcase({ panels }: { panels: Record<string, Sho
     return <TransportShowcase kind={serviceType} panel={panel} />;
   }
   const isTour = serviceType === "tour";
-  return <><MobileVisaResults cards={panel.recommendations} active={serviceType === "visa"} /><section id={isTour ? "tour-countries" : undefined} data-service-showcase={serviceType} className={`${styles.section} ${serviceType === "visa" ? styles.desktopVisa : ""}`}><div className={styles.panel}>
+  return <><MobileVisaResults key={serviceType} cards={panel.recommendations} active={serviceType === "visa"} /><section id={isTour ? "tour-countries" : undefined} data-service-showcase={serviceType} className={`${styles.section} ${serviceType === "visa" ? styles.desktopVisa : ""}`}><div className={styles.panel}>
     <header className={styles.heading}><span>{panel.eyebrow}</span><h2><span className={styles.wideTitle}>{panel.title}</span><span className={styles.phoneTitle}>{isTour ? "کشور مقصد سفرتان را انتخاب کنید" : serviceType === "hotel" ? "هتل‌های کشورها" : "ویزای کدام کشور را می‌خواهید؟"}</span></h2>{panel.description ? <p>{panel.description}</p> : null}</header>
     {!isTour ? <div className={styles.controls}><Link href={panel.href}>همه کشورها<span className={styles.allCountriesArrow} aria-hidden="true">←</span></Link></div> : null}
-    {isTour ? <div id="tour-country-grid" className={styles.countryGrid}>
+    {isTour ? <div id="tour-country-grid" data-service-row="" className={styles.countryGrid}>
       {cards.map(country => <CountryCard key={country.id} country={country} />)}
-    </div> : serviceType === "hotel" ? <HotelCountryGrid cards={cards} expanded={expanded} /> : <div className={styles.tiles}>
+    </div> : serviceType === "hotel" ? <HotelCountryGrid cards={cards} expanded={expanded} /> : <div data-service-row="" className={styles.tiles}>
       {cards.slice(0, expanded ? undefined : 6).map((card) => <Link href={card.href} key={card.id} className={styles.tile}>
         <ShowcaseImage src={card.imageUrl} sizes="(max-width:760px) 45vw, 30vw" />
         <div className={styles.overlay}><h3>{card.title}</h3>{card.subtitle ? <p>{card.subtitle}</p> : null}<span className={styles.tileAction}>←</span></div>
@@ -223,7 +223,7 @@ export function HomepageServiceRecommendations({ panels }: { panels: Record<stri
   const titles: Record<string, string> = { tour: "تورهای پیشنهادی", hotel: "هتل‌های پیشنهادی", visa: "ویزاهای پیشنهادی", flight: "پروازهای پیشنهادی", train: "قطارهای پیشنهادی", bus: "سفرهای پیشنهادی اتوبوس" };
   return <section data-service-recommendations={serviceType} aria-labelledby="home-recommendations-title" className={styles.topRecommendations}>
     <div className={styles.recommendationHeading}><h2 id="home-recommendations-title">{titles[serviceType]}</h2><Link href={panel.href}>مشاهده همه ←</Link></div>
-    <div className={styles.recommendations} data-web-card-grid="recommendations">{panel.recommendations.slice(0, 3).map((card) => <article key={card.id} className={styles.recommendation}>
+    <div data-service-row="" className={styles.recommendations} data-web-card-grid="recommendations">{panel.recommendations.slice(0, 3).map((card) => <article key={card.id} className={styles.recommendation}>
       <div className={styles.copy}><h3><Link href={card.href}>{card.title}</Link></h3>{card.stars ? <span className={styles.stars} aria-label={`${card.stars} ستاره`}>{"★".repeat(Math.min(5, card.stars))}</span> : null}<p>{card.subtitle}</p>{card.price ? <strong>{card.price}</strong> : null}<Link className={styles.primary} href={card.href}>{panel.action} ←</Link></div>
       <Link href={card.href} className={styles.thumbnail} aria-label={card.title}><ShowcaseImage src={card.imageUrl} sizes="(max-width: 767px) 38vw, (max-width: 1199px) 45vw, 440px" /></Link>
     </article>)}</div>

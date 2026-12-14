@@ -454,7 +454,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     };
   }
   return (
-    <HomepageSearchProvider initialVisa={initialSearch.travel_type === "visa"} initialVisaCountry={typeof initialSearch.country === "string" ? initialSearch.country : ""}>
+    <HomepageSearchProvider initialService={initialSearch.travel_type} initialVisa={initialSearch.travel_type === "visa"} initialVisaCountry={typeof initialSearch.country === "string" ? initialSearch.country : ""}>
     <div className={styles.page} data-homepage-design="rev48">
       <h1 className="sr-only">{homeTitle}</h1>
       <script

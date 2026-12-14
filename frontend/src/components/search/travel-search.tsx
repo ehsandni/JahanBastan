@@ -368,7 +368,14 @@ export function TravelSearch({
                 key={tab.key}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => {
+                onClick={(event) => {
+                  if (phone && serviceType === tab.key && event.currentTarget.closest("[data-homepage-hero], .home-fixed-service-bar")) { onServiceTypeChange(tab.key); return; }
+                  if (phone && event.currentTarget.closest("[data-homepage-hero], .home-fixed-service-bar")) {
+                    const row = event.currentTarget.parentElement!;
+                    const old = row.querySelector('button[aria-pressed="true"]');
+                    const offset = (old?.getBoundingClientRect().left ?? 0) - event.currentTarget.getBoundingClientRect().left;
+                    document.documentElement.style.setProperty("--service-slide", offset + "px");
+                  }
                   setRouteOrigin("");
                   setRouteDestination("");
                   onServiceTypeChange(tab.key);
@@ -447,7 +454,7 @@ export function TravelSearch({
                 : { departure: "تاریخ رفت", return: "تاریخ برگشت", field: "تاریخ سفر" }} />}
           {phone && serviceType === "tour" ? <MobileTourRooms initialRooms={initialSearch?.rooms ?? [{ adults: initialSearch?.adults ?? 2, children: initialSearch?.children ?? 0, infants: initialSearch?.infants ?? 0 }]} onComplete={() => advance('button[type="submit"]', false)} /> : (!phone || serviceType !== "visa") && <div className={styles.field} data-guests-field>
             <UsersIcon className={styles.fieldIcon} />
-            <PassengerSelector key={phone ? serviceType : "desktop"} initialChildren={initialSearch ? initialSearch.children - (serviceType === "hotel" ? initialSearch.olderChildren ?? 0 : 0) : undefined} initialOlderChildren={serviceType === "hotel" ? initialSearch?.olderChildren : undefined} initialInfants={initialSearch?.infants} initialAdults={initialSearch?.adults ?? (phone && (serviceType === "hotel" || serviceType === "train") ? 2 : 1)} mobileSheet={phone} onComplete={() => advance('button[type="submit"]', false)} labelUntilSelection={!phone && serviceType !== "flight"} tourAgeGroups={serviceType === "tour" || serviceType === "hotel"} label={serviceType === "visa" ? "تعداد متقاضیان" : phone ? "تعداد مسافر" : "مسافران"} required={serviceType === "flight"} />
+            <PassengerSelector key={phone ? "passengers-" + serviceType : "desktop"} initialChildren={initialSearch ? initialSearch.children - (serviceType === "hotel" ? initialSearch.olderChildren ?? 0 : 0) : undefined} initialOlderChildren={serviceType === "hotel" ? initialSearch?.olderChildren : undefined} initialInfants={initialSearch?.infants} initialAdults={initialSearch?.adults ?? (phone && (serviceType === "hotel" || serviceType === "train") ? 2 : 1)} mobileSheet={phone} onComplete={() => advance('button[type="submit"]', false)} labelUntilSelection={!phone && serviceType !== "flight"} tourAgeGroups={serviceType === "tour" || serviceType === "hotel"} label={serviceType === "visa" ? "تعداد متقاضیان" : phone ? "تعداد مسافر" : "مسافران"} required={serviceType === "flight"} />
           </div>
           }
           {phone && validationError && <p role="alert" className="col-span-full px-3 text-sm text-red-700">{validationError}</p>}
