@@ -1,5 +1,6 @@
 "use client";
 
+import { hasDetail } from "@/lib/has-detail";
 import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Image from "next/image";
 import Link from "next/link";
@@ -123,11 +124,11 @@ export function CombinedPackageCard({ item, tourId, departureId, capacityRemaini
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-brand">
                     <span className="shrink-0 text-xs text-muted">{assignment.nights.toLocaleString("fa-IR")} شب</span>
-                    <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-1.5 py-0.5">
+                    {hasDetail(board) && <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-1.5 py-0.5">
                       <svg aria-hidden="true" className="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 3v4a3 3 0 0 0 6 0V3M7 3v18m10 0V3c4 2 4 7 0 8" /></svg>
-                      <span className="sr-only">سرویس </span><b>{board || "اعلام نشده"}</b>
-                    </span>
-                    {roomType && <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-1.5 py-0.5">
+                      <span className="sr-only">سرویس </span><b>{board}</b>
+                    </span>}
+                    {hasDetail(roomType) && <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-1.5 py-0.5">
                       <BedIcon aria-hidden="true" className="size-4 shrink-0" />
                       نوع اتاق <b>{roomType}</b>
                     </span>}

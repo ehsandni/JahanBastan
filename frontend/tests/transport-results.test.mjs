@@ -100,7 +100,8 @@ for (const kind of ["bus", "train"]) test(`${kind} sold-out ticket cannot be sel
 test("unknown capacity and missing fare/time are not presented as confirmed inventory", () => {
   const { mobile } = card({ availableSeats: null, basePrice: null, departureTime: null, arrivalTime: null, departureDate: null });
   const text = content(mobile);
-  for (const expected of ["ظرفیت استعلامی", "استعلام قیمت", "تاریخ اعلام نشده", "مدت اعلام نشده"]) assert.ok(text.includes(expected));
+  assert.doesNotMatch(text, /اعلام نشده/);
+  for (const expected of ["ظرفیت استعلامی", "استعلام قیمت"]) assert.ok(text.includes(expected));
   assert.ok(!text.includes("صندلی باقی‌مانده"));
 });
 test("the inactive round-trip leg is excluded from results", () => {

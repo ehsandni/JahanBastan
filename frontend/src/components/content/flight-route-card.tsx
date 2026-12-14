@@ -1,5 +1,6 @@
 "use client";
 
+import { hasDetail } from "@/lib/has-detail";
 import { MobileFlightRoute } from "./mobile-flight-route";
 import Image from "next/image";
 import { useState } from "react";
@@ -9,7 +10,10 @@ import styles from "./flight-route-card.module.css";
 type Endpoint = { city: string; code?: string | null; airport?: string | null; time: string; dateTime?: string; date?: string };
 type Props = { label: string; date?: string; carrier: string; logo?: string; flightNumber?: string | null; cabin?: string | null; duration?: string; baggage?: string | null; origin: Endpoint; destination: Endpoint; compact?: boolean; mobilePreview?: boolean };
 
-export function FlightRouteCard({ label, date, carrier, logo, flightNumber, cabin, duration, baggage, origin, destination, compact = false, mobilePreview = false }: Props) {
+export function FlightRouteCard({ label, date, carrier, logo, flightNumber: numberValue, cabin: cabinValue, duration, baggage: baggageValue, origin, destination, compact = false, mobilePreview = false }: Props) {
+  const flightNumber = hasDetail(numberValue) ? numberValue : null;
+  const cabin = hasDetail(cabinValue) ? cabinValue : null;
+  const baggage = hasDetail(baggageValue) ? baggageValue : null;
   const [failedLogo, setFailedLogo] = useState<string | undefined>();
   return (
     <div>

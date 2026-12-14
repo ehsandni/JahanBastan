@@ -1,3 +1,4 @@
+import { hasDetail } from "../src/lib/has-detail.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -18,6 +19,7 @@ const modules = {
   "next/image": { default: ({ unoptimized, ...props }) => { void unoptimized; return jsx.jsx("img", props); } },
   "next/link": { default: props => jsx.jsx("a", props) },
   "@/lib/api/client": { PUBLIC_API_BASE_URL: "/backend-gateway" },
+  "@/lib/has-detail": { hasDetail },
   "@/lib/persian-date": persianDateModule.exports,
   "./mobile-flight-preview.module.css": { default: {} },
 };
@@ -41,4 +43,11 @@ test("airline name remains visible without a logo", () => {
   const html = render([leg("ایران ایر", null)]);
   assert.match(html, /<span>ایران ایر<\/span>/);
   assert.ok(!html.includes("airline-logos/"));
+});
+
+test("missing flight metadata hides the complete row while zero baggage remains", () => {
+  const html = render([{ ...leg("کیش ایر"), cabin_class_code: "اعلام نشده", baggage_kg: 0, service_number: "9760" }]);
+  assert.doesNotMatch(html, /کلاس پروازی|اعلام نشده/);
+  assert.match(html, /۰ کیلوگرم/);
+  assert.match(html, /9760/);
 });

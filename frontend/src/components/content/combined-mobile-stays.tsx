@@ -1,5 +1,6 @@
 "use client";
 
+import { hasDetail } from "@/lib/has-detail";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -111,10 +112,10 @@ export function CombinedMobileStays({ hotels }: { hotels: Assignment[] }) {
                 <Link className={styles.details} href={`/hotels/${row.hotel.slug}/`} aria-label={`جزئیات هتل ${row.hotel.name}`}><span>جزئیات هتل</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m14 7-5 5 5 5"/></svg></Link>
               </div>
             </div>
-            <dl className={styles.room}>
-              <div><dt>نوع اتاق</dt><dd><bdi>{room || "اعلام نشده"}</bdi></dd></div>
-              <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3v8M3.5 3v5a2.5 2.5 0 0 0 5 0V3M6 11v10M14 3v18M14 3c4 1 5 4 5 7h-5"/></svg>خدمات</dt><dd><bdi>{board || "اعلام نشده"}</bdi></dd></div>
-            </dl>
+            {(hasDetail(room) || hasDetail(board)) && <dl className={styles.room}>
+              {hasDetail(room) && <div><dt>نوع اتاق</dt><dd><bdi>{room}</bdi></dd></div>}
+              {hasDetail(board) && <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3v8M3.5 3v5a2.5 2.5 0 0 0 5 0V3M6 11v10M14 3v18M14 3c4 1 5 4 5 7h-5"/></svg>خدمات</dt><dd><bdi>{board}</bdi></dd></div>}
+            </dl>}
           </div>
         </li>;
       })}

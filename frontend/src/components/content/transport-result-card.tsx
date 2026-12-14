@@ -1,5 +1,6 @@
 "use client";
 
+import { hasDetail } from "@/lib/has-detail";
 import Image from "next/image";
 
 import { CartAddButton } from "@/components/customer-commerce-actions";
@@ -114,14 +115,14 @@ export function TransportResultCard(props: TransportResultCardProps) {
       </header>
       <div className={styles.route}>
         <div><strong dir="ltr">{mobileTime(departureTime)}</strong><p>{origin || "مبدأ اعلام می‌شود"}</p>{originTerminal && <small>{originTerminal}</small>}</div>
-        <div className={styles.journey}>{travelDuration || "مدت اعلام نشده"}<span aria-hidden="true" /><time dateTime={departureDate || undefined}>{departureDate ? formatPersianDate(departureDate) : "تاریخ اعلام نشده"}</time></div>
+        <div className={styles.journey}>{travelDuration}<span aria-hidden="true" />{hasDetail(departureDate) && <time dateTime={departureDate}>{formatPersianDate(departureDate)}</time>}</div>
         <div><strong dir="ltr">{mobileTime(arrivalTime)}</strong><p>{destination || "مقصد اعلام می‌شود"}</p>{destinationTerminal && <small>{destinationTerminal}</small>}</div>
       </div>
       <details className={styles.details}>
         <summary>جزئیات بلیت و قوانین استرداد<ChevronDownIcon className="size-4" aria-hidden="true" /></summary>
         <dl>
-          <div><dt>نوع {label}</dt><dd>{props.transportClass || "اعلام نشده"}</dd></div>
-          <div><dt>بار مجاز</dt><dd>{props.baggageAllowance ? formatBaggageAllowance(props.baggageAllowance) : "اعلام نشده"}</dd></div>
+          {hasDetail(props.transportClass) && <div><dt>نوع {label}</dt><dd>{props.transportClass}</dd></div>}
+          {hasDetail(props.baggageAllowance) && <div><dt>بار مجاز</dt><dd>{formatBaggageAllowance(props.baggageAllowance)}</dd></div>}
           {props.kind === "train" && props.compartmentType && <div><dt>کوپه</dt><dd>{props.compartmentType === "private" ? "دربست" : "عادی"}</dd></div>}
           {props.kind === "train" && props.passengerCategory && <div><dt>مسافران</dt><dd>{passengerLabels[props.passengerCategory]}</dd></div>}
           {props.kind === "train" && props.carTransport && <div><dt>خدمات</dt><dd>امکان حمل خودرو</dd></div>}
@@ -179,10 +180,10 @@ export function TransportResultCard(props: TransportResultCardProps) {
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/70 pt-3 text-xs xl:grid-cols-4">
             <span className="rounded-lg bg-surface-muted px-2.5 py-1.5 text-foreground">{props.providerCompany || props.title}</span>
             <span className="rounded-lg bg-surface-muted px-2.5 py-1.5 text-foreground">{props.transportClass || label}</span>
-            <span className="inline-flex items-center gap-1 rounded-lg bg-surface-muted px-2.5 py-1.5">
+            {hasDetail(departureDate) && <span className="inline-flex items-center gap-1 rounded-lg bg-surface-muted px-2.5 py-1.5">
               <ClockIcon className="size-3.5 text-brand" />
-              {departureDate ? formatPersianDate(departureDate) : "تاریخ اعلام می‌شود"}
-            </span>
+              {formatPersianDate(departureDate)}
+            </span>}
             <span className="rounded-lg bg-accent/45 px-2.5 py-1.5 font-bold text-brand">{directionLabel}</span>
             {props.kind === "train" && props.compartmentType ? (
               <span className="rounded-lg bg-surface-muted px-2.5 py-1.5">
@@ -197,7 +198,7 @@ export function TransportResultCard(props: TransportResultCardProps) {
             {props.kind === "train" && props.carTransport ? (
               <span className="rounded-lg bg-surface-muted px-2.5 py-1.5">حمل خودرو</span>
             ) : null}
-            {props.baggageAllowance ? (
+            {hasDetail(props.baggageAllowance) ? (
               <span className="inline-flex items-center gap-1 rounded-lg bg-surface-muted px-2.5 py-1.5">
                 <SuitcaseIcon className="size-3.5 text-brand" />
                 {formatBaggageAllowance(props.baggageAllowance)}
@@ -242,14 +243,14 @@ export function TransportResultCard(props: TransportResultCardProps) {
             ) : <Icon className="size-5" />}
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs text-muted lg:grid-cols-1">
-            <span className="inline-flex items-center gap-2">
+            {hasDetail(travelDuration) && <span className="inline-flex items-center gap-2">
               <ClockIcon className="size-4 text-brand" />
-              {travelDuration || "\u0645\u062f\u062a \u0633\u0641\u0631 \u0627\u0639\u0644\u0627\u0645 \u0645\u06cc\u200c\u0634\u0648\u062f"}
-            </span>
-            <span className="inline-flex items-center gap-2">
+              {travelDuration}
+            </span>}
+            {hasDetail(props.baggageAllowance) && <span className="inline-flex items-center gap-2">
               <SuitcaseIcon className="size-4 text-brand" />
-              {props.baggageAllowance ? formatBaggageAllowance(props.baggageAllowance) : "\u0628\u0627\u0631 \u0645\u062c\u0627\u0632 \u0627\u0639\u0644\u0627\u0645 \u0645\u06cc\u200c\u0634\u0648\u062f"}
-            </span>
+              {formatBaggageAllowance(props.baggageAllowance)}
+            </span>}
           </div>
           <div>
             <p className="text-xs text-muted">{"\u0642\u06cc\u0645\u062a \u0647\u0631 \u0645\u0633\u0627\u0641\u0631"}</p>

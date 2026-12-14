@@ -31,7 +31,7 @@ function load(path) {
     if (name in mocks) return mocks[name];
     if (name.endsWith(".css")) return { default: {} };
     const target = name.startsWith("@/") ? resolve(root, name.slice(2)) : resolve(dirname(path), name);
-    return load(target + (target.endsWith(".ts") || target.endsWith(".tsx") ? "" : name.includes("persian-date") ? ".ts" : ".tsx"));
+    return load(target + (target.endsWith(".ts") || target.endsWith(".tsx") ? "" : name.startsWith("@/lib/") ? ".ts" : ".tsx"));
   };
   const source = readFileSync(path, "utf8");
   runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText,
@@ -82,4 +82,11 @@ test("homepage one-way and round-trip flight details share the same date format"
     assert.match(html, /<dt>تاریخ پرواز<\/dt><dd><bdi dir="rtl">شنبه، ۵ دی ۱۴۰۵<\/bdi><\/dd>/);
     if (legs.length === 2) assert.match(html, /<bdi dir="rtl">دوشنبه، ۷ دی ۱۴۰۵<\/bdi>/);
   }
+});
+
+test("tour flight details omit missing labels and preserve the flight number", () => {
+  const leg = { ...outbound, cabin_class_code: "اعلام نشده", baggage_kg: " ", service_number: "9760" };
+  const html = renderToStaticMarkup(jsx.jsx(FlightTimeline, { leg, label: "پرواز رفت", detailed: true }));
+  assert.doesNotMatch(html, /کلاس پروازی|اعلام نشده|بار مجاز/);
+  assert.match(html, /9760/);
 });

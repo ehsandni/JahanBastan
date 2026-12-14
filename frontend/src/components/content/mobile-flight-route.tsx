@@ -1,5 +1,6 @@
 "use client";
 
+import { hasDetail } from "@/lib/has-detail";
 import Image from "next/image";
 import { useId, useState } from "react";
 import { formatFlightDate } from "@/lib/persian-date";
@@ -25,7 +26,7 @@ export function MobileFlightRoute({ label, date, carrier, logo, flightNumber, ca
       <div className={styles.endpoint}><time dir="ltr">{destination.time}</time><span>{destination.city} <bdi>{destination.code}</bdi></span></div>
     </div>
     <dl id={detailsId} hidden={!expanded} className={styles.flightDetails}>
-      {[["تاریخ پرواز", departureDate], ["نوع بلیط", label], ["کلاس پروازی", cabin], ["شماره پرواز", flightNumber], ["بار مجاز", baggage], ...(origin.airport ? [["فرودگاه مبدأ", origin.airport]] : []), ...(destination.airport ? [["فرودگاه مقصد", destination.airport]] : []), ...(aircraft ? [["هواپیما", aircraft]] : [])].map(([name, value]) => <div key={name}><dt>{name}</dt><dd><bdi dir={name === "تاریخ پرواز" ? "rtl" : "auto"}>{value || "اعلام نشده"}</bdi></dd></div>)}
+      {[["تاریخ پرواز", departureDate], ["نوع بلیط", label], ["کلاس پروازی", cabin], ["شماره پرواز", flightNumber], ["بار مجاز", baggage], ...(origin.airport ? [["فرودگاه مبدأ", origin.airport]] : []), ...(destination.airport ? [["فرودگاه مقصد", destination.airport]] : []), ...(aircraft ? [["هواپیما", aircraft]] : [])].filter(([, value]) => hasDetail(value)).map(([name, value]) => <div key={name}><dt>{name}</dt><dd><bdi dir={name === "تاریخ پرواز" ? "rtl" : "auto"}>{value}</bdi></dd></div>)}
     </dl>
   </section>;
 }

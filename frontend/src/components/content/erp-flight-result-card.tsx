@@ -1,5 +1,6 @@
 "use client";
 
+import { hasDetail } from "@/lib/has-detail";
 import { useEffect, useRef, useState } from "react";
 import { FlightRouteCard } from "./flight-route-card";
 
@@ -83,7 +84,7 @@ export function FlightTimeline({ leg, label, detailed = false, compact = false }
     flightNumber={leg.service_number}
     cabin={leg.cabin_class_code === "ECONOMY" ? "اکونومی" : leg.cabin_class_code === "BUSINESS" ? "بیزینس" : leg.cabin_class_code === "FIRST" ? "فرست کلاس" : leg.cabin_class_code}
     duration={duration}
-    baggage={leg.baggage_kg != null ? `${number.format(Number(leg.baggage_kg))} کیلوگرم` : null}
+    baggage={hasDetail(leg.baggage_kg) && Number.isFinite(Number(leg.baggage_kg)) ? `${number.format(Number(leg.baggage_kg))} کیلوگرم` : null}
     origin={{ city: leg.origin, code: leg.origin_airport?.code, airport: detailed ? leg.origin_airport?.name : null, time: flightTime.format(departure), dateTime: leg.departure }}
     destination={{ city: leg.destination, code: leg.destination_airport?.code, airport: detailed ? leg.destination_airport?.name : null, time: minutes > 0 ? flightTime.format(arrival) : "—", dateTime: leg.arrival, date: date !== arrivalDate ? arrivalDate : undefined }}
   />;
