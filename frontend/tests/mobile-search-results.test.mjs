@@ -36,7 +36,8 @@ async function tourPage(params = {}, fail = false, many = false) {
   const page = load("app/(public)/tours/page.tsx", {
     "@/lib/travel-search": search, "@/lib/tour-departure-availability": availability,
     "@/lib/tour-search-rooms": roomSelection,
-    "./departures/catalog": { getDepartures: async () => [], hotelImages: () => [] },
+    "./departures/catalog": { getDepartures: async () => [], getTourDestinations: async () => [] },
+    "@/lib/dated-tour-catalog": load("lib/dated-tour-catalog.ts", { "@/lib/currency": currency }),
     "@/lib/currency": currency, "@/lib/persian-date": { formatPersianDate: value => value },
     "@/lib/country-name": { normalizeCountryName: value => value, createCountryImageMap: () => new Map() },
     "@/components/content/tour-result-row": { TourResultRow: child },

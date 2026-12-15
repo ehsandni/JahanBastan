@@ -1,3 +1,4 @@
+import { normalizePlace } from "@/lib/dated-tour-catalog";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { isTourDepartureBookable, tourReturnDate, type TourDepartureAvailability } from "@/lib/tour-departure-availability";
 
@@ -8,8 +9,8 @@ type NativeFlight = { departureDate: string | null; returnDate: string | null; a
 type Tour = { slug: string; destination?: { title: string }; departureDate: string | null; returnDate: string | null };
 type TourDeparture = TourDepartureAvailability & { departureDate: string | null; returnDate: string | null; nights?: number | null };
 type DatedTour = {
-  startsOn: string;
-  endsOn: string;
+  startsOn: string | null;
+  endsOn: string | null;
   remainingCapacity: number | null;
   salesStopped: boolean;
   previewOnly: boolean;
@@ -24,10 +25,6 @@ function flightDay(timestamp: string) {
   if (!Number.isFinite(date.getTime())) return null;
   const parts = Object.fromEntries(tehran.formatToParts(date).map(({ type, value }) => [type, value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
-}
-
-function normalize(value: string) {
-  return value.trim().toLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/آ/g, "ا");
 }
 
 const hasSeats = (count: number | null) => count == null || count > 0;
@@ -119,13 +116,13 @@ export async function loadRouteCalendarDates(
     }));
   }
 
-  const city = normalize(destinationLabel || tours[0]?.destination?.title || destination);
+  const city = normalizePlace(destinationLabel || tours[0]?.destination?.title || destination);
   for (const tour of datedTours) {
-    if (tour.salesStopped || tour.previewOnly || !hasSeats(tour.remainingCapacity) || normalize(tour.outbound.originName) !== normalize(origin)) continue;
+    if (tour.salesStopped || tour.previewOnly || !hasSeats(tour.remainingCapacity) || normalizePlace(tour.outbound.originName) !== normalizePlace(origin)) continue;
     const places = tour.hotels.flatMap(hotel => hotel.city ? [hotel.city] : []);
-    if (country && !places.some(place => normalize(place.country.name) === normalize(country))) continue;
-    if (singleDestination && ![tour.outbound.destinationName, ...places.map(place => place.name)].some(name => normalize(name) === city)) continue;
-    addTourDate(tour.startsOn.slice(0, 10), tour.endsOn.slice(0, 10));
+    if (country && !places.some(place => normalizePlace(place.country.name) === normalizePlace(country))) continue;
+    if (singleDestination && ![tour.outbound.destinationName, ...places.map(place => place.name)].some(name => normalizePlace(name) === city)) continue;
+    addTourDate(tour.startsOn?.slice(0, 10) ?? null, tour.endsOn?.slice(0, 10) ?? null);
   }
   return dates;
 }

@@ -11,9 +11,14 @@ import { formatPersianDate } from "@/lib/persian-date";
 import { ArrowLeftIcon, CalendarIcon, PlaneIcon } from "@/components/layout/site-icons";
 import styles from "./catalog-layout.module.css";
 
+import type { DatedRange } from "@/lib/dated-tour-catalog";
+
 type Range = {
+  id?: string;
+  airline?: string | null;
   departureId?: number;
-  departureDate: string;
+  departureDate: string | null;
+  periodLabel?: string | null;
   returnDate: string | null;
   nights?: number | null;
   price: string | null;
@@ -24,6 +29,7 @@ export function TourResultDates({
   href,
   slug,
   fallback,
+  datedRanges,
   summaryContent,
   mobileCountry = false,
   airline = "",
@@ -33,6 +39,7 @@ export function TourResultDates({
   href: string;
   slug: string | null;
   fallback: Range | null;
+  datedRanges?: DatedRange[];
   summaryContent: ReactNode;
   mobileCountry?: boolean;
   airline?: string;
@@ -66,7 +73,7 @@ export function TourResultDates({
     }
   }
 
-  const visible = slug ? (ranges ?? []).filter(range => !matchingDepartureIds || (range.departureId != null && matchingDepartureIds.includes(range.departureId))) : fallback ? [fallback] : [];
+  const visible: Range[] = slug ? (ranges ?? []).filter(range => !matchingDepartureIds || (range.departureId != null && matchingDepartureIds.includes(range.departureId))) : datedRanges ?? (fallback ? [fallback] : []);
   return (
     <details className={styles.dateDisclosure} onToggle={(event) => {
       if (event.currentTarget.open) void loadDates();
@@ -91,25 +98,32 @@ export function TourResultDates({
           <ul className={styles.dateRanges}>
             {visible.map((range) => {
               const query = range.departureId ? `?departureId=${range.departureId}` : "";
-              const rangeHref = slug ? `${href}${query}` : href;
+              const rangeHref = range.id ? `/tours/departures/${encodeURIComponent(range.id)}/` : slug ? `${href}${query}` : href;
               const nights = getNightCount(range);
               const logo = range.airlineLogoImageId ? `${PUBLIC_API_BASE_URL}/media/${range.airlineLogoImageId}` : airlineLogoUrl;
               return (
-                <li key={range.departureId ?? range.departureDate}>
+                <li key={range.id ?? range.departureId ?? range.departureDate}>
                   <Link className={styles.dateRange} href={rangeHref} prefetch={false}>
                     {mobileCountry && <div className={styles.mobileDateHeader}>
-                      <span className={styles.dateAirline} title={airline}>{logo ? <Image unoptimized src={logo} width={32} height={32} alt={airline ? `لوگوی ${airline}` : "ایرلاین"} /> : <PlaneIcon width={24} height={24} aria-hidden="true" />}</span>
+                      <span className={styles.dateAirline} title={range.airline ?? airline}>{logo ? <Image unoptimized src={logo} width={32} height={32} alt={airline ? `لوگوی ${airline}` : "ایرلاین"} /> : <PlaneIcon width={24} height={24} aria-hidden="true" />}</span>
                       {nights !== null && <span className={styles.dateNights}><CalendarIcon width={16} height={16} aria-hidden="true" />{nights.toLocaleString("fa-IR")} شب</span>}
                     </div>}
-                    <div className={styles.datePoint}>
-                      <span>رفت</span>
-                      <TourRangeDate value={range.departureDate} mobileCountry={mobileCountry} />
-                    </div>
-                    <span className={styles.dateArrow} aria-hidden="true">←</span>
-                    <div className={styles.datePoint}>
-                      <span>برگشت</span>
-                      {range.returnDate ? <TourRangeDate value={range.returnDate} mobileCountry={mobileCountry} /> : <strong>—</strong>}
-                    </div>
+                    {range.departureDate && range.returnDate ? <>
+                      <div className={styles.datePoint}>
+                        <span>رفت</span>
+                        <TourRangeDate value={range.departureDate} mobileCountry={mobileCountry} />
+                      </div>
+                      <span className={styles.dateArrow} aria-hidden="true">←</span>
+                      <div className={styles.datePoint}>
+                        <span>برگشت</span>
+                        <TourRangeDate value={range.returnDate} mobileCountry={mobileCountry} />
+                      </div>
+                    </> : <div className={styles.datePoint} style={{ gridColumn: "1 / -1" }}>
+                      {range.departureDate
+                        ? <><span>رفت</span><TourRangeDate value={range.departureDate} mobileCountry={mobileCountry} /></>
+                        : range.periodLabel ? <><span>ماه‌های برگزاری</span><strong>{range.periodLabel}</strong></>
+                          : <strong>استعلام تاریخ سفر</strong>}
+                    </div>}
                     <div className={styles.dateCardFooter}>
                       {nights !== null && <span className={styles.dateNights}><CalendarIcon aria-hidden="true" className="size-3.5" />{nights.toLocaleString("fa-IR")} شب</span>}
                       <span className={styles.dateRangePrice}>{range.price ? <><small>شروع قیمت<span className={styles.dateMobileLabel}> از</span></small> <strong>{range.price}</strong></> : <strong>استعلام قیمت</strong>}</span>
@@ -135,7 +149,7 @@ function TourRangeDate({ value, mobileCountry }: { value: string; mobileCountry:
 
 function getNightCount(range: Range) {
   if (typeof range.nights === "number" && Number.isInteger(range.nights) && range.nights >= 0) return range.nights;
-  if (!range.returnDate) return null;
+  if (!range.departureDate || !range.returnDate) return null;
   const nights = (Date.parse(range.returnDate) - Date.parse(range.departureDate)) / 86400000;
   return Number.isInteger(nights) && nights >= 0 ? nights : null;
 }

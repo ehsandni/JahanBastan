@@ -1,3 +1,5 @@
+import { getDepartures } from "../../tours/departures/catalog";
+import { datedTourCards, sellable, tourPlaces } from "@/lib/dated-tour-catalog";
 import { cache } from "react";
 import { DestinationHeroGallery } from "@/components/content/destination-hero-gallery";
 import type { Metadata } from "next";
@@ -38,7 +40,10 @@ type Destination = {
   galleryImageIds: number[];
 };
 type RelatedTour = {
-  id: number;
+  periodLabel?: string | null;
+  id: number | string;
+  imageUrl?: string;
+  displayPrice?: string | null;
   slug: string;
   title: string;
   durationDays: number | null;
@@ -88,7 +93,7 @@ export default async function DestinationPage({ params }: Props) {
   const tourQuery = new URLSearchParams(destinationQuery);
   tourQuery.set("sort", "featured");
 
-  const [item, tourPayload, hotelPayload, countryPayload] = await Promise.all([
+  const [item, nativeTours, hotelPayload, countryPayload, departures] = await Promise.all([
     readDestination(slug).catch(() => null),
     apiGet<{ items: RelatedTour[] }>(`/tours?${tourQuery}`, {
       cache: "no-store",
@@ -97,8 +102,12 @@ export default async function DestinationPage({ params }: Props) {
       cache: "no-store",
     }).catch(() => ({ items: [] })),
     apiGet<{ items: Country[] }>("/countries", { cache: "no-store" }).catch(() => ({ items: [] })),
+    getDepartures().catch(() => []),
   ]);
   if (!item) notFound();
+  const city = { ...item, slug };
+  const related = departures.filter(tour => sellable(tour) && tourPlaces(tour, [city]).some(place => place.slug === slug));
+  const tourPayload = { items: [...nativeTours.items, ...datedTourCards(related, [city])].slice(0, 3) as RelatedTour[] };
   const countryFlagImageId = findCountryImageId(countryPayload.items, item.country);
 
   return (
@@ -208,7 +217,7 @@ export default async function DestinationPage({ params }: Props) {
               {tourPayload.items.map((tour) => (
                 <TourListingCard
                   mobileFlightIcon
-                  key={tour.id}
+                  key={tour.slug}
                   id={tour.id}
                     slug={tour.slug}
                   title={tour.title}
@@ -218,22 +227,22 @@ export default async function DestinationPage({ params }: Props) {
                   departureDate={
                     tour.departureDate
                       ? formatPersianDate(tour.departureDate)
-                      : null
+                      : tour.periodLabel ?? null
                   }
                   durationDays={tour.durationDays}
                   transportation={tour.transportation}
-                  price={
+                  price={tour.displayPrice ?? (
                     tour.priceAmount
                       ? formatCurrency(tour.priceAmount, tour.currency)
                       : "استعلام قیمت"
-                  }
+                  )}
                   summary={tour.summary}
                   featured={tour.isFeatured}
-                  imageUrl={
+                  imageUrl={tour.imageUrl ?? (
                     tour.imageId
                       ? `${PUBLIC_API_BASE_URL}/media/${tour.imageId}`
                       : null
-                  }
+                  )}
                 />
               ))}
             </div>

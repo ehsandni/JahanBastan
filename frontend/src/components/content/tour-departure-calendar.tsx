@@ -6,7 +6,7 @@ import { isTourDepartureBookable, type TourDepartureAvailability } from "@/lib/t
 import mobileStyles from "./tour-mobile-detail.module.css";
 
 export type TourDepartureCalendarItem = TourDepartureAvailability & {
-  id: number;
+  id: number | string;
   label: string;
   departureDate: string | null;
   flightDetails?: ReactNode;
@@ -14,7 +14,7 @@ export type TourDepartureCalendarItem = TourDepartureAvailability & {
 
 export function TourDepartureCalendar({ departures, initialDepartureId }: {
   departures: TourDepartureCalendarItem[];
-  initialDepartureId?: number;
+  initialDepartureId?: number | string;
 }) {
   const [selectedId, setSelectedId] = useState(initialDepartureId);
   const dates = [...departures].filter(item => item.departureDate || item.flightDetails)

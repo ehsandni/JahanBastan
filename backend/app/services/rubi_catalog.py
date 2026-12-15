@@ -384,6 +384,7 @@ class TourProfileDetails(BaseModel):
 
 class PublicTourHotel(CatalogHotel):
     profileSlug: str | None = None
+    profileImageIds: list[int] = Field(default_factory=list)
 
 
 class PublicDatedTour(BaseModel):

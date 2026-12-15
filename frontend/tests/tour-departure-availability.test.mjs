@@ -38,6 +38,7 @@ function componentHarness() {
     const modules = { react, "react/jsx-runtime": jsxRuntime };
     const requireModule = (name) => {
       if (name in modules) return modules[name];
+      if (name === "./tour-hotel-controls") return load("components/content/tour-hotel-controls.tsx");
       if (name === "./tour-price-breakdown") return load("components/content/tour-price-breakdown.tsx");
       if (["@/lib/tour-departure-availability", "@/lib/currency-conversion", "@/lib/currency", "@/lib/persian-date"].includes(name)) {
         return load(`${name.slice(2)}.ts`);
@@ -56,7 +57,9 @@ function componentHarness() {
     render(Component, props, reset = false) {
       cursor = 0;
       if (reset) states = [];
-      return Component(props);
+      const tree = Component(props);
+      // Render the shared filter shell too, so its status and room list are exercised.
+      return tree.type?.name === "TourHotelResults" ? tree.type(tree.props) : tree;
     },
   };
 }

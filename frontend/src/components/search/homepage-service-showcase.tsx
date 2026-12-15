@@ -29,10 +29,11 @@ export type ShowcaseCard = {
   stars?: number;
   transport?: { flightLegs?: FlightTimelineLeg[]; carrier: string | null; logoUrl: string | null; travelClass: string | null; hours: string | null };
 };
-export type ShowcasePanel = { title: string; eyebrow: string; description: string; href: string; action: string; tiles: ShowcaseCard[]; recommendations: ShowcaseCard[] };
+export type FlightRouteOffer = Pick<ShowcaseCard, "href" | "route">;
+export type ShowcasePanel = { flightRoutes?: FlightRouteOffer[]; title: string; eyebrow: string; description: string; href: string; action: string; tiles: ShowcaseCard[]; recommendations: ShowcaseCard[] };
 function ShowcaseImage({ src, sizes }: { src: string | null; sizes: string }) {
   const [failed, setFailed] = useState(false);
-  return src && !failed ? <Image src={src} alt="" fill sizes={sizes} onError={() => setFailed(true)} /> : <div className={styles.noImage} />;
+  return src && !failed ? <Image unoptimized={src.startsWith("https://")} src={src} alt="" fill sizes={sizes} onError={() => setFailed(true)} /> : <div className={styles.noImage} />;
 }
 function CountryCard({ country }: { country: ShowcaseCard }) {
   return (
@@ -126,14 +127,14 @@ function TransportShowcase({ kind, panel }: { kind: keyof typeof transportKinds;
 
   return (
     <section className={transportStyles.section} data-service-showcase={kind} aria-labelledby="homepage-transport-title">
-      {kind === "flight" && <MobileFlightRoutes cards={cards} />}
+      {kind === "flight" && <MobileFlightRoutes cards={panel.flightRoutes ?? cards} />}
       <div className={kind === "flight" ? transportStyles.desktopFlight : undefined}>
       <header className={transportStyles.header}>
         <h2 id="homepage-transport-title">{title}</h2>
         <Link href={panel.href}>{panel.action} <span aria-hidden="true">←</span></Link>
       </header>
       {cards.length ? (
-        <ul key={kind} data-service-row="" className={transportStyles.grid} aria-label={title}>
+        <ul key={`cards-${kind}`} data-service-row="" className={transportStyles.grid} aria-label={title}>
           {cards.map((card) => (
             <li key={card.id}>
               {kind === "flight" && <MobileFlightPreview card={card} />}
@@ -164,7 +165,7 @@ function TransportShowcase({ kind, panel }: { kind: keyof typeof transportKinds;
         </ul>
       ) : <p className={transportStyles.empty}>فعلاً بلیتی برای نمایش موجود نیست.</p>}
       {panel.tiles.length > 0 && (
-        <details className={transportStyles.countries} key={kind}>
+        <details className={transportStyles.countries} key={`countries-${kind}`}>
           <summary>مرور بر اساس کشور</summary>
           <ul>
             {panel.tiles.map((country) => <li key={country.id}><Link prefetch={false} href={country.href}>{country.title}</Link></li>)}

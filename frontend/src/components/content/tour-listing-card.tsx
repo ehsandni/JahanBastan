@@ -5,7 +5,7 @@ import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { ClockIcon, LocationIcon, PlaneIcon, SuitcaseIcon } from "@/components/layout/site-icons";
 
 type TourListingCardProps = {
-  id: number;
+  id: number | string;
   slug: string;
   title: string;
   destination: string;
@@ -43,7 +43,7 @@ export function TourListingCard({
   return (
     <article data-tour-id={id} className={`catalog-card ${large ? "" : "catalog-card--compact"} group relative border border-border bg-white shadow-[0_12px_32px_rgba(1,37,105,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(1,37,105,0.14)] ${featured ? "border-brand ring-1 ring-brand/10" : "border-slate-200"}`}>
       <Link className="catalog-card__media relative block overflow-hidden bg-brand" href={href}>
-        {imageUrl ? <Image alt={title} className="object-cover transition duration-500 group-hover:scale-105" fill sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 33vw" src={imageUrl} /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_12%,#8eb8ff_0,transparent_28%),linear-gradient(135deg,#012569,#174891)]" />}
+        {imageUrl ? <Image unoptimized={imageUrl.startsWith("https://")} alt={title} className="object-cover transition duration-500 group-hover:scale-105" fill sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 33vw" src={imageUrl} /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_12%,#8eb8ff_0,transparent_28%),linear-gradient(135deg,#012569,#174891)]" />}
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-brand/70 to-transparent" />
         <div className="absolute inset-x-2 top-2 flex flex-wrap justify-between gap-2"><span className="rounded-md bg-brand/90 px-2 py-1 text-[10px] font-black text-white backdrop-blur">{directFlight ? "پرواز مستقیم" : transportation || "تور منتخب"}</span><div className="flex gap-1">{lastMinute ? <span className="rounded-md bg-accent-strong px-2 py-1 text-[10px] font-black text-white">لحظه‌آخری</span> : null}{badgeLabel ? <span className="rounded-md bg-accent-strong px-2 py-1 text-[10px] font-black text-white">{badgeLabel}</span> : featured && !lastMinute ? <span className="rounded-md bg-accent-strong px-2 py-1 text-[10px] font-black text-white">ویژه</span> : null}</div></div>
         {hotelStars ? <span className="absolute bottom-2 right-2 rounded-md bg-white/95 px-2 py-1 text-[10px] font-black text-brand">هتل {hotelStars.toLocaleString("fa-IR")} ستاره</span> : null}

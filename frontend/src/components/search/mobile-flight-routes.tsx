@@ -3,19 +3,19 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/currency";
-import type { ShowcaseCard } from "./homepage-service-showcase";
+import type { FlightRouteOffer } from "./homepage-service-showcase";
 import styles from "./mobile-flight-routes.module.css";
 
-function amountOf(card: ShowcaseCard): number {
+function amountOf(card: FlightRouteOffer): number {
   const amount = card.route?.amount;
   if (!amount?.trim()) return Infinity;
   const numeric = Number(amount);
   return Number.isFinite(numeric) && numeric >= 0 ? numeric : Infinity;
 }
 
-export function MobileFlightRoutes({ cards }: { cards: ShowcaseCard[] }) {
+export function MobileFlightRoutes({ cards }: { cards: FlightRouteOffer[] }) {
   const [filter, setFilter] = useState("all");
-  const routes = new Map<string, ShowcaseCard>();
+  const routes = new Map<string, FlightRouteOffer>();
   for (const card of cards) {
     const route = card.route;
     if (!route) continue;

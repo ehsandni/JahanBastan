@@ -3,22 +3,21 @@
 import { useState } from "react";
 
 import { useTourPackageHref } from "./use-tour-package-href";
-import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import styles from "./tour-actions.module.css";
 
 export function TourActions({
   initialDepartureId,
   showBookingAction,
-  slug,
+  downloadHref,
   title,
 }: {
   initialDepartureId?: number;
   showBookingAction: boolean;
-  slug: string;
+  downloadHref?: string;
   title: string;
 }) {
   const [message, setMessage] = useState("");
-  const packageUrl = useTourPackageHref(`${PUBLIC_API_BASE_URL}/tours/${encodeURIComponent(slug)}/package.pdf`, initialDepartureId);
+  const packageUrl = useTourPackageHref(downloadHref, initialDepartureId);
 
   async function share() {
     const data = { title, text: `مشاهده ${title}`, url: window.location.href };
@@ -32,13 +31,13 @@ export function TourActions({
 
   return (
     <div className={`${styles.actions} grid max-w-sm grid-cols-2 gap-2`}>
-      <a
+      {packageUrl && <a
         className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-white/40 bg-white/90 px-3 py-2 text-center text-sm font-bold text-brand shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         href={packageUrl}
       >
         <svg className={styles.icon} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>
         <span className={styles.desktopLabel}>دانلود PDF پکیج</span><span className={styles.mobileLabel}>دریافت برنامه تور (PDF)</span>
-      </a>
+      </a>}
       <button
         className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-white/40 bg-white/90 px-3 py-2 text-center text-sm font-bold text-brand shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         onClick={share}

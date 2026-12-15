@@ -6,12 +6,19 @@ import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
+const pagination = { exports: {} };
+const paginationSource = readFileSync(new URL("../src/lib/api/load-all-pages.ts", import.meta.url), "utf8");
+runInNewContext(ts.transpileModule(paginationSource, {
+  compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
+}).outputText, { module: pagination, exports: pagination.exports });
+
 async function render(kind, country, extra = {}) {
   const calls = [];
   const item = { id: 1, title: "Published ticket", slug: "ticket", country, serviceType: kind, origin: "Tehran", destinationName: "Istanbul", tripType: "one_way", imageId: null, basePrice: "1000", currency: "IRT" };
   const component = ({ children }) => jsx.jsx("div", { children });
   const modules = {
     "react/jsx-runtime": jsx,
+    "@/lib/api/load-all-pages": pagination.exports,
     "next/navigation": { redirect: () => assert.fail("unexpected redirect") },
     "next/image": { default: () => null },
     "next/link": { default: ({ children, href }) => jsx.jsx("a", { children, href }) },
@@ -19,6 +26,7 @@ async function render(kind, country, extra = {}) {
     "@/lib/api/public-settings": { getPublicSettings: async () => ({ socialLinks: {} }) },
     "@/lib/api/client": { PUBLIC_API_BASE_URL: "/api", apiGet: async (url) => {
       calls.push(url);
+      if (url.startsWith("/erp/flight-rates")) return [];
       if (url === "/settings") return { socialLinks: {} };
       if (url === "/countries") return { items: [{ name: country, imageId: null }] };
       if (url.startsWith("/destinations")) return { items: [{ title: "Istanbul", country, slug: "istanbul" }] };

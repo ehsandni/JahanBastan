@@ -1,29 +1,42 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { DeparturePicker } from "@/components/content/departure-picker";
-import type { Departure } from "./catalog";
+import { SiteSelect } from "@/components/ui/site-select";
+import { formatPersianDate } from "@/lib/persian-date";
 
-export function AvinaDeparturePicker({ tours, selected }: { tours: Departure[]; selected: Departure }) {
+type DateChoice = { id: string; start: string | null; end: string | null; months: string | null; nights: number | null; carrier: string; time?: string | null; hasHotels: boolean };
+
+export function AvinaDeparturePicker({ dates, selected, mobile }: {
+  dates: DateChoice[];
+  selected: string;
+  mobile?: boolean;
+}) {
   const router = useRouter();
-  const options = tours.map((tour, id) => {
-    const prices = tour.rates.filter(rate => rate.kind === "double" || rate.kind === "single")
-      .map(rate => rate.total).filter(parts => parts.length === 1).map(parts => parts[0]);
-    const currency = prices[0]?.currencyCode || "IRR";
-    const amounts = prices.filter(price => price.currencyCode === currency)
-      .map(price => Number(price.amount)).filter(amount => Number.isFinite(amount) && amount > 0);
+  const periods = new Map<string, number>();
+  for (const { start, end } of dates) {
+    const key = start + ":" + end;
+    periods.set(key, (periods.get(key) ?? 0) + 1);
+  }
+  const options = dates.map(date => {
+    const start = date.start ? formatPersianDate(date.start).split(" ").slice(0, 2).join(" ") : date.months;
+    const duration = date.nights !== null ? date.nights.toLocaleString("fa-IR") + " شب" : "";
+    const sameDay = (periods.get(date.start + ":" + date.end) ?? 0) > 1;
     return {
-      id, departureDate: tour.startsOn, label: tour.title, currency,
-      nights: Math.round((Date.parse(tour.endsOn) - Date.parse(tour.startsOn)) / 86400000),
-      priceAmount: amounts.length ? String(Math.min(...amounts)) : null,
+      value: date.id,
+      label: [[start, duration].filter(Boolean).join("، ") || "استعلام تاریخ", sameDay && date.carrier, sameDay && date.time].filter(Boolean).join(" · "),
     };
   });
-  const current = options[tours.findIndex(tour => tour.startsOn === selected.startsOn && tour.endsOn === selected.endsOn)];
-  return <div className="space-y-3">
-    <aside className="rounded-2xl border border-border bg-white p-3 text-center">
-      <h2 className="font-black text-brand">روزهای برگزاری تور</h2>
-      <DeparturePicker plain options={options} selected={current} available={() => true}
-        onSelect={id => router.push(`/tours/departures/${encodeURIComponent(tours[id].id)}/#${tours[id].hotels.length ? "tour-booking" : "tour-dates"}`)} />
-    </aside>
+  return <div className="mt-2 grid gap-1.5 text-xs font-bold text-brand">
+    <span>تاریخ برگزاری</span>
+    <SiteSelect ariaLabel="تاریخ برگزاری" compactMenu className="h-10! min-h-10! rounded-lg! text-sm!"
+      id={mobile ? "tour-mobile-departure-select" : "tour-departure-select"}
+      options={options} value={selected}
+      onValueChange={value => {
+        const date = dates.find(option => option.id === value);
+        if (!date || date.id === selected) return;
+        const anchor = date.hasHotels ? mobile ? "tour-mobile-hotels" : "tour-booking" : "tour-dates";
+        router.push(`/tours/departures/${encodeURIComponent(date.id)}/#${anchor}`);
+      }}
+    />
   </div>;
 }

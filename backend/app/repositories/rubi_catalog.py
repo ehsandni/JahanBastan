@@ -5,11 +5,12 @@ from datetime import UTC, datetime
 from sqlalchemy import or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.content import Destination, Hotel
+from app.models.content import Destination, Hotel, HotelImage
 from app.services.rubi_catalog import (
     Catalog,
     PublicDatedTour,
     PublicFlight,
+    PublicTourHotel,
     catalog_logo_png,
     public_flights,
 )
@@ -177,11 +178,13 @@ async def attach_hotel_profiles(
     profiles = (
         await session.execute(
             select(
+                Hotel.id,
+                Hotel.image_id,
                 Hotel.slug,
                 Hotel.hotel_code,
                 Hotel.avina_identification_code,
                 Hotel.name,
-                Hotel.avina_profile,
+                Hotel.avina_profile["englishName"].as_string().label("english_name"),
                 Destination.city,
                 Destination.title,
                 Destination.country,
@@ -203,27 +206,53 @@ async def attach_hotel_profiles(
     def normalized(value: str | None) -> str:
         return "".join(c for c in (value or "").casefold() if c.isalnum())
 
+    by_code: dict[str, set[int]] = {}
+    by_place: dict[tuple[str, str, str], set[int]] = {}
+    profiles_by_id = {profile.id: profile for profile in profiles}
+    for profile in profiles:
+        for code in (profile.hotel_code, profile.avina_identification_code):
+            if code:
+                by_code.setdefault(code, set()).add(profile.id)
+        for city in (profile.city, profile.title):
+            for name in (profile.name, profile.english_name, profile.slug):
+                key = normalized(name)
+                if city and key:
+                    location = (profile.country, city, key)
+                    by_place.setdefault(location, set()).add(profile.id)
+
+    linked: dict[int, list[PublicTourHotel]] = {}
     for hotel in hotels:
-        names = {normalized(n) for n in (hotel.name, hotel.englishName) if n}
-        matches = {
-            p.slug
-            for p in profiles
-            if (
-                hotel.identificationCode in (p.hotel_code, p.avina_identification_code)
-                if hotel.identificationCode
-                else hotel.city
-                and hotel.city.name in (p.city, p.title)
-                and hotel.city.country.name == p.country
-                and names.intersection(
-                    {
-                        normalized(p.name),
-                        normalized((p.avina_profile or {}).get("englishName")),
-                        normalized(p.slug),
-                    }
-                )
-            )
-        }
-        hotel.profileSlug = matches.pop() if len(matches) == 1 else None
+        matches: set[int] = set()
+        if hotel.identificationCode:
+            matches.update(by_code.get(hotel.identificationCode, ()))
+        elif hotel.city:
+            for name in (hotel.name, hotel.englishName):
+                location = (hotel.city.country.name, hotel.city.name, normalized(name))
+                matches.update(by_place.get(location, ()))
+
+        hotel.profileSlug = None
+        hotel.profileImageIds = []
+        if len(matches) == 1:
+            profile = profiles_by_id[matches.pop()]
+            hotel.profileSlug = profile.slug
+            linked.setdefault(profile.id, []).append(hotel)
+            if profile.image_id:
+                hotel.profileImageIds.append(profile.image_id)
+
+    if not linked:
+        return
+
+    # Six gallery slots at most per published profile. A single projected read
+    # covers all dates and rooms on this page, including repeated hotel ids.
+    gallery = await session.execute(
+        select(HotelImage.hotel_id, HotelImage.image_id)
+        .where(HotelImage.hotel_id.in_(linked.keys()))
+        .order_by(HotelImage.hotel_id, HotelImage.display_order)
+    )
+    for hotel_id, image_id in gallery.all():
+        for hotel in linked[hotel_id]:
+            if image_id not in hotel.profileImageIds:
+                hotel.profileImageIds.append(image_id)
 
 
 def floating_departure(row: dict, choice: dict) -> PublicDatedTour:

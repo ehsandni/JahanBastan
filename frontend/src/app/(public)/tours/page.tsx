@@ -1,5 +1,6 @@
 import { FooterNewsletter } from "@/components/layout/footer-newsletter";
-import { getDepartures, hotelImages } from "./departures/catalog";
+import { getDepartures, getTourDestinations } from "./departures/catalog";
+import { datedTourCards, matchesTravelMonths, normalizePlace, tourPlaces, withTourOptions, type DatedRange } from "@/lib/dated-tour-catalog";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -43,7 +44,9 @@ type ApiTour = {
   departureDate: string | null;
   returnDate?: string | null;
   priceAmount: string | null;
-  displayPrice?: string;
+  displayPrice?: string | null;
+  datedRanges?: DatedRange[];
+  periodLabel?: string | null;
   currency: string | null;
   transportation: string | null;
   airlineName: string | null;
@@ -144,48 +147,45 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
     apiParams.set("offset", "0");
   }
 
-  const [nativePage, options, countries, destinations, departures] = await Promise.all([
+  const [nativePage, nativeOptions, countries, directory, departures] = await Promise.all([
     apiGet<{ items: ApiTour[]; total: number }>(`/tours?${apiParams}`, { cache: "no-store" })
       .catch(error => { if (mobileSearch) throw error; return { items: [], total: 0 }; }),
     apiGet<FilterOptions>("/tours/filter-options", { cache: "no-store" })
       .catch(() => ({ destinations: [], origins: [], tourTypes: [], transportations: [], airlines: [], hotelStars: [] })),
     apiGet<{ items: CountryFlag[] }>("/countries", { cache: "no-store" })
       .catch(() => ({ items: [] })),
-    apiGet<{ items: { slug: string; title: string; country: string; imageId?: number | null }[] }>("/destinations?pageSize=100", { cache: "no-store" }).catch(() => ({ items: [] })),
+    getTourDestinations().then(items => ({ items })).catch(() => ({ items: [] })),
     getDepartures().catch(error => { if (mobileSearch) throw error; return []; }),
   ]);
-  const selected = destinations.items.find(city => city.slug === destination);
-  const normalize = (name?: string) => (name || "").trim().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/آ/g,"ا").toLowerCase();
-  const external: ApiTour[] = [];
-  for (const tour of departures) {
-    const city = tour.outbound.destinationName;
-    const places = tour.hotels.flatMap(h => h.city ? [h.city] : []);
-    const names = [city, ...places.map(place => place.name)];
-    if (destination && !names.some(name => normalize(name) === normalize(selected?.title || destination))) continue;
-    if (country && !places.some(place => normalize(place.country.name) === normalize(country)) && !destinations.items.some(place => normalize(place.country) === normalize(country) && normalize(place.title) === normalize(city))) continue;
-    if (search && ![tour.title,...names].some(name => normalize(name).includes(normalize(search)))) continue;
-    if (departure && normalize(departure) !== normalize(tour.outbound.originName)) continue;
-    const date = tour.startsOn.slice(0,10);
-    if (mobileSearch ? !matchesTourDates(date, tour.endsOn.slice(0,10), mobileDates) : (departureFrom && date < departureFrom) || (departureTo && date > departureTo)) continue;
-    if (mobileSearch && (tour.salesStopped || tour.previewOnly || !hasPassengerCapacity(tour.remainingCapacity, mobileDates.passengers))) continue;
-    if (passengerCount && (tour.salesStopped || tour.previewOnly || (tour.remainingCapacity !== null && tour.remainingCapacity < Number(passengerCount)))) continue;
-    const offers = tour.rates.filter(rate => rate.kind === "double").map(rate => rate.total);
-    const comparable = offers.length > 0 && offers.every(parts => parts.length === 1 && parts[0].currencyCode === offers[0][0]?.currencyCode);
-    const price = comparable ? Math.min(...offers.map(parts => Number(parts[0].amount))) : null;
-    const formattedOffers = new Set(offers.filter((parts) => parts.length).map((parts) =>
-      parts.map(({ amount, currencyCode }) => formatCurrency(String(amount), currencyCode)).join(" + "),
-    ));
-    const displayPrice = formattedOffers.size === 1 ? [...formattedOffers][0] : undefined;
-    external.push({
-      id:tour.id, slug:"departures/"+tour.id, title:tour.title, summary:tour.details?.summary || tour.description || null,
-      imageId:null, imageUrl:normalize(city) === normalize("دبی") ? "/images/dubai-tour-cover.webp" : tour.hotels.flatMap(hotelImages)[0], destination:{title:city,country:places[0]?.country.name || ""},
-      durationDays:Math.round((Date.parse(tour.endsOn)-Date.parse(tour.startsOn))/86400000)+1,
-      departureDate:date, origin:tour.outbound.originName, priceAmount:price === null ? null : String(price), displayPrice,
-      returnDate:tour.endsOn.slice(0,10),
-      currency:comparable ? offers[0][0].currencyCode : null, airlineName:tour.outbound.carrierName,
-      transportation:"پرواز", tourType:null, hotel:null, badgeLabel:null, isFeatured:false, isDirectFlight:false, isLastMinute:false, isInstallmentAvailable:false,
-    });
+  const listed = departures.filter(tour => !tour.previewOnly);
+  const routes = listed.map(tour => ({ tour, places: tourPlaces(tour, directory.items) }));
+  const placesBySlug = new Map(directory.items.map(place => [place.slug, place]));
+  for (const { places } of routes) {
+    for (const place of places) if (!placesBySlug.has(place.slug)) placesBySlug.set(place.slug, place);
   }
+  const destinations = { items: [...placesBySlug.values()] };
+  const options = {
+    ...nativeOptions,
+    origins: withTourOptions(nativeOptions.origins, listed.map(tour => ({ label: tour.outbound.originName, value: tour.outbound.originName }))),
+    destinations: withTourOptions(nativeOptions.destinations, routes.flatMap(row =>
+      row.places.map(place => ({ label: place.title, value: place.slug })))),
+  };
+  const matches = routes.filter(({ tour, places }) => {
+    const names = [tour.outbound.destinationName, ...places.map(place => place.title)];
+    if (destination && !places.some(place => place.slug === destination) &&
+      !names.some(name => normalizePlace(name) === normalizePlace(destination))) return false;
+    if (country && !places.some(place => normalizePlace(place.country) === normalizePlace(country))) return false;
+    if (search && ![tour.title, ...names].some(name => normalizePlace(name).includes(normalizePlace(search)))) return false;
+    if (departure && normalizePlace(departure) !== normalizePlace(tour.outbound.originName)) return false;
+    const date = tour.startsOn?.slice(0, 10) ?? null;
+    if (!date && tour.monthly) {
+      if (!matchesTravelMonths(tour.monthly, departureFrom, departureTo)) return false;
+    } else if (!matchesTourDates(date, tour.endsOn?.slice(0, 10) ?? null,
+      { ...mobileDates, mode: mobileSearch ? dateMode : "departure-range" })) return false;
+    if ((mobileSearch || passengerCount) && (tour.salesStopped || !hasPassengerCapacity(tour.remainingCapacity, mobileDates.passengers))) return false;
+    return true;
+  });
+  const external: ApiTour[] = datedTourCards(matches.map(row => row.tour), directory.items);
   let payload = nativePage;
   if (!mobileSearch && external.length) {
     const total = nativePage.total + external.length;
@@ -255,13 +255,13 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
   const onlyTour = payload.total === 1 ? payload.items[0] : undefined;
   if (onlyTour && departure && destination && departureFrom && departureTo && requestedPage === 1
     && Number.isInteger(partySize) && partySize >= 1 && partySize <= 20) {
-    if (typeof onlyTour.id === "string") {
+    if (typeof onlyTour.id === "string" && onlyTour.datedRanges?.length === 1) {
       const exact = departures.find(tour => tour.id === onlyTour.id
         && tour.startsOn?.slice(0, 10) === departureFrom && tour.endsOn?.slice(0, 10) === departureTo
         && !tour.previewOnly && !tour.salesStopped
         && (tour.remainingCapacity === null || tour.remainingCapacity >= partySize));
-      if (exact) redirect(`/tours/departures/${encodeURIComponent(exact.id)}/`);
-    } else {
+      if (exact) redirect(`/tours/${onlyTour.slug}/`);
+    } else if (typeof onlyTour.id === "number") {
       const slug = encodeURIComponent(onlyTour.slug);
       const details = await apiGet<{ departures: ExactTourDeparture[]; combinedPackages?: PublicCombinedPackage[] }>(
         `/tours/${slug}`, { cache: "no-store" },
@@ -357,13 +357,13 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
               slug={tour.slug}
               imageUrl={tour.imageUrl || (tour.imageId ? `${PUBLIC_API_BASE_URL}/media/${tour.imageId}` : null)}
               destination={tour.destination?.title ?? "با استعلام"}
-              date={tour.departureDate ? formatPersianDate(tour.departureDate) : "با استعلام"}
+              date={tour.departureDate ? formatPersianDate(tour.departureDate) : tour.periodLabel ?? "با استعلام"}
               duration={tour.durationDays}
               airline={tour.airlineName?.trim() || "با استعلام"}
               airlineLogoUrl={tour.airlineLogoImageId ? `${PUBLIC_API_BASE_URL}/media/${tour.airlineLogoImageId}` : null}
               price={price ?? "استعلام قیمت"}
               countryLayout
-              dateRanges={{ native: !tour.slug.startsWith("departures/"), departure: tour.departureDate, returning: tour.returnDate ?? null, price }}
+              dateRanges={{ native: !tour.datedRanges, datedRanges: tour.datedRanges, departure: tour.departureDate, returning: tour.returnDate ?? null, price }}
               matchingDepartureIds={tour.matchingDepartureIds}
             />;
           }) : <><div className={styles.mobileEmptyResults}><EmptyState title="برای این جست‌وجو توری پیدا نشد" description="مقصد یا تاریخ سفر را تغییر دهید، یا همهٔ تورها را ببینید و سفر بعدی‌تان را انتخاب کنید." action={<Link className={styles.tourEmptyAction} href="/tours/">مشاهدهٔ همهٔ تورها</Link>} /></div><div className={styles.desktopEmptyResults}><EmptyState title="توری با این فیلترها پیدا نشد" description="فیلترها را تغییر دهید یا همه را پاک کنید." action={<Link href="/tours/">همه تورها</Link>} /></div></>}
@@ -374,7 +374,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
     {country && <section className={styles.mobileCountryGuide} aria-label={`راهنمای تورهای ${country}`}>
       <h2>راهنمای انتخاب تور {country}</h2>
       <p>پکیج‌های سفر به {country} را بر اساس مقصد، تاریخ حرکت، مدت اقامت و خدمات مقایسه کنید. برای بررسی هتل‌ها و قیمت هر پکیج، بازه‌های سفر همان تور را باز کنید.</p>
-      <div className={styles.mobileGuideCities}>{destinations.items.filter(city => normalizeCountryName(city.country) === country).map(city => <div key={city.slug}><h3><Link href={`/destinations/${encodeURIComponent(city.slug)}/`}>سفر به {city.title}</Link></h3><p>راهنمای مقصد و اطلاعات سفر به {city.title}</p></div>)}</div>
+      <div className={styles.mobileGuideCities}>{directory.items.filter(city => normalizeCountryName(city.country) === country).map(city => <div key={city.slug}><h3><Link href={`/destinations/${encodeURIComponent(city.slug)}/`}>سفر به {city.title}</Link></h3><p>راهنمای مقصد و اطلاعات سفر به {city.title}</p></div>)}</div>
       <h3>قیمت و خدمات پکیج</h3>
       <p>هنگام مقایسه، ارز قیمت، تاریخ رفت و برگشت، نوع اتاق، هتل و خدمات شامل پکیج را بررسی کنید. مبلغ هر پکیج با ارز خودش نمایش داده می‌شود. ظرفیت و قیمت نهایی پیش از رزرو توسط کارشناسان تأیید می‌شود.</p>
     </section>}

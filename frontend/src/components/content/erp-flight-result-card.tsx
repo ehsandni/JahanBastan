@@ -1,7 +1,9 @@
 "use client";
 
+import { flightCabinLabel } from "@/lib/flight-presentation";
 import { hasDetail } from "@/lib/has-detail";
 import { useEffect, useRef, useState } from "react";
+import { FlightBoardCard } from "./flight-board-card";
 import { FlightRouteCard } from "./flight-route-card";
 
 import type { FlightBuyerContact } from "@/components/passenger-checkout-modal";
@@ -82,7 +84,7 @@ export function FlightTimeline({ leg, label, detailed = false, compact = false }
     label={label} date={date} carrier={leg.carrier}
     logo={leg.carrier_logo_sha256 ? PUBLIC_API_BASE_URL + "/erp/airline-logos/" + leg.carrier_logo_sha256 : undefined}
     flightNumber={leg.service_number}
-    cabin={leg.cabin_class_code === "ECONOMY" ? "اکونومی" : leg.cabin_class_code === "BUSINESS" ? "بیزینس" : leg.cabin_class_code === "FIRST" ? "فرست کلاس" : leg.cabin_class_code}
+    cabin={flightCabinLabel(leg.cabin_class_code)}
     duration={duration}
     baggage={hasDetail(leg.baggage_kg) && Number.isFinite(Number(leg.baggage_kg)) ? `${number.format(Number(leg.baggage_kg))} کیلوگرم` : null}
     origin={{ city: leg.origin, code: leg.origin_airport?.code, airport: detailed ? leg.origin_airport?.name : null, time: flightTime.format(departure), dateTime: leg.departure }}
@@ -105,26 +107,9 @@ export function ErpFlightResultCard({
   const seats = capacities.length ? Math.min(...capacities) : null;
   const soldOut = seats !== null && seats < 1;
   return (
-    <article data-flight-board-card id={selectionAnchor} className="scroll-mt-28 target:ring-2 target:ring-brand overflow-hidden rounded-xl border border-slate-300 bg-white">
-      <div data-flight-card-grid className="grid lg:grid-cols-[minmax(0,1fr)_10.5rem]">
-        <div className="min-w-0 px-3 py-2 sm:px-4">
-          <div data-flight-ticket-title>
-            <h2>{flight.origin} به {flight.destination}</h2>
-            <span>{flight.return_leg ? "رفت‌وبرگشت" : "یک‌طرفه"}</span>
-          </div>
-          <div data-flight-card-legs className="space-y-2">
-            {legs.map((leg, index) => (
-              <FlightTimeline key={leg.product_id} leg={leg} detailed label={index === 0 ? "پرواز رفت" : "پرواز برگشت"} />
-            ))}
-          </div>
-        </div>
-        <aside data-flight-fare className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-brand/10 bg-slate-50 px-3 py-2 lg:flex lg:flex-col lg:justify-center lg:border-s lg:border-t-0">
-          <div className="min-w-0 lg:text-center">
-            <span className="hidden text-xs leading-snug text-muted sm:block">{flight.return_leg ? "نرخ رفت‌وبرگشت یک بزرگسال" : "نرخ یک بزرگسال · یک‌طرفه"}</span><span className="block text-xs text-muted sm:hidden">نرخ هر بزرگسال</span>
-            <strong className="block text-base leading-tight text-brand">{formatCurrency(flight.amount, flight.currency)}</strong>
-          </div>
-          <div className="grid gap-1 text-center lg:w-full">
-            {soldOut ? (
+    <FlightBoardCard id={selectionAnchor} origin={flight.origin} destination={flight.destination}
+      roundTrip={!!flight.return_leg} price={formatCurrency(flight.amount, flight.currency)}
+      action={soldOut ? (
               <button className="min-h-10 rounded-md bg-brand px-3 text-xs font-black text-white opacity-60 lg:w-full lg:text-sm" disabled type="button">
                 ظرفیت تکمیل است
               </button>
@@ -133,11 +118,11 @@ export function ErpFlightResultCard({
                 href={flightCheckoutHref(flight, passengerCounts, resultsSearch)}>
                 انتخاب بلیت
               </a></MobileInquiryAction>
-            )}
-          </div>
-        </aside>
-      </div>
-    </article>
+            )}>
+      {legs.map((leg, index) => (
+        <FlightTimeline key={leg.product_id} leg={leg} detailed label={index === 0 ? "پرواز رفت" : "پرواز برگشت"} />
+      ))}
+    </FlightBoardCard>
   );
 }
 export function ErpFlightCheckoutRecovery() {

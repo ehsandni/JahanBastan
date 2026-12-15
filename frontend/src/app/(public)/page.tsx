@@ -1,3 +1,5 @@
+import { getDepartures, getTourDestinations } from "./tours/departures/catalog";
+import { datedTourCards, withTourOptions, sellable } from "@/lib/dated-tour-catalog";
 import Link from "next/link";
 import { BookIcon } from "@/components/layout/site-icons";
 import type { Metadata } from "next";
@@ -10,10 +12,11 @@ import { HomepagePromos } from "@/components/search/homepage-tour-promos";
 import type { ErpFlightRate } from "@/components/content/erp-flight-result-card";
 import type { TransportSearchOptions } from "@/components/search/travel-search";
 import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
-import { loadAllPages } from "@/lib/api/load-all-pages";
+import { loadAllPages, loadArrayPages } from "@/lib/api/load-all-pages";
 import { getPublicSettings } from "@/lib/api/public-settings";
 import { formatCurrency } from "@/lib/currency";
 import { normalizeCountryName } from "@/lib/country-name";
+import { flightCabinLabel, flightSearchHref } from "@/lib/flight-presentation";
 import { flightDestinationCountries } from "@/lib/flight-destination-country";
 import { formatPersianDate } from "@/lib/persian-date";
 import { toPersianDigits } from "@/lib/persian-number";
@@ -84,6 +87,9 @@ type HomeService = {
   visaType: "tourist" | "business" | "exhibition" | "residency" | "student" | null;
   visaProcessingTime: string | null;
   departureDate: string | null;
+  returnDate: string | null;
+  originAirportCode: string | null;
+  destinationAirportCode: string | null;
   departureTime: string | null;
   arrivalTime: string | null;
   origin: string | null;
@@ -96,7 +102,7 @@ type HomeService = {
   tripType: string | null;
 };
 type HomeHotel = { id: number; name: string; slug: string; starRating: number; guestRating: "excellent" | "good" | "average" | null; summary: string; imageId: number | null; basePrice: string | null; currency: string; destination: { title: string; country: string } };
-type HomeTour = { airlineName?: string | null; airlineLogoImageId?: number | null; id: number; slug: string; title: string; origin: string | null; departureDate: string | null; durationDays: number | null; priceAmount: string | null; currency: string | null; transportation: string | null; hotelName: string | null; summary: string | null; imageId: number | null; isHomeRecommended: boolean; isFeatured: boolean; destination: { title: string; slug: string; country: string } | null; routeDestinations?: Array<{ id: number; title: string; slug: string; country: string; city: string | null }> };
+type HomeTour = { periodLabel?: string | null; imageUrl?: string; displayPrice?: string | null; airlineName?: string | null; airlineLogoImageId?: number | null; id: number | string; slug: string; title: string; origin: string | null; departureDate: string | null; durationDays: number | null; priceAmount: string | null; currency: string | null; transportation: string | null; hotelName: string | null; summary: string | null; imageId: number | null; isHomeRecommended: boolean; isFeatured: boolean; destination: { title: string; slug: string; country: string } | null; routeDestinations?: Array<{ title: string; slug: string; country: string }> };
 type HomeCountry = { id: number; name: string; slug: string; imageId: number | null; displayOrder?: number };
 type Option = { label: string; value: string };
 type FilterOptions = { destinations: Option[]; origins: Option[]; tourTypes: Option[]; transportations: Option[] };
@@ -108,36 +114,21 @@ const tehranClock = new Intl.DateTimeFormat("fa-IR", {
   minute: "2-digit",
   hourCycle: "h23",
 });
-const cabinLabels: Record<string, string> = {
-  ECONOMY: "اکونومی",
-  BUSINESS: "بیزینس",
-  FIRST: "فرست کلاس",
-};
-
 function travelClass(code: string | null, isRoundTrip: boolean) {
-  return [code && (cabinLabels[code] ?? code), isRoundTrip && "رفت‌وبرگشت"].filter(Boolean).join(" · ") || null;
+  return [flightCabinLabel(code), isRoundTrip && "رفت‌وبرگشت"].filter(Boolean).join(" · ") || null;
 }
 
 function flightShowcaseCard(flight: ErpFlightRate, departure: Date): ShowcaseCard {
   const arrival = new Date(flight.arrival);
   const day = tehranDay.format(departure);
-  const query = new URLSearchParams({
-    origin: flight.origin,
-    destination: flight.destination,
-    departureFrom: day,
-    tripType: flight.return_leg ? "round_trip" : "one_way",
-    showResults: "1",
-  });
   const returnDate = flight.return_leg && new Date(flight.return_leg.departure);
-  if (returnDate && Number.isFinite(returnDate.getTime())) {
-    query.set("departureTo", tehranDay.format(returnDate));
-  }
+  const returning = returnDate && Number.isFinite(returnDate.getTime()) ? tehranDay.format(returnDate) : null;
   const departureClock = tehranClock.format(departure);
   return {
     route: { origin: flight.origin, destination: flight.destination, originCode: flight.origin_airport?.code, destinationCode: flight.destination_airport?.code, amount: flight.amount, currency: flight.currency, international: flight.international },
     id: `erp-${flight.product_ids.join("-")}`,
     title: `${flight.origin} به ${flight.destination}`,
-    href: `/services/flights/?${query}`,
+    href: flightSearchHref(flight.origin, flight.destination, day, !!flight.return_leg, returning),
     imageUrl: null,
     subtitle: formatPersianDate(day),
     price: formatCurrency(flight.amount, flight.currency),
@@ -171,22 +162,30 @@ async function loadHomepageHotels() {
 }
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ travel_type?: string; country?: string }> }) {
-  const [searchDestinationPayload, servicePayload, tourPayload, filterOptions, settings, erpFlights, initialSearch, hotels] = await Promise.all([
-    apiGet<{ items: HomeDestination[] }>("/destinations?pageSize=100", { cache: "no-store" }).catch(() => ({ items: [] })),
+  const [searchDestinationPayload, servicePayload, tourPayload, filterOptions, settings, erpFlights, initialSearch, hotels, departures] = await Promise.all([
+    getTourDestinations<HomeDestination>().then(items => ({ items })).catch(() => ({ items: [] })),
     loadAllPages<HomeService>((offset, limit) => apiGet(`/services?pageSize=${limit}&offset=${offset}`, { cache: "no-store" })).then((items) => ({ items })).catch(() => ({ items: [] })),
     loadAllPages<HomeTour>((offset, limit) => apiGet(`/tours?pageSize=${limit}&offset=${offset}`, { cache: "no-store" })).then((items) => ({ items })).catch(() => ({ items: [] })),
     apiGet<FilterOptions>("/tours/filter-options", { cache: "no-store" }).catch(() => ({ destinations: [], origins: [], tourTypes: [], transportations: [] })),
     getPublicSettings().catch(() => null),
-    apiGet<ErpFlightRate[]>("/erp/flight-rates?limit=100", { cache: "no-store" })
-      .then((items) => (Array.isArray(items) ? items : []))
-      .catch(() => []),
+    loadArrayPages<ErpFlightRate>((offset, limit) => apiGet(`/erp/flight-rates?limit=${limit}&offset=${offset}`, { cache: "no-store" })).catch(() => []),
     searchParams,
     loadHomepageHotels(),
+    getDepartures().catch(() => []),
   ]);
   const { countryPayload, homepageCountries, isHomepageCountry, iran, hotelItems, hotelDirectory } = hotels;
   // Only explicitly ordered countries participate in homepage merchandising.
-  const publicTours = tourPayload.items;
-  tourPayload.items = tourPayload.items.filter(tour => (tour.routeDestinations?.length ? tour.routeDestinations : tour.destination ? [tour.destination] : []).some(destination => isHomepageCountry(destination.country)));
+  const published = departures.filter(sellable);
+  const datedTours = datedTourCards(published, searchDestinationPayload.items);
+  const publicTours: HomeTour[] = [...tourPayload.items, ...datedTours];
+  const destinationOptions = withTourOptions(
+    searchDestinationPayload.items.map(city => ({ label: city.title, value: city.slug })),
+    datedTours.flatMap(tour => tour.routeDestinations.map(city => ({ label: city.title, value: city.slug }))),
+  );
+  const originOptions = withTourOptions(filterOptions.origins, published.map(tour => ({
+    label: tour.outbound.originName, value: tour.outbound.originName,
+  })));
+  tourPayload.items = publicTours.filter(tour => (tour.routeDestinations?.length ? tour.routeDestinations : tour.destination ? [tour.destination] : []).some(destination => isHomepageCountry(destination.country)));
   const destinationPayload = { items: searchDestinationPayload.items.slice(0, 12) };
 
   const countryCards = [...homepageCountries];
@@ -353,7 +352,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const spotlightTours = selectHomepageTours(tourPayload.items);
   const mediaUrl = (id: number | null) => id ? `${PUBLIC_API_BASE_URL}/media/${id}` : null;
   const destinationImage = (name: string) => mediaUrl(searchDestinationPayload.items.find((item) => item.title === name)?.imageId ?? null);
-  const tourCards = tourPayload.items.map((tour) => ({ id: `tour-${tour.id}`, title: tour.title, href: `/tours/${tour.slug}/`, imageUrl: mediaUrl(tour.imageId), subtitle: [tour.durationDays ? `${tour.durationDays.toLocaleString("fa-IR")} روز` : null, tour.departureDate ? formatPersianDate(tour.departureDate) : null].filter(Boolean).join(" · "), price: tour.priceAmount ? formatCurrency(tour.priceAmount, tour.currency) : "تماس بگیرید" }));
+  const tourCards = tourPayload.items.map((tour) => ({ id: `tour-${tour.slug}`, title: tour.title, href: `/tours/${tour.slug}/`, imageUrl: tour.imageUrl ?? mediaUrl(tour.imageId), subtitle: [tour.durationDays ? `${tour.durationDays.toLocaleString("fa-IR")} روز` : null, tour.departureDate ? formatPersianDate(tour.departureDate) : tour.periodLabel].filter(Boolean).join(" · "), price: tour.displayPrice ?? (tour.priceAmount ? formatCurrency(tour.priceAmount, tour.currency) : "تماس بگیرید") }));
   const hotelCards = hotelExplorerItems.map((hotel) => ({ id: `hotel-${hotel.id}`, title: hotel.title, href: hotel.href, imageUrl: hotel.imageUrl, subtitle: hotel.subtitle, price: hotel.price, stars: hotel.starRating, international: hotel.country !== iran?.country }));
   const countryTilesFor = (offers: CountryOffer[], href: string, label: string, destinationPhoto = false, onlyHomepageCountries = true) => groupCountryOffers(offers).filter(group => !onlyHomepageCountries || isHomepageCountry(group.country)).map((group) => {
     const flag = (onlyHomepageCountries ? countryCards : countryPayload.items).find((item) => normalizeCountryName(item.name) === group.country);
@@ -367,7 +366,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     ].map((destination) => ({
       id: tour.id,
       country: destination.country,
-      imageUrl: mediaUrl(tour.imageId),
+      imageUrl: tour.imageUrl ?? mediaUrl(tour.imageId),
       amount: tour.priceAmount,
       currency: tour.currency,
     }))),
@@ -385,7 +384,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   countryTiles.sort(compareCountries);
   hotelCountriesTiles.sort(compareCountries);
   const showcasePanels: Record<string, ShowcasePanel> = {
-    tour: { title: "تور بر اساس کشور", eyebrow: "مقصد بعدی شما", description: "", href: "/tours/", action: "مشاهده تورها", tiles: countryTiles, recommendations: spotlightTours.map((tour) => tourCards.find((card) => card.id === `tour-${tour.id}`)!).filter(Boolean) },
+    tour: { title: "تور بر اساس کشور", eyebrow: "مقصد بعدی شما", description: "", href: "/tours/", action: "مشاهده تورها", tiles: countryTiles, recommendations: spotlightTours.map((tour) => tourCards.find((card) => card.id === `tour-${tour.slug}`)!).filter(Boolean) },
     visa: { title: "ویزا بر اساس کشور", eyebrow: "خدمات ویزا", description: "", href: "/services/?type=visa&showResults=1", action: "مشاهده ویزا", tiles: visaTiles, recommendations: visaExplorerItems.map((visa) => ({ id: `visa-${visa.id}`, title: visa.title, href: visa.href, imageUrl: visa.imageUrl, subtitle: visa.country, country: visa.country, price: visa.price, visaType: visa.visaType, processingTime: visa.details.find(detail => detail.label === "زمان بررسی")?.value })) },
     hotel: { title: "هتل بر اساس کشور", eyebrow: "اقامت بعدی شما", description: "", href: "/hotels/", action: "مشاهده هتل‌ها", tiles: hotelCountriesTiles, recommendations: hotelCards },
   };
@@ -413,10 +412,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         const departure = toPersianDigits(service.departureTime?.slice(0, 5) ?? "");
         const arrival = toPersianDigits(service.arrivalTime?.slice(0, 5) ?? "");
         return {
-          route: service.origin && service.destinationName ? { origin: service.origin, destination: service.destinationName, amount: service.basePrice, currency: service.currency, international: service.country ? normalizeCountryName(service.country) !== "ایران" : undefined } : undefined,
+          route: service.origin && service.destinationName ? { origin: service.origin, destination: service.destinationName, originCode: service.originAirportCode, destinationCode: service.destinationAirportCode, amount: service.basePrice, currency: service.currency, international: service.country ? normalizeCountryName(service.country) !== "ایران" : undefined } : undefined,
           id: `service-${service.id}`,
           title: service.origin && service.destinationName ? `${service.origin} به ${service.destinationName}` : service.title,
-          href: `/services/${service.slug}/`,
+          href: type === "flight" && service.origin && service.destinationName
+            ? flightSearchHref(service.origin, service.destinationName, service.departureDate, service.tripType === "round_trip", service.returnDate)
+            : `/services/${service.slug}/`,
           imageUrl: null,
           subtitle: service.departureDate ? formatPersianDate(service.departureDate) : null,
           price: formatCurrency(service.basePrice, service.currency) || null,
@@ -438,7 +439,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     if (type === "flight") {
       cards.unshift(...erpFlights.flatMap((flight) => {
         const departure = new Date(flight.departure);
-        return Number.isFinite(departure.getTime()) && tehranDay.format(departure) >= today && (flight.remaining_capacity ?? 1) > 0
+        return Number.isFinite(departure.getTime()) && tehranDay.format(departure) >= today && (flight.remaining_capacity ?? 1) > 0 && (flight.return_leg?.remaining_capacity ?? 1) > 0
           ? [flightShowcaseCard(flight, departure)]
           : [];
       }));
@@ -451,6 +452,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       eyebrow: "",
       description: "",
       href, action, tiles: routes, recommendations: cards.slice(0, 4),
+      flightRoutes: type === "flight" ? cards.map(({ href, route }) => ({ href, route })) : undefined,
     };
   }
   return (
@@ -463,8 +465,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       />
       <HomepageHero
         visaCountries={visaCountries.map((country) => ({ label: country.name, value: country.name }))}
-        destinations={searchDestinationPayload.items.map((destination) => ({ label: destination.title, value: destination.slug }))}
-        departures={filterOptions.origins}
+        destinations={destinationOptions}
+        departures={originOptions}
         transportOptions={transportOptions}
         tourTransportOptions={tourTransportOptions}
       />

@@ -30,7 +30,7 @@ export function ErpRoundTripPicker({ flights, passengerCounts, resultsSearch }: 
       <div className="grid gap-4 sm:hidden">{flights.map(flight => <ErpFlightResultCard key={flight.product_ids.join("/")} flight={flight} passengerCounts={passengerCounts} resultsSearch={resultsSearch} />)}</div>
       <div className="depth-box hidden gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-black text-brand">{returns.length ? "انتخاب بلیت برگشت آوینا" : "انتخاب بلیت رفت آوینا"}</h3>
+          <h3 className="font-black text-brand">{returns.length ? "انتخاب بلیت برگشت" : "انتخاب بلیت رفت"}</h3>
           {returns.length ? <button type="button" className="text-sm font-bold underline" onClick={() => { setOutbound(""); setPair(""); }}>تغییر پرواز رفت</button> : null}
         </div>
         {returns.length ? (
@@ -38,7 +38,7 @@ export function ErpRoundTripPicker({ flights, passengerCounts, resultsSearch }: 
             <p className="text-sm">{returns[0].origin} به {returns[0].destination} · {formatPersianDateTime(returns[0].departure)}</p>
             <div className="flex flex-wrap gap-2" aria-label="روزهای دارای پرواز برگشت">
               {returnDays.map((date) => (
-                <button key={date} type="button" aria-pressed={day === date} className="rounded-lg bg-[#fce5ef] px-3 py-2 text-sm text-[#651b43] aria-pressed:ring-2 aria-pressed:ring-[#b52c73]" onClick={() => { setReturnDay(date); setPair(""); }}>
+                <button key={date} type="button" aria-pressed={day === date} className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand aria-pressed:ring-2 aria-pressed:ring-brand" onClick={() => { setReturnDay(date); setPair(""); }}>
                   {new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(`${date}T12:00:00Z`))}
                 </button>
               ))}

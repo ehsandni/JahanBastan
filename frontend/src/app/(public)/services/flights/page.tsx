@@ -249,13 +249,11 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     });
     return { items, total: items.length };
   };
-  const loadErp = (params: URLSearchParams) => mobileSearch
-    ? loadArrayPages<ErpFlightRate>((offset, limit) => {
+  const loadErp = (params: URLSearchParams) => loadArrayPages<ErpFlightRate>((offset, limit) => {
       const page = new URLSearchParams(params);
       page.set("offset", String(offset)); page.set("limit", String(limit));
       return apiGet(`/erp/flight-rates?${page}`, { cache: "no-store" });
-    })
-    : apiGet<ErpFlightRate[]>(`/erp/flight-rates?${params}`, { cache: "no-store" });
+    });
   const erpQuery = new URLSearchParams(browseAllTripTypes ? undefined : { tripType });
   if (origin) erpQuery.set("origin", origin);
   if (destination) erpQuery.set("destination", destination);
@@ -297,7 +295,7 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
           .then((items) => (Array.isArray(items) ? items : []))
           .catch(() => { searchFailed = true; return []; })
       : Promise.resolve([]),
-    apiGet<ErpFlightRate[]>("/erp/flight-rates?limit=100", { cache: "no-store" })
+    loadErp(new URLSearchParams())
       .then((items) => (Array.isArray(items) ? items : []))
       .catch(() => []),
     getPublicSettings()
@@ -570,6 +568,9 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
                     originAirportCode={flight.originAirportCode}
                     destinationAirport={flight.destinationAirport}
                     destinationAirportCode={flight.destinationAirportCode}
+                    departureDate={flight.departureDate}
+                    returnDate={flight.returnDate}
+                    flightClass={flight.flightClass}
                     departureTime={flight.departureTime}
                     arrivalTime={flight.arrivalTime}
                     returnTime={flight.returnTime}
