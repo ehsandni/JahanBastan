@@ -10,7 +10,7 @@ import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { getPublicSettings } from "@/lib/api/public-settings";
 import { findCountryImageId } from "@/lib/country-name";
 import {
-  dateKey, departureSchedule, departureToken, hotelImages, stayNights, tourPlaces, travelMonths,
+  dateKey, departureProductKey, findDeparture, departureSchedule, departureToken, hotelImages, stayNights, tourPlaces, travelMonths,
 } from "@/lib/dated-tour-catalog";
 import { datedTourContent, datedTourFlights } from "@/lib/dated-tour-details";
 import { formatPersianDate } from "@/lib/persian-date";
@@ -24,7 +24,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const selected = (await readDepartures()).find(item => item.id === id || departureToken(item) === id);
+  const selected = findDeparture(await readDepartures(), id);
   if (!selected || selected.previewOnly) return { robots: { index: false, follow: false } };
   return {
     title: selected.title,
@@ -42,10 +42,10 @@ export default async function DepartureProfile({ params }: Props) {
     getTourDestinations().catch(() => []),
     apiGet<{ items: { id: number; question: string; answer: string }[] }>("/faqs?pageSize=8").catch(() => ({ items: [] })),
   ]);
-  const selected = departures.find(item => item.id === id || departureToken(item) === id);
+  const selected = findDeparture(departures, id);
   if (!selected) notFound();
-  const schedule = departureSchedule(departures.filter(item => item.kind === selected.kind &&
-    item.resourceId === selected.resourceId && item.previewOnly === selected.previewOnly));
+  const product = departureProductKey(selected);
+  const schedule = departureSchedule(departures.filter(item => departureProductKey(item) === product));
   const tour = schedule.find(item => dateKey(item) === dateKey(selected)) ?? selected;
   const { item, included } = datedTourContent(tour);
   const flights = datedTourFlights(tour);

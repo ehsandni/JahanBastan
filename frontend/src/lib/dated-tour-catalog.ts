@@ -117,6 +117,32 @@ export function departureToken(tour: Departure) {
   return clean(tour.publicSlug) ?? tour.id;
 }
 
+export function departureProductKey(tour: Departure) {
+  // ERP can publish each departure under a separate resource. Keep the
+  // booking identity on the individual schedule rows.
+  const title = normalizePlace(tour.title);
+  const origin = normalizePlace(tour.outbound.originName);
+  const destination = normalizePlace(tour.outbound.destinationName);
+  if (tour.kind === "tour" && title && origin && destination && tour.hotels.length) {
+    return JSON.stringify([tour.kind, title, origin, destination, tour.previewOnly]);
+  }
+  return JSON.stringify([tour.kind, tour.resourceId, tour.previewOnly]);
+}
+
+export function findDeparture(items: Departure[], token: string) {
+  let slug = token;
+  try {
+    slug = decodeURIComponent(token);
+  } catch {
+    return undefined;
+  }
+  const exact = items.find(item => item.id === slug || departureToken(item) === slug);
+  if (exact) return exact;
+  // Some proxies normalize the Persian prefix and repeated hyphens.
+  const suffix = slug.match(/-([a-f0-9]{16})$/i)?.[1];
+  return suffix ? items.find(item => item.publicSlug?.endsWith("--" + suffix)) : undefined;
+}
+
 export function stayNights(tour: Departure) {
   const count = tour.startsOn && tour.endsOn
     ? (Date.parse(tour.endsOn) - Date.parse(tour.startsOn)) / 86400000 : tour.nights;
@@ -235,7 +261,7 @@ export function datedTourCards(items: Departure[], destinations: readonly Destin
   const products = new Map<string, Departure[]>();
   for (const item of items) {
     if (item.previewOnly) continue;
-    const key = `${item.kind}:${item.resourceId}`;
+    const key = departureProductKey(item);
     const group = products.get(key);
     if (group) group.push(item);
     else products.set(key, [item]);
