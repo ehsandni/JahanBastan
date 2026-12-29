@@ -203,3 +203,18 @@ test("identically named rooms in separate publications never share passenger pri
   assert.equal(offers[0].byKind.has("childWithBed"), false);
   assert.equal(offers[1].byKind.get("childWithBed")[0].amount, "30");
 });
+
+test("early return keeps flight date but shows priced nights per departure", () => {
+  const slot = departure({
+    kind: "tour", startsOn: "2030-01-04", endsOn: "2030-01-11",
+    rates: ["double", "single"].map(kind => ({
+      ...rate(kind, [cost(1000)]), checkIn: "2030-01-04", checkOut: "2030-01-10",
+    })),
+  });
+  assert.equal(catalog.stayNights(slot), 6);
+  assert.equal(catalog.stayNights({ ...slot, rates: [] }), 7);
+  assert.equal(catalog.stayNights({ ...slot, rates: [slot.rates[0], { ...slot.rates[1], checkOut: "2030-01-07" }] }), 7);
+  assert.equal(catalog.stayNights(departure({ nights: 3 })), 3);
+  assert.equal(catalog.datedTourCards([slot], [city])[0].durationDays, 7);
+  assert.equal(slot.endsOn, "2030-01-11");
+});

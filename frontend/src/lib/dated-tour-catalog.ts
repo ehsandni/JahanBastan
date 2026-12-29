@@ -145,7 +145,26 @@ export function findDeparture(items: Departure[], token: string) {
   return suffix ? items.find(item => item.publicSlug?.endsWith("--" + suffix)) : undefined;
 }
 
+// The return flight can leave the morning after hotel checkout.
+// Only use a single agreed hotel window, never add up room alternatives.
+function pricedStayNights(rows: readonly { checkIn?: string | null; checkOut?: string | null }[]) {
+  let window: string | undefined;
+  let nights: number | undefined;
+  for (const { checkIn, checkOut } of rows) {
+    if (!checkIn || !checkOut) continue;
+    const key = checkIn + "/" + checkOut;
+    if (window === key) continue;
+    if (window) return undefined;
+    window = key;
+    nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000;
+    if (!Number.isInteger(nights) || nights <= 0) return undefined;
+  }
+  return nights;
+}
+
 export function stayNights(tour: Departure) {
+  const hotelNights = tour.kind === "tour" ? pricedStayNights(tour.rates) : tour.nights;
+  if (hotelNights != null && Number.isInteger(hotelNights) && hotelNights >= 0) return hotelNights;
   const count = tour.startsOn && tour.endsOn
     ? (Date.parse(tour.endsOn) - Date.parse(tour.startsOn)) / 86400000 : tour.nights;
   return count != null && Number.isInteger(count) && count >= 0 ? count : null;
