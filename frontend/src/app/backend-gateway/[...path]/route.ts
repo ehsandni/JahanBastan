@@ -70,7 +70,7 @@ async function proxyPublicRequest(
     headers.set("x-requested-with", "XMLHttpRequest");
     headers.set("sec-fetch-site", "same-origin");
   }
-  if (request.method === "POST" && encodedPath === "account/erp-flight-checkouts") {
+  if (request.method === "POST" && ["account/erp-flight-checkouts", "account/erp-tour-checkouts"].includes(encodedPath)) {
     const idempotencyKey = request.headers.get("idempotency-key");
     if (idempotencyKey) headers.set("idempotency-key", idempotencyKey);
   }

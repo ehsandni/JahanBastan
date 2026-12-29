@@ -7,6 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
+from app.core.travel_dates import travel_now
 from app.models import (
     CartItem,
     CustomerInsurance,
@@ -28,8 +29,9 @@ from app.models import (
     TourHotelPackage,
     TravelService,
 )
+from app.repositories.catalog import current_flight_scope
 from app.services.currency import (
-    exchange_rates_from_links,
+    effective_exchange_rates,
     round_foreign_currency_up,
     to_toman,
 )
@@ -255,7 +257,9 @@ class CustomerCommerceRepository:
             # Each occupancy can have its own currency. Convert selected
             # components independently before adding them to the cart total.
             settings = await self.session.get(SiteSetting, 1)
-            rates = exchange_rates_from_links(settings.social_links if settings else {})
+            rates = await effective_exchange_rates(
+                self.session, settings.social_links if settings else {}
+            )
             converted_components = [
                 to_toman(amount, currency, rates)
                 for currency, amount in active_hotel_components
@@ -315,8 +319,8 @@ class CustomerCommerceRepository:
             else:
                 if rates is None:
                     settings = await self.session.get(SiteSetting, 1)
-                    rates = exchange_rates_from_links(
-                        settings.social_links if settings else {}
+                    rates = await effective_exchange_rates(
+                        self.session, settings.social_links if settings else {}
                     )
                 adult_total = to_toman(flight_amount, flight_currency, rates)
                 child_total = to_toman(
@@ -336,8 +340,8 @@ class CustomerCommerceRepository:
             # price blank.
             if rates is None:
                 settings = await self.session.get(SiteSetting, 1)
-                rates = exchange_rates_from_links(
-                    settings.social_links if settings else {}
+                rates = await effective_exchange_rates(
+                    self.session, settings.social_links if settings else {}
                 )
             hotel_total = to_toman(hotel_amount, hotel_currency, rates)
             flight_total = to_toman(flight_amount, flight_currency, rates)
@@ -539,7 +543,9 @@ class CustomerCommerceRepository:
             )
         else:
             settings = await self.session.get(SiteSetting, 1)
-            rates = exchange_rates_from_links(settings.social_links if settings else {})
+            rates = await effective_exchange_rates(
+                self.session, settings.social_links if settings else {}
+            )
             converted = [
                 to_toman(amount, currency, rates)
                 for currency, amount in hotel_components
@@ -597,8 +603,8 @@ class CustomerCommerceRepository:
         ):
             if rates is None:
                 settings = await self.session.get(SiteSetting, 1)
-                rates = exchange_rates_from_links(
-                    settings.social_links if settings else {}
+                rates = await effective_exchange_rates(
+                    self.session, settings.social_links if settings else {}
                 )
             adult_total = to_toman(
                 regular_flight_amount, regular_flight_currency, rates
@@ -620,8 +626,8 @@ class CustomerCommerceRepository:
         else:
             if rates is None:
                 settings = await self.session.get(SiteSetting, 1)
-                rates = exchange_rates_from_links(
-                    settings.social_links if settings else {}
+                rates = await effective_exchange_rates(
+                    self.session, settings.social_links if settings else {}
                 )
             hotel_total = to_toman(hotel_amount, hotel_currency, rates)
             flight_total = to_toman(flight_amount, flight_currency, rates)
@@ -704,6 +710,7 @@ class CustomerCommerceRepository:
                 TravelService.id == service_id,
                 TravelService.service_type == item_type,
                 TravelService.status == PublicationStatus.PUBLISHED,
+                current_flight_scope(travel_now()),
             )
         )
         if service is None:
@@ -881,6 +888,24 @@ class CustomerCommerceRepository:
         await self.session.flush()
         return True
 
+    async def update_passenger(
+        self, customer_id: int, passenger_id: int, **values: object
+    ) -> CustomerPassenger | None:
+        passenger = await self.session.scalar(
+            select(CustomerPassenger)
+            .where(
+                CustomerPassenger.customer_id == customer_id,
+                CustomerPassenger.id == passenger_id,
+            )
+            .with_for_update()
+        )
+        if passenger is None:
+            return None
+        for key, value in values.items():
+            setattr(passenger, key, value)
+        await self.session.flush()
+        return passenger
+
     async def list_insurances(
         self, customer_id: int, limit: int = 50
     ) -> list[CustomerInsurance]:
@@ -938,7 +963,10 @@ class CustomerCommerceRepository:
         statement = (
             select(CustomerSupportRequest)
             .options(selectinload(CustomerSupportRequest.messages))
-            .where(CustomerSupportRequest.customer_id == customer_id)
+            .where(
+                CustomerSupportRequest.customer_id == customer_id,
+                CustomerSupportRequest.source == "account",
+            )
             .order_by(
                 CustomerSupportRequest.updated_at.desc(),
                 CustomerSupportRequest.id.desc(),

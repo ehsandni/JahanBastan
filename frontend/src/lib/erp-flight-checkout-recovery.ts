@@ -3,6 +3,7 @@ export type PendingErpFlightCheckout = {
   productIds: string[];
   passengerIds: number[];
   quoteVersion?: string;
+  coupon?: { code: string; discount: string };
 };
 
 export type ErpFlightCheckoutResult = {
@@ -150,6 +151,7 @@ export async function recoverPendingErpCheckout(
         body: JSON.stringify({
           productIds: pending.productIds,
           passengerIds: pending.passengerIds,
+          coupon: pending.coupon,
           quoteVersion: pending.quoteVersion,
         }),
       },

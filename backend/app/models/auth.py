@@ -113,6 +113,8 @@ class AdminMfaCredential(Base):
 class CustomerSession(Base):
     """Revocable server-side session for a public customer."""
 
+    verified_phone: Mapped[str | None] = mapped_column(String(32))
+
     __tablename__ = "customer_sessions"
     __table_args__ = (
         Index("idx_customer_sessions_token_hash", "token_hash", unique=True),

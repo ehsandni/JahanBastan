@@ -1,12 +1,18 @@
 """Efficient read repositories for the public travel catalogue."""
 
 import re
-from datetime import date, time
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import and_, func, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import contains_eager, joinedload, load_only, selectinload
+from sqlalchemy.orm import (
+    InstrumentedAttribute,
+    contains_eager,
+    joinedload,
+    load_only,
+    selectinload,
+)
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.models import (
@@ -26,6 +32,58 @@ from app.models import (
     TourTravelLeg,
     TravelService,
 )
+
+
+def unexpired_legs(
+    now: datetime,
+    *legs: tuple[
+        InstrumentedAttribute[date | None], InstrumentedAttribute[time | None]
+    ],
+) -> ColumnElement[bool]:
+    today = now.date()
+    return and_(
+        *(
+            or_(
+                day.is_(None),
+                day > today,
+                and_(day == today, or_(clock.is_(None), clock > now.time())),
+            )
+            for day, clock in legs
+        )
+    )
+
+
+def current_tour_departures(now: datetime) -> ColumnElement[bool]:
+    return unexpired_legs(
+        now,
+        (TourDeparture.departure_date, TourDeparture.outbound_departure_time),
+        (TourDeparture.return_date, TourDeparture.return_departure_time),
+    )
+
+
+def _current_tour_scope(now: datetime) -> ColumnElement[bool]:
+    return or_(
+        Tour.departures.any(current_tour_departures(now)),
+        and_(
+            ~Tour.departures.any(),
+            unexpired_legs(
+                now,
+                (Tour.departure_date, Tour.departure_time),
+                (Tour.return_date, Tour.return_departure_time),
+            ),
+        ),
+    )
+
+
+def current_flight_scope(now: datetime) -> ColumnElement[bool]:
+    return or_(
+        TravelService.service_type != "flight",
+        unexpired_legs(
+            now,
+            (TravelService.departure_date, TravelService.departure_time),
+            (TravelService.return_date, TravelService.return_time),
+        ),
+    )
 
 
 def _catalog_search_variants(value: str) -> set[str]:

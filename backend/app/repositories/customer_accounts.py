@@ -358,8 +358,10 @@ class CustomerSessionRepository:
         user_id: int,
         token_hash: str,
         expires_at: datetime,
+        verified_phone: str | None = None,
     ) -> CustomerSession:
         customer_session = CustomerSession(
+            verified_phone=verified_phone,
             customer_user_id=user_id,
             token_hash=token_hash,
             expires_at=expires_at,

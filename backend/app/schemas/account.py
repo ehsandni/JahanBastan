@@ -311,6 +311,7 @@ class CustomerPassengerWrite(AccountSchema):
     national_code: str | None = Field(default=None, max_length=16)
     passport_number: str | None = Field(default=None, max_length=32)
     passport_expiry_date: date | None = None
+    nationality: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     email: EmailStr | None = None
     gender: Literal["male", "female", "unspecified"] = "unspecified"
     age: int | None = Field(default=None, ge=0, le=120)
@@ -400,6 +401,7 @@ class CustomerPassengerRead(AccountSchema):
     national_code: str | None
     passport_number: str | None
     passport_expiry_date: date | None
+    nationality: str | None = None
     email: EmailStr | None
     gender: Literal["male", "female", "unspecified"]
     age: int | None
@@ -467,6 +469,7 @@ class CustomerSupportRequestRead(AccountSchema):
     created_at: datetime
     updated_at: datetime
     messages: list[SupportMessageRead] = Field(default_factory=list)
+    avina_enabled: bool = False
 
 
 class CustomerOrderServiceRead(AccountSchema):

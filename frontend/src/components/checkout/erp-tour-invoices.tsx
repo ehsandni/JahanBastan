@@ -4,7 +4,7 @@ import Link from "next/link";
 import { TripCard } from "@/components/trip-card";
 import { useEffect, useState } from "react";
 
-import { hasTourContract, tourAmountText, type TourInvoice } from "@/components/checkout/erp-tour-checkout";
+import { hasTourContract, tourInvoiceAmount, type TourInvoice } from "@/components/checkout/erp-tour-checkout";
 import { PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { formatPersianDate, formatPersianDateTime } from "@/lib/persian-date";
 
@@ -83,7 +83,7 @@ export function ErpTourInvoices({ onLoaded, tripView = false }: { onLoaded?: (ha
   if (tripView) return (
     <section aria-label="رزروهای تور" className="space-y-3">
       {items.map(item => (
-        <TripCard key={item.id} title={item.title} status={invoiceStatus(item)} amount={tourAmountText(item.totals)}
+        <TripCard key={item.id} title={item.title} status={invoiceStatus(item)} amount={tourInvoiceAmount(item)}
           subtitle={[formatPersianDate(item.departureDate), item.hotelName].filter(Boolean).join(" · ")}
           contractNumber={hasTourContract(item) ? item.contractNumber : null}
           facts={[
@@ -104,7 +104,7 @@ export function ErpTourInvoices({ onLoaded, tripView = false }: { onLoaded?: (ha
       {items.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
         <div><h3 className="font-bold text-brand">{item.title}</h3><p className="mt-1 text-muted">{item.hotelName} · {formatPersianDate(item.departureDate)}</p><p className="mt-1 text-muted">{invoiceStatus(item)}</p></div>
         {hasTourContract(item) && <span>شماره قرارداد <bdi>{item.contractNumber}</bdi></span>}
-        <strong>{tourAmountText(item.totals)}</strong>
+        <strong>{tourInvoiceAmount(item)}</strong>
         {invoiceAction(item)}
       </li>)}
     </ul>
@@ -140,7 +140,7 @@ export function ErpTourInvoiceStatus({ id }: { id: string }) {
     <p>پیش‌فاکتور <bdi className="font-bold">{item.preInvoiceNumber}</bdi></p>
     {hasTourContract(item) && <p>شماره قرارداد <bdi className="font-bold">{item.contractNumber}</bdi></p>}
     <p>{item.hotelName} · {formatPersianDate(item.departureDate)}</p>
-    <p className="font-black">{tourAmountText(item.totals)}</p>
+    <p className="font-black">{tourInvoiceAmount(item)}</p>
     {insurance?.sandbox && insurance.policies.length > 0 && <section>
       <h3 className="font-bold">بیمهٔ آزمایشی تور</h3>
       <ul>{insurance.policies.map(policy => <li key={policy.id}>

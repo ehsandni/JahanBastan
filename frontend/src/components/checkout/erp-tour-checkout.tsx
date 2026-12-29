@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckoutCoupon, couponRequest, type Coupon } from "@/components/checkout/checkout-coupon";
 import { MobileInquiryAction, useMobileInquiryRedirect } from "@/components/mobile-inquiry-action";
 import { BrowserSelect } from "@/components/ui/browser-select";
 import { PurchaseSteps } from "./purchase-steps";
@@ -26,10 +27,16 @@ export function hasTourContract(invoice: TourInvoice) {
 }
 type TourRoom = { pricePublicationId: string; roomCode: string; board: string | null; name: string; hotelName: string; checkIn: string; checkOut: string; adults: number; childAgeRanges: [number, number][]; prices: TourAmount[] };
 type TourOffer = { publicationId: string; title: string; routeLabel: string; departureDate: string; returnDate: string | null; passportRequired: boolean; flights?: { origin: string; destination: string; departureAt: string; arrivalAt: string; carrier: string; number: string }[]; rooms: TourRoom[] };
-type TourReview = { title: string; routeLabel: string; departureDate: string; hotelName: string; roomCount: number; passengerCount: number; totals: TourAmount[]; quoteVersion: string };
+type TourReview = { coupon?: Coupon | null; title: string; routeLabel: string; departureDate: string; hotelName: string; roomCount: number; passengerCount: number; totals: TourAmount[]; quoteVersion: string };
 
 export function tourAmountText(prices: TourAmount[]) {
   return prices.map(({ amount, currencyCode }) => formatCurrency(amount, currencyCode)).join(" + ");
+}
+
+export function tourInvoiceAmount(invoice: TourInvoice) {
+  return invoice.coupon
+    ? formatCurrency(invoice.coupon.net, "IRR")
+    : tourAmountText(invoice.totals);
 }
 
 function value(form: FormData, key: string) {
@@ -52,6 +59,9 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
   const nextId = useRef(1);
   const fallbackKey = useRef<{ quote: string; key: string } | null>(null);
   const [offer, setOffer] = useState<TourOffer | null>(null);
+  const [selection, setSelection] = useState<{ quoteVersion?: string }>({});
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  const [checking, setChecking] = useState(false);
   const [review, setReview] = useState<TourReview | null>(null);
   const [reviewRooms, setReviewRooms] = useState<TourRoom[]>([]);
   const [rooms, setRooms] = useState([0]);
@@ -103,7 +113,7 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
     if (event.defaultPrevented) return;
     event.preventDefault();
     if (redirectToInquiry()) return;
-    if (!offer || pending) return;
+    if (!offer || pending || checking) return;
     const controls = event.currentTarget.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select");
     for (const control of controls) {
       if (!control.closest("[hidden]") && !control.reportValidity()) return;
@@ -165,13 +175,14 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
           passengerIndexes: passengers.flatMap((passenger, index) => roomAssignments[passenger] === id ? [index] : []),
         };
       }),
+      ...(confirmed ? couponRequest(coupon) : {}),
       quoteVersion: confirmed ? review.quoteVersion : null,
     };
     setPending(true);
     setMessage("");
     try {
       const headers = new Headers({ "Content-Type": "application/json" });
-      if (confirmed) headers.set("Idempotency-Key", keyFor(review.quoteVersion));
+      if (confirmed) headers.set("Idempotency-Key", keyFor(coupon ? JSON.stringify([review.quoteVersion, coupon.code, coupon.discount]) : review.quoteVersion));
       const response = await fetch(confirmed ? endpoint : `${endpoint}/review`, {
         method: "POST", headers, body: JSON.stringify(payload), cache: "no-store",
       });
@@ -200,6 +211,8 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
         router.push(`/payment/waiting/?tour=${encodeURIComponent(invoice.id)}`);
       } else {
         setReviewRooms(rooms.map(id => offer.rooms.find(room => roomKey(room) === value(form, `room-code-${id}`))!));
+        setSelection({ ...payload, quoteVersion: data.quoteVersion });
+        setCoupon(null);
         setReview(data as TourReview);
         setStep(2);
       }
@@ -220,6 +233,7 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
   const matchedRoom = offer.rooms.find(room => room.hotelName === initialHotel);
   const initialRoom = matchedRoom ? roomKey(matchedRoom) : "";
   return <form noValidate className="space-y-5" onSubmit={submit} onChange={event => {
+    if ((event.target as HTMLElement).closest("[data-coupon]")) return;
     if (!(event.target instanceof HTMLInputElement) || event.target.name !== "confirm") setReview(null);
   }}>
     <header className="rounded-2xl bg-brand p-6 text-white">
@@ -236,7 +250,7 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
           onChange={event => changePassengerCount(Number(event.target.value))} />
       </label>
     </section>
-    <fieldset className={`${box} space-y-3`} disabled={pending}>
+    <fieldset className={`${box} space-y-3`} disabled={pending || checking}>
       <legend className="px-2 font-black text-brand">اتاق‌های انتخابی</legend>
       {rooms.map((id, index) => <fieldset key={id} className="space-y-3 rounded-xl border border-border p-3">
         <legend className="px-2 font-bold">اتاق {(index + 1).toLocaleString("fa-IR")}</legend>
@@ -263,7 +277,7 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
     </fieldset>
     </div>
     <div hidden={step !== 1} className="space-y-5">
-    <fieldset className={`${box} grid gap-3 sm:grid-cols-2 lg:grid-cols-3`} disabled={pending}>
+    <fieldset className={`${box} grid gap-3 sm:grid-cols-2 lg:grid-cols-3`} disabled={pending || checking}>
       <legend className="px-2 font-black text-brand">اطلاعات خریدار</legend>
       <label>نام کامل خریدار<input autoComplete="name" required name="buyer-name" className={field} /></label>
       <label>شماره همراه خریدار<input autoComplete="tel" required dir="ltr" type="tel" name="buyer-phone" className={field} /></label>
@@ -272,7 +286,7 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
       <label>کد پستی (اختیاری)<input dir="ltr" inputMode="numeric" name="buyer-postal" className={field} /></label>
     </fieldset>
     <section className="space-y-4" aria-label="اطلاعات مسافران">
-      {passengers.map((id, index) => <fieldset key={id} className={box} disabled={pending}>
+      {passengers.map((id, index) => <fieldset key={id} className={box} disabled={pending || checking}>
         <legend className="px-2 font-black text-brand">مسافر {(index + 1).toLocaleString("fa-IR")}</legend>
         <TravelerFields traveler={travelers[id] ?? emptyTraveler} index={index} international={offer.passportRequired}
           birthMax={checkoutToday()} expiryAfter={offer.returnDate ?? offer.departureDate}
@@ -298,12 +312,20 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
           return <p key={id}>{offer.passportRequired ? person.firstNameEn + " " + person.lastNameEn : person.firstName + " " + person.lastName} · {offer.passportRequired ? "گذرنامه" : "کد ملی"} <bdi>{offer.passportRequired ? person.passportNumber : person.nationalCode}</bdi></p>;
         })}
       </section>)}
-      <div className="flex gap-3">{["ویرایش اتاق‌ها", "ویرایش مسافران"].map((label, index) => <button key={label} type="button" className={secondary} disabled={pending} onClick={() => { setReview(null); setStep(index); }}>{label}</button>)}</div>
-      <p className="rounded-xl bg-brand-soft p-4 font-black">مبلغ کل سفر · {tourAmountText(review.totals)}</p>
+      <div className="flex gap-3">{["ویرایش اتاق‌ها", "ویرایش مسافران"].map((label, index) => <button key={label} type="button" className={secondary} disabled={pending || checking} onClick={() => { setReview(null); setStep(index); }}>{label}</button>)}</div>
+      <div data-coupon>
+        <CheckoutCoupon totals={review.totals} summary={tourAmountText(review.totals)}
+          endpoint={endpoint} selection={selection} applied={coupon}
+          disabled={pending} onPending={setChecking} onApply={value => {
+            setCoupon(value);
+            const confirm = document.querySelector<HTMLInputElement>('input[name="confirm"]');
+            if (confirm) confirm.checked = false;
+          }} />
+      </div>
       <label className="flex gap-2"><input required name="confirm" type="checkbox" />اطلاعات و مبلغ پیش‌فاکتور را تأیید می‌کنم.</label>
     </section>}
     {message && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{message}</p>}
-    {step > 0 && <button type="button" disabled={pending} className={secondary} onClick={() => { setStep(step - 1); setReview(null); setMessage(""); }}>مرحلهٔ قبل</button>}
-    <MobileInquiryAction label="تماس برای استعلام تور و هتل"><button type="submit" className={action} disabled={pending}>{pending ? "در حال بررسی…" : review ? "تأیید و ثبت قرارداد تور" : step === 0 ? "ادامه به مشخصات مسافران" : "مشاهده خلاصه و قیمت نهایی"}</button></MobileInquiryAction>
+    {step > 0 && <button type="button" disabled={pending || checking} className={secondary} onClick={() => { setStep(step - 1); setReview(null); setMessage(""); }}>مرحلهٔ قبل</button>}
+    <MobileInquiryAction label="تماس برای استعلام تور و هتل"><button type="submit" className={action} disabled={pending || checking}>{pending ? "در حال بررسی…" : review ? "تأیید و ثبت قرارداد تور" : step === 0 ? "ادامه به مشخصات مسافران" : "مشاهده خلاصه و قیمت نهایی"}</button></MobileInquiryAction>
   </form>;
 }

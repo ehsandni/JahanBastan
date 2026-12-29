@@ -1155,6 +1155,7 @@ class CustomerPassenger(TimestampMixin, Base):
     national_code: Mapped[str | None] = mapped_column(String(16))
     passport_number: Mapped[str | None] = mapped_column(String(32))
     passport_expiry_date: Mapped[date | None] = mapped_column(Date)
+    nationality: Mapped[str | None] = mapped_column(String(3))
     email: Mapped[str | None] = mapped_column(String(254))
     gender: Mapped[str] = mapped_column(
         String(16), server_default=text("'unspecified'"), nullable=False

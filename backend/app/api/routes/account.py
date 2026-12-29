@@ -7,7 +7,16 @@ from secrets import randbelow
 from smtplib import SMTPException
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
+from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies.auth import CurrentCustomer, DatabaseSession, TrustedOrigin
@@ -19,6 +28,7 @@ from app.core.security import (
     hash_session_token,
     verify_password,
 )
+from app.integrations.avina import AvinaError, avina_client, person_payload
 from app.repositories.agencies import AgencyRepository
 from app.repositories.bookings import BookingRepository
 from app.repositories.carts import CartLifecycleRepository
@@ -30,6 +40,7 @@ from app.repositories.customer_accounts import (
     CustomerUserRepository,
 )
 from app.repositories.customer_commerce import CustomerCommerceRepository
+from app.repositories.support import SupportConversationRepository
 from app.schemas.account import (
     AgencyProfileRead,
     AvailabilityAlertCreate,
@@ -58,6 +69,12 @@ from app.schemas.account import (
     PasswordResetRequest,
     PasswordResetRequestResponse,
     SavedTourRead,
+)
+from app.services.avina_support import (
+    AvinaSupportConversation,
+    AvinaSupportReply,
+    read_conversation,
+    sync_conversation,
 )
 from app.services.online_sales import require_online_sales_enabled
 from app.services.password_reset_email import (
@@ -97,6 +114,7 @@ def set_customer_cookie(
 
 
 async def issue_customer_session(
+    verified_phone: str | None = None,
     *,
     user_id: int,
     remember_me: bool,
@@ -112,6 +130,7 @@ async def issue_customer_session(
     expires_at = now + timedelta(minutes=ttl_minutes)
     raw_token = generate_session_token()
     await CustomerSessionRepository(session).create(
+        verified_phone=verified_phone,
         user_id=user_id,
         token_hash=hash_session_token(raw_token),
         expires_at=expires_at,
@@ -226,10 +245,13 @@ async def register(
             account_type=payload.account_type,
         )
         if payload.agency is not None:
-            await AgencyRepository(session).create_profile(
+            from app.services.website_agency import sync_agency_account
+
+            agency = await AgencyRepository(session).create_profile(
                 customer_id=user.id,
                 **payload.agency.model_dump(by_alias=False),
             )
+            await sync_agency_account(user.email, agency, approved=False)
         await CustomerCommerceRepository(session).ensure_wallet(user.id)
         await issue_customer_session(
             user_id=user.id,
@@ -455,6 +477,7 @@ async def verify_sms_login(
         remember_me=payload.remember_me,
         response=response,
         session=session,
+        verified_phone=payload.phone,
     )
     await session.commit()
     await session.refresh(user)
@@ -648,6 +671,28 @@ async def get_dashboard(
     )
 
 
+@router.get("/agency/terms")
+async def agency_terms(
+    current_customer: CurrentCustomer, session: DatabaseSession, response: Response
+):
+    from hashlib import sha256
+
+    from app.integrations.avina import AvinaError, avina_client
+
+    agency = await AgencyRepository(session).get_for_customer(current_customer.id)
+    if not agency or agency.status != "approved":
+        raise HTTPException(404, "شرایط همکاری در دسترس نیست.")
+    key = sha256(current_customer.email.strip().casefold().encode()).hexdigest()
+    response.headers["Cache-Control"] = "private, no-store"
+    try:
+        return await avina_client.request("GET", f"agency-terms/{key}")
+    except AvinaError as error:
+        raise HTTPException(
+            404 if error.status in (403, 404) else 503,
+            "شرایط همکاری در دسترس نیست.",
+        ) from error
+
+
 @router.get("/agency", response_model=AgencyProfileRead | None)
 async def get_agency_profile(
     current_customer: CurrentCustomer,
@@ -737,6 +782,34 @@ async def get_passengers(
     )
 
 
+async def sync_saved_passenger(passenger: CustomerPassengerRead) -> None:
+    if not avina_client.configured:
+        return
+    try:
+        await avina_client.saved_person(
+            person_payload(
+                first_name=passenger.first_name or "",
+                last_name=passenger.last_name or "",
+                birth_date=(
+                    passenger.birth_date.isoformat() if passenger.birth_date else None
+                ),
+                national_id=passenger.national_code,
+                passport_number=passenger.passport_number,
+                passport_expiry=(
+                    passenger.passport_expiry_date.isoformat()
+                    if passenger.passport_expiry_date
+                    else None
+                ),
+                passport_first=passenger.first_name_en,
+                passport_last=passenger.last_name_en,
+                gender=passenger.gender,
+                role="passenger",
+            )
+        )
+    except AvinaError as error:
+        logger.warning("Saved passenger sync returned status %s", error.status)
+
+
 @router.post(
     "/passengers",
     response_model=CustomerPassengerRead,
@@ -744,6 +817,7 @@ async def get_passengers(
 )
 async def create_passenger(
     payload: CustomerPassengerWrite,
+    background_tasks: BackgroundTasks,
     current_customer: CurrentCustomer,
     session: DatabaseSession,
     _trusted_origin: TrustedOrigin,
@@ -760,7 +834,39 @@ async def create_passenger(
             "a passenger with this national code already exists",
         ) from exc
     await session.refresh(passenger)
-    return CustomerPassengerRead.model_validate(passenger)
+    result = CustomerPassengerRead.model_validate(passenger)
+    background_tasks.add_task(sync_saved_passenger, result)
+    return result
+
+
+@router.patch("/passengers/{passenger_id}", response_model=CustomerPassengerRead)
+async def update_passenger(
+    passenger_id: int,
+    payload: CustomerPassengerWrite,
+    background_tasks: BackgroundTasks,
+    current_customer: CurrentCustomer,
+    session: DatabaseSession,
+    _trusted_origin: TrustedOrigin,
+) -> CustomerPassengerRead:
+    values = payload.model_dump(
+        by_alias=False, exclude={"is_default"}, exclude_unset=True
+    )
+    try:
+        passenger = await CustomerCommerceRepository(session).update_passenger(
+            current_customer.id, passenger_id, **values
+        )
+        if passenger is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "passenger not found")
+        result = CustomerPassengerRead.model_validate(passenger)
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "a passenger with this national code already exists",
+        ) from exc
+    background_tasks.add_task(sync_saved_passenger, result)
+    return result
 
 
 @router.delete("/passengers/{passenger_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -825,9 +931,15 @@ async def get_support_requests(
     current_customer: CurrentCustomer,
     session: DatabaseSession,
 ) -> list[CustomerSupportRequestRead]:
-    return await CustomerCommerceRepository(session).list_support_requests(
+    rows = await CustomerCommerceRepository(session).list_support_requests(
         current_customer.id
     )
+    return [
+        CustomerSupportRequestRead.model_validate(row).model_copy(
+            update={"avina_enabled": settings.AVINA_SUPPORT_SYNC_ENABLED}
+        )
+        for row in rows
+    ]
 
 
 @router.post(
@@ -837,6 +949,7 @@ async def get_support_requests(
 )
 async def create_support_request(
     payload: CustomerSupportRequestCreate,
+    background_tasks: BackgroundTasks,
     current_customer: CurrentCustomer,
     session: DatabaseSession,
     _trusted_origin: TrustedOrigin,
@@ -846,7 +959,92 @@ async def create_support_request(
     )
     await session.commit()
     await session.refresh(support_request, attribute_names=["messages"])
-    return CustomerSupportRequestRead.model_validate(support_request)
+    value = CustomerSupportRequestRead.model_validate(support_request)
+    if settings.AVINA_SUPPORT_SYNC_ENABLED:
+        background_tasks.add_task(_forward_support_request, value)
+    return value.model_copy(
+        update={"avina_enabled": settings.AVINA_SUPPORT_SYNC_ENABLED}
+    )
+
+
+async def _forward_support_request(value: CustomerSupportRequestRead) -> None:
+    try:
+        await sync_conversation(
+            avina_client,
+            ticket_id=value.id,
+            subject=value.subject,
+            description=value.message,
+            created_at=value.created_at,
+            reply=None,
+        )
+    except (AvinaError, ValidationError):
+        logger.warning("Avina support synchronization pending for ticket %s", value.id)
+
+
+@router.get(
+    "/support-requests/{ticket_id}/avina",
+    response_model=AvinaSupportConversation | None,
+)
+async def get_avina_support(
+    ticket_id: int,
+    current_customer: CurrentCustomer,
+    session: DatabaseSession,
+    response: Response,
+) -> AvinaSupportConversation | None:
+    response.headers["Cache-Control"] = "private, no-store"
+    if not settings.AVINA_SUPPORT_SYNC_ENABLED:
+        raise HTTPException(404)
+    ticket = await SupportConversationRepository(session).get_for_customer(
+        ticket_id, current_customer.id
+    )
+    if not ticket:
+        raise HTTPException(404)
+    await session.rollback()
+    try:
+        return await read_conversation(avina_client, f"account-ticket-{ticket_id}")
+    except AvinaError as error:
+        if error.status == 404:
+            return None
+        raise HTTPException(503, "پیگیری پشتیبانی موقتاً در دسترس نیست.") from error
+    except ValidationError as error:
+        raise HTTPException(502, "پاسخ سامانهٔ پشتیبانی قابل خواندن نبود.") from error
+
+
+@router.post(
+    "/support-requests/{ticket_id}/avina", response_model=AvinaSupportConversation
+)
+async def update_avina_support(
+    ticket_id: int,
+    current_customer: CurrentCustomer,
+    session: DatabaseSession,
+    response: Response,
+    _trusted_origin: TrustedOrigin,
+    reply: AvinaSupportReply | None = None,
+) -> AvinaSupportConversation:
+    response.headers["Cache-Control"] = "private, no-store"
+    if not settings.AVINA_SUPPORT_SYNC_ENABLED:
+        raise HTTPException(404)
+    ticket = await SupportConversationRepository(session).get_for_customer(
+        ticket_id, current_customer.id
+    )
+    if not ticket:
+        raise HTTPException(404)
+    subject, description, created = ticket.subject, ticket.message, ticket.created_at
+    await session.rollback()
+    try:
+        return await sync_conversation(
+            avina_client,
+            ticket_id=ticket_id,
+            subject=subject,
+            description=description,
+            created_at=created,
+            reply=reply,
+        )
+    except AvinaError as error:
+        code = 409 if error.status == 409 else 503
+        raise HTTPException(code, "ارسال پیام به پشتیبانی انجام نشد.") from error
+    except ValidationError as error:
+        raise HTTPException(502, "پاسخ سامانهٔ پشتیبانی قابل خواندن نبود.") from error
 
 
 @router.get("/availability-alerts", response_model=list[AvailabilityAlertRead])
