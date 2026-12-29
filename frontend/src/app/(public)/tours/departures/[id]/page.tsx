@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { TourDepartureCalendar } from "@/components/content/tour-departure-calendar";
 import { TourDetailView } from "@/components/content/tour-detail-view";
 import { TourFlightList } from "@/components/content/tour-flight-list";
-import { ClockIcon, LocationIcon, PlaneIcon, SuitcaseIcon } from "@/components/layout/site-icons";
+import { ClockIcon, LocationIcon, PlaneTakeoffIcon, SuitcaseIcon } from "@/components/layout/site-icons";
 import { apiGet, PUBLIC_API_BASE_URL } from "@/lib/api/client";
 import { getPublicSettings } from "@/lib/api/public-settings";
 import { findCountryImageId } from "@/lib/country-name";
@@ -60,11 +61,14 @@ export default async function DepartureProfile({ params }: Props) {
     months: travelMonths(row.monthly), nights: stayNights(row),
     time: datedTourFlights(row)[0]?.departureTime, hasHotels: row.hotels.length > 0,
   }));
+  const logo = tour.outbound.carrierLogoUrl?.match(/\/erp\/airline-logos\/([a-f0-9]{64})$/i)?.[1];
   const facts = [
     { label: "مقصد", value: city?.title || tour.outbound.destinationName, icon: <LocationIcon className="size-5" /> },
     { label: tour.monthly ? "ماه‌های برگزاری" : "تاریخ حرکت", value: tour.startsOn ? formatPersianDate(tour.startsOn) : dateLabel, icon: <ClockIcon className="size-5" /> },
-    { label: "شرکت هواپیمایی", value: flights[0]?.airline, icon: <PlaneIcon className="size-5" /> },
-    { label: "وضعیت تور", value: status ?? (tour.remainingCapacity === null ? "ظرفیت با استعلام" : `ظرفیت باقی‌مانده: ${tour.remainingCapacity.toLocaleString("fa-IR")}`), icon: <SuitcaseIcon className="size-5" /> },
+    { label: "شرکت هواپیمایی", value: flights[0]?.airline, icon: logo
+      ? <Image unoptimized src={PUBLIC_API_BASE_URL + "/erp/airline-logos/" + logo} width={36} height={36} alt="" className="size-9 object-contain" />
+      : <PlaneTakeoffIcon className="size-5" /> },
+    { label: "وضعیت تور", value: status ?? "قابل رزرو", icon: <SuitcaseIcon className="size-5" /> },
   ].filter(fact => !!fact.value);
 
   return <TourDetailView

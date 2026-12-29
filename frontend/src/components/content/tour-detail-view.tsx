@@ -3,7 +3,7 @@ import type { StructuredTour } from "./structured-tour-content";
 import mobileStyles from "@/components/content/tour-mobile-detail.module.css";
 import { MobileFaq } from "@/components/content/mobile-faq";
 import { TourMobileNavigation } from "@/components/content/tour-mobile-navigation";
-import { BookIcon, CalendarIcon, CreditCardIcon, PlaneTakeoffIcon, UsersIcon } from "@/components/layout/site-icons";
+import { BookIcon, CalendarIcon, CreditCardIcon, UsersIcon } from "@/components/layout/site-icons";
 import type { TourProfileFacts } from "@/components/content/tour-profile-facts";
 import Image from "next/image";
 import Link from "next/link";
@@ -93,8 +93,8 @@ export function TourDetailView({
                 <div key={label} className="grid content-center gap-2 px-4 py-5 even:border-s even:border-slate-200 lg:[&:not(:first-child)]:border-s lg:border-slate-200">
                   <dt className="flex items-center gap-2 text-xs text-muted">
 
-                      <span aria-hidden="true" className="text-brand [&_svg]:size-5">
-                        {label === "تاریخ حرکت" ? <CalendarIcon /> : label === "شرکت هواپیمایی" ? <PlaneTakeoffIcon /> : label === "وضعیت تور" ? <UsersIcon /> : icon}
+                      <span aria-hidden="true" className="text-brand [&_svg]:size-5 [&_img]:size-9">
+                        {label === "تاریخ حرکت" ? <CalendarIcon /> : label === "وضعیت تور" ? <UsersIcon /> : icon}
                       </span>
                       {label}
                   </dt>

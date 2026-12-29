@@ -27,6 +27,7 @@ export type Leg = {
   departureAt?: string | null;
   arrivalAt?: string | null;
   carrierName: string;
+  carrierLogoUrl?: string | null;
   serviceNumber: string;
 };
 export type Rate = {
