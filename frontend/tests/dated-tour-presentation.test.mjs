@@ -218,3 +218,15 @@ test("early return keeps flight date but shows priced nights per departure", () 
   assert.equal(catalog.datedTourCards([slot], [city])[0].durationDays, 7);
   assert.equal(slot.endsOn, "2030-01-11");
 });
+
+test("mixed currency departures show per-currency adult minima with the same flight once", () => {
+  const flight = cost(559000000);
+  const slot = departure({ rates: [
+    rate("double", [flight, cost(150, "USD")]), rate("double", [cost(270, "EUR"), flight]),
+    rate("double", [flight, cost(310, "EUR")]), rate("childWithBed", [flight, cost(1, "EUR")]),
+  ] });
+  const price = catalog.startingPrice([slot]);
+  assert.match(price.displayPrice, /۲۷۰.*یا.*۱۵۰.*۵۵٬۹۰۰٬۰۰۰/);
+  assert.equal(price.priceAmount, null);
+  assert.equal(catalog.startingPrice([{ ...slot, rates: [...slot.rates, rate("double", [cost(1), cost(12, "USD")])] }]).displayPrice, null);
+});

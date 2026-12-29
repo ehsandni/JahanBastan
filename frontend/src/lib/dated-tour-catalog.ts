@@ -226,6 +226,25 @@ function formatTourAmount(amount: string, currency: string) {
 
 export const priceText = (prices: Price[]) => prices.map(p => formatTourAmount(p.amount, p.currencyCode)).join(" + ");
 
+// Only compare like-for-like offers. With a fixed flight supplement the
+// cheapest hotel in each currency can be shown without inventing an FX rate.
+function mixedFareMinima(offers: Price[][]) {
+  const local = offers[0]?.find(p => p.currencyCode === "IRR");
+  if (!local) return null;
+  const minima = new Map<string, Price>();
+  for (const offer of offers) {
+    const foreign = offer.find(p => p.currencyCode !== "IRR");
+    if (offer.length !== 2 || !foreign || !offer.some(p => p.currencyCode === "IRR" && p.amount === local.amount)) return null;
+    const previous = minima.get(foreign.currencyCode);
+    if (!previous || Number(foreign.amount) < Number(previous.amount)) minima.set(foreign.currencyCode, foreign);
+  }
+  const options = [...minima.values()].sort((a, b) => a.currencyCode.localeCompare(b.currencyCode));
+  const alternatives = options.map(p => formatTourAmount(p.amount, p.currencyCode)).join(" یا ");
+  return {
+    label: (options.length > 1 ? "(" + alternatives + ")" : alternatives) + " + " + formatTourAmount(local.amount, local.currencyCode),
+  };
+}
+
 // A package can be a sum of currencies. Never choose a cheap component of
 // another room or order incomparable currencies as though they were the same.
 export function startingPrice(departures: Departure[]) {
@@ -238,6 +257,8 @@ export function startingPrice(departures: Departure[]) {
     const priceAmount = String(offers.reduce((lowest, parts) => Math.min(lowest, Number(parts[0].amount)), Infinity));
     return { priceAmount, currency, displayPrice: formatTourAmount(priceAmount, currency) };
   }
+  const minima = offers.length > 1 ? mixedFareMinima(offers) : null;
+  if (minima) return { priceAmount: null, currency: null, displayPrice: minima.label };
   const texts = new Set(offers.map(priceText));
   return { priceAmount: null, currency: null, displayPrice: texts.size === 1 ? priceText(offers[0]) : null };
 }
