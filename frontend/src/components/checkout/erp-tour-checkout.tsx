@@ -59,7 +59,7 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
   const nextId = useRef(1);
   const fallbackKey = useRef<{ quote: string; key: string } | null>(null);
   const [offer, setOffer] = useState<TourOffer | null>(null);
-  const selection = useRef<{ quoteVersion?: string }>({});
+  const [selection, setSelection] = useState<{ quoteVersion?: string }>({});
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [checking, setChecking] = useState(false);
   const [review, setReview] = useState<TourReview | null>(null);
@@ -211,7 +211,7 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
         router.push(`/payment/waiting/?tour=${encodeURIComponent(invoice.id)}`);
       } else {
         setReviewRooms(rooms.map(id => offer.rooms.find(room => roomKey(room) === value(form, `room-code-${id}`))!));
-        selection.current = { ...payload, quoteVersion: data.quoteVersion };
+        setSelection({ ...payload, quoteVersion: data.quoteVersion });
         setCoupon(null);
         setReview(data as TourReview);
         setStep(2);
@@ -315,7 +315,7 @@ export function ErpTourCheckout({ publicationId, initialHotel }: { publicationId
       <div className="flex gap-3">{["ویرایش اتاق‌ها", "ویرایش مسافران"].map((label, index) => <button key={label} type="button" className={secondary} disabled={pending || checking} onClick={() => { setReview(null); setStep(index); }}>{label}</button>)}</div>
       <div data-coupon>
         <CheckoutCoupon totals={review.totals} summary={tourAmountText(review.totals)}
-          endpoint={endpoint} selection={selection.current} applied={coupon}
+          endpoint={endpoint} selection={selection} applied={coupon}
           disabled={pending} onPending={setChecking} onApply={value => {
             setCoupon(value);
             const confirm = document.querySelector<HTMLInputElement>('input[name="confirm"]');

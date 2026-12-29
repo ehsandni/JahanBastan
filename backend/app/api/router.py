@@ -27,8 +27,8 @@ from app.api.routes.destination_management import (
 from app.api.routes.editorial_management import router as editorial_management_router
 from app.api.routes.erp_catalog import router as erp_catalog_router
 from app.api.routes.erp_checkout import router as erp_checkout_router
-from app.api.routes.erp_tour_checkout import router as erp_tour_checkout_router
 from app.api.routes.erp_hotels import router as erp_hotels_router
+from app.api.routes.erp_tour_checkout import router as erp_tour_checkout_router
 from app.api.routes.erp_visas import router as erp_visas_router
 from app.api.routes.health import router as health_router
 from app.api.routes.operations import (

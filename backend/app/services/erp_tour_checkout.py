@@ -25,7 +25,6 @@ from app.integrations.avina import (
     person_payload,
 )
 from app.models import ErpFlightCheckout
-from app.services.site_coupon import confirmed_coupon
 from app.repositories.erp_checkout import ErpCheckoutRepository
 from app.schemas.erp_tour_checkout import (
     ErpTourAmount,
@@ -38,6 +37,7 @@ from app.schemas.erp_tour_checkout import (
 )
 from app.services.erp_flight_checkout import _fingerprint
 from app.services.rubi_catalog import departure_has_passed
+from app.services.site_coupon import confirmed_coupon
 
 UNAVAILABLE = "این تور یا اتاق برای خرید آنلاین در دسترس نیست."
 _ROOM_IDENTITY = TypeAdapter(
@@ -446,7 +446,11 @@ class ErpTourCheckoutService:
         return review
 
     async def create(
-        self, customer_id: int, key: UUID, payload: ErpTourCheckout, verified_phone: str | None = None
+        self,
+        customer_id: int,
+        key: UUID,
+        payload: ErpTourCheckout,
+        verified_phone: str | None = None,
     ) -> ErpTourPreInvoiceRead:
         selection = _selection_snapshot(payload)
         if payload.coupon:
@@ -609,8 +613,11 @@ class ErpTourCheckoutService:
                             }
                             for room in payload.rooms
                         ],
-                        **({"salesCoupon": row.request_payload["salesCoupon"]}
-                           if row.request_payload.get("salesCoupon") else {}),
+                        **(
+                            {"salesCoupon": row.request_payload["salesCoupon"]}
+                            if row.request_payload.get("salesCoupon")
+                            else {}
+                        ),
                         "expectedTotals": [
                             total.model_dump(mode="json") for total in invoice.totals
                         ],

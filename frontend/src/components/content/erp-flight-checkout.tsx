@@ -441,7 +441,7 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
           <CheckoutCoupon totals={review.totals}
             summary={review.totals.map(total => formatCurrency(total.amount, total.currencyCode)).join(" + ")}
             endpoint={PUBLIC_API_BASE_URL + "/account/erp-flight-checkouts"}
-            selection={{ productIds: flight.product_ids, passengerIds: savedPassengerIds.current, quoteVersion: review.quoteVersion }}
+            selection={{ productIds: flight.product_ids, passengerIds: reviewPassengers.map(person => person.id as number), quoteVersion: review.quoteVersion }}
             applied={coupon} disabled={busy} onPending={setChecking}
             onApply={value => { setConfirmed(false); setCoupon(value); }} />
           <label className="flex items-start gap-2 rounded-xl bg-brand/5 p-3 text-sm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-1 size-4 accent-brand" />اطلاعات پرواز و مسافران را بررسی و تأیید می‌کنم.</label>

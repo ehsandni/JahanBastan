@@ -109,7 +109,8 @@ async def get_current_customer(
         )
     request.state.verified_phone = (
         customer_session.verified_phone
-        if customer_session.verified_phone == customer_session.user.phone else None
+        if customer_session.verified_phone == customer_session.user.phone
+        else None
     )
     return customer_session.user
 

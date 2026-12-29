@@ -7,7 +7,6 @@ from uuid import UUID
 from fastapi import APIRouter, Header, HTTPException, Request, Response
 
 from app.api.dependencies.auth import CurrentCustomer, DatabaseSession, TrustedOrigin
-from app.services.site_coupon import preview_coupon
 from app.integrations.avina import AvinaError, avina_client
 from app.repositories import rubi_catalog
 from app.repositories.erp_checkout import ErpCheckoutRepository
@@ -19,6 +18,7 @@ from app.schemas.erp_checkout import (
     ErpFlightSettlement,
 )
 from app.services.erp_flight_checkout import ErpFlightCheckoutService
+from app.services.site_coupon import preview_coupon
 
 router = APIRouter(prefix="/account/erp-flight-checkouts", tags=["erp-checkout"])
 
@@ -78,10 +78,15 @@ async def review_erp_flight_checkout(
     )
     if payload.coupon:
         if payload.quote_version != review.quote_version:
-            raise HTTPException(409, "قیمت تغییر کرده است. خلاصه خرید را دوباره بررسی کنید.")
+            raise HTTPException(
+                409, "قیمت تغییر کرده است. خلاصه خرید را دوباره بررسی کنید."
+            )
         review.coupon = await preview_coupon(
-            avina_client, payload.coupon.code, request.state.verified_phone,
-            review.totals, "FLIGHT",
+            avina_client,
+            payload.coupon.code,
+            request.state.verified_phone,
+            review.totals,
+            "FLIGHT",
         )
     return review
 
@@ -205,7 +210,10 @@ async def read_checkout_details(
         ],
         "totals": [
             {
-                "amount": str(int(Decimal(line["amount"])) - int(row.erp_payload["salesCoupon"]["discount"]))
+                "amount": str(
+                    int(Decimal(line["amount"]))
+                    - int(row.erp_payload["salesCoupon"]["discount"])
+                )
                 if row.erp_payload.get("salesCoupon") and line["currencyCode"] == "IRR"
                 else line["amount"],
                 "currency": line["currencyCode"],

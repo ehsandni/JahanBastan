@@ -185,10 +185,15 @@ class AvinaClient:
         )
 
     async def preview_coupon(self, payload: dict[str, Any]) -> dict[str, Any]:
-        return cast(dict[str, Any], await self._request(
-            "POST", "sales/site-commerce/v1/jahan-bastan/coupons/preview", payload,
-            commerce_coupon=True,
-        ))
+        return cast(
+            dict[str, Any],
+            await self._request(
+                "POST",
+                "sales/site-commerce/v1/jahan-bastan/coupons/preview",
+                payload,
+                commerce_coupon=True,
+            ),
+        )
 
     async def recruitment_application(
         self,

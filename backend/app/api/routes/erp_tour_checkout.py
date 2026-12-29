@@ -6,7 +6,6 @@ from uuid import UUID
 from fastapi import APIRouter, Header, HTTPException, Request, Response
 
 from app.api.dependencies.auth import CurrentCustomer, DatabaseSession, TrustedOrigin
-from app.services.site_coupon import preview_coupon
 from app.integrations.avina import AvinaError, avina_client
 from app.repositories.erp_checkout import ErpCheckoutRepository
 from app.schemas.erp_tour_checkout import (
@@ -17,6 +16,7 @@ from app.schemas.erp_tour_checkout import (
 )
 from app.services.erp_tour_checkout import ErpTourCheckoutService
 from app.services.online_sales import require_online_sales_enabled
+from app.services.site_coupon import preview_coupon
 
 router = APIRouter(prefix="/account/erp-tour-checkouts", tags=["erp-tour-checkout"])
 
@@ -49,10 +49,15 @@ async def review(
     review = await ErpTourCheckoutService(session).review(payload)
     if payload.coupon:
         if payload.quote_version != review.quote_version:
-            raise HTTPException(409, "قیمت تغییر کرده است. خلاصه خرید را دوباره بررسی کنید.")
+            raise HTTPException(
+                409, "قیمت تغییر کرده است. خلاصه خرید را دوباره بررسی کنید."
+            )
         review.coupon = await preview_coupon(
-            avina_client, payload.coupon.code, request.state.verified_phone,
-            review.totals, "TOUR",
+            avina_client,
+            payload.coupon.code,
+            request.state.verified_phone,
+            review.totals,
+            "TOUR",
         )
     return review
 
@@ -70,7 +75,10 @@ async def create(
     response.headers["Cache-Control"] = "private, no-store"
     await require_online_sales_enabled(session)
     return await ErpTourCheckoutService(session).create(
-        customer.id, idempotency_key, payload, request.state.verified_phone if payload.coupon else None
+        customer.id,
+        idempotency_key,
+        payload,
+        request.state.verified_phone if payload.coupon else None,
     )
 
 

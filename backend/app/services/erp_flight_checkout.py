@@ -23,7 +23,6 @@ from app.integrations.avina import (
     person_payload,
 )
 from app.models import CustomerUser, ErpFlightCheckout
-from app.services.site_coupon import confirmed_coupon
 from app.repositories.erp_checkout import ErpCheckoutRepository
 from app.schemas.erp_checkout import (
     ErpFlightCheckoutRead,
@@ -32,6 +31,7 @@ from app.schemas.erp_checkout import (
     ErpFlightSettlement,
 )
 from app.services.rubi_catalog import PublicFlight, departure_has_passed
+from app.services.site_coupon import confirmed_coupon
 
 _EXPIRED_FLIGHT_MESSAGE = "زمان حرکت این پرواز گذشته است. پرواز دیگری انتخاب کنید."
 
@@ -168,7 +168,9 @@ class ErpFlightCheckoutService:
         }
         if coupon:
             if not verified_phone or not quote_version:
-                raise HTTPException(403, "برای استفاده از تخفیف با پیامک وارد حساب شوید.")
+                raise HTTPException(
+                    403, "برای استفاده از تخفیف با پیامک وارد حساب شوید."
+                )
             identity["coupon"] = coupon
             customer_data["verifiedPhone"] = verified_phone
         fingerprint = _fingerprint(identity)
@@ -285,7 +287,11 @@ class ErpFlightCheckoutService:
                 if invalid:
                     raise HTTPException(
                         422,
-                        "لطفاً اطلاعات مسافر را با مدرک شناسایی تطبیق دهید و دوباره تلاش کنید. شمارهٔ مسافر در فرم: "
+                        (
+                            "لطفاً اطلاعات مسافر را با مدرک شناسایی تطبیق دهید و "
+                            "دوباره تلاش کنید. "
+                            "شمارهٔ مسافر در فرم: "
+                        )
                         + ", ".join(invalid),
                     )
             _ensure_current_offer(flight)
@@ -488,8 +494,11 @@ class ErpFlightCheckoutService:
         if request.get("coupon"):
             try:
                 sales_coupon = await confirmed_coupon(
-                    self.erp, request["coupon"], customer.get("verifiedPhone"),
-                    review.totals, "FLIGHT",
+                    self.erp,
+                    request["coupon"],
+                    customer.get("verifiedPhone"),
+                    review.totals,
+                    "FLIGHT",
                 )
             except HTTPException as error:
                 raise AvinaError(
