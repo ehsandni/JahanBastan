@@ -29,6 +29,8 @@ async def preview_coupon(
             {"code": code, "phone": phone, "gross": gross, "service": service}
         )
     except AvinaError as exc:
+        if exc.code == "coupon_not_found":
+            raise HTTPException(422, "کد تخفیف پیدا نشد.") from exc
         if exc.status in {400, 404, 409, 422}:
             raise HTTPException(
                 422, "کد معتبر نیست یا برای این خرید قابل استفاده نیست."

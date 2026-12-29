@@ -35,7 +35,6 @@ async def list_erp_flight_checkouts(
 
 @router.post("/capacity", status_code=204)
 async def check_erp_flight_capacity(
-    request: Request,
     payload: ErpFlightCapacityCheck,
     customer: CurrentCustomer,
     _trusted: TrustedOrigin,

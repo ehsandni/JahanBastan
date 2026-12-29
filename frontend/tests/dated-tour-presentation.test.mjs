@@ -29,6 +29,7 @@ const common = {
   "@/lib/currency": load("lib/currency.ts"),
   "@/lib/has-detail": load("lib/has-detail.ts"),
 };
+common["@/lib/currency-conversion"] = load("lib/currency-conversion.ts", common);
 const catalog = load("lib/dated-tour-catalog.ts", common);
 const imports = { ...common, "@/lib/dated-tour-catalog": catalog };
 const details = load("lib/dated-tour-details.ts", imports);
@@ -96,7 +97,7 @@ test("rates never borrow amounts from a different room, cut off part of a price 
   assert.equal(offers[1].total, 5400);
   assert.equal(catalog.startingPrice([item]).displayPrice, null);
   const only = catalog.startingPrice([departure({ rates: [rooms[0]] })]);
-  assert.match(only.displayPrice, /ریال.*\+.*€/);
+  assert.match(only.displayPrice, /تومان.*\+.*€/);
   for (const flags of [{ previewOnly: true }, { salesStopped: true }, { remainingCapacity: 0 }]) {
     const locked = departure(flags);
     assert.equal(catalog.sellable(locked), false);

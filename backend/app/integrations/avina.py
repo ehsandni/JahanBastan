@@ -268,6 +268,21 @@ class AvinaClient:
                 self._client.cookies.delete("nora_access")
                 continue
             if response.status_code >= 400:
+                if commerce_coupon and response.status_code in {400, 404, 422}:
+                    try:
+                        error = response.json().get("error", {})
+                    except ValueError:
+                        error = {}
+                    if (
+                        isinstance(error, dict)
+                        and error.get("message") == "کد تخفیف پیدا نشد."
+                    ):
+                        raise AvinaError(
+                            "coupon_not_found",
+                            "کد تخفیف پیدا نشد.",
+                            retryable=False,
+                            status=response.status_code,
+                        )
                 retryable = response.status_code >= 500 or response.status_code == 429
                 code = "erp_conflict" if response.status_code == 409 else "erp_rejected"
                 raise AvinaError(

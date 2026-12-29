@@ -55,6 +55,16 @@ class TestCoupon(TestCase):
                     preview_coupon(self.erp, "SAVE", "test", self.lines, "FLIGHT")
                 )
 
+    def test_missing_coupon_returns_friendly_message(self):
+        from app.integrations.avina import AvinaError
+
+        self.erp.preview_coupon.side_effect = AvinaError(
+            "coupon_not_found", "کد تخفیف پیدا نشد.", retryable=False, status=400
+        )
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(preview_coupon(self.erp, "MISSING", "test", self.lines, "TOUR"))
+        self.assertEqual(error.exception.detail, "کد تخفیف پیدا نشد.")
+
     def test_changed_discount(self):
         with self.assertRaises(HTTPException) as error:
             asyncio.run(
