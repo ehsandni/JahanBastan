@@ -1,11 +1,13 @@
 """Authenticated customer endpoints for draft-only Avina checkout."""
 
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Header, HTTPException, Response
+from fastapi import APIRouter, Header, HTTPException, Request, Response
 
 from app.api.dependencies.auth import CurrentCustomer, DatabaseSession, TrustedOrigin
+from app.services.site_coupon import preview_coupon
 from app.integrations.avina import AvinaError, avina_client
 from app.repositories import rubi_catalog
 from app.repositories.erp_checkout import ErpCheckoutRepository
@@ -33,8 +35,9 @@ async def list_erp_flight_checkouts(
 
 @router.post("/capacity", status_code=204)
 async def check_erp_flight_capacity(
+    request: Request,
     payload: ErpFlightCapacityCheck,
-    _customer: CurrentCustomer,
+    customer: CurrentCustomer,
     _trusted: TrustedOrigin,
 ) -> Response:
     """Ask Avina for both legs before checkout writes any traveler profiles."""
@@ -56,6 +59,7 @@ async def check_erp_flight_capacity(
 
 @router.post("/review")
 async def review_erp_flight_checkout(
+    request: Request,
     payload: ErpFlightCheckoutCreate,
     session: DatabaseSession,
     customer: CurrentCustomer,
@@ -69,13 +73,22 @@ async def review_erp_flight_checkout(
         raise HTTPException(
             409, "ظ¾ط±ظˆط§ط² ط§ظ†طھط®ط§ط¨â€Œط´ط¯ظ‡ ط¯غŒع¯ط± ط¯ط± ط¯ط³طھط±ط³ ظ†غŒط³طھ."
         )
-    return await ErpFlightCheckoutService(session).review(
+    review = await ErpFlightCheckoutService(session).review(
         customer.id, flight, payload.passenger_ids
     )
+    if payload.coupon:
+        if payload.quote_version != review.quote_version:
+            raise HTTPException(409, "قیمت تغییر کرده است. خلاصه خرید را دوباره بررسی کنید.")
+        review.coupon = await preview_coupon(
+            avina_client, payload.coupon.code, request.state.verified_phone,
+            review.totals, "FLIGHT",
+        )
+    return review
 
 
 @router.post("", response_model=ErpFlightCheckoutRead, response_model_by_alias=True)
 async def create_erp_flight_checkout(
+    request: Request,
     payload: ErpFlightCheckoutCreate,
     session: DatabaseSession,
     customer: CurrentCustomer,
@@ -98,6 +111,8 @@ async def create_erp_flight_checkout(
         passenger_ids=payload.passenger_ids,
         quote_version=payload.quote_version,
         require_review=True,
+        coupon=payload.coupon.model_dump() if payload.coupon else None,
+        verified_phone=request.state.verified_phone if payload.coupon else None,
     )
 
 
@@ -108,6 +123,20 @@ async def read_erp_flight_checkout(
     checkout_id: UUID, session: DatabaseSession, customer: CurrentCustomer
 ) -> ErpFlightCheckoutRead:
     return await ErpFlightCheckoutService(session).read(checkout_id, customer.id)
+
+
+@router.post("/{checkout_id}/retry-receipt")
+async def retry_erp_flight_receipt(
+    checkout_id: UUID,
+    session: DatabaseSession,
+    customer: CurrentCustomer,
+    _trusted: TrustedOrigin,
+    response: Response,
+) -> ErpFlightCheckoutRead:
+    response.headers["Cache-Control"] = "private, no-store"
+    return await ErpFlightCheckoutService(session).retry_receipt(
+        checkout_id, customer.id
+    )
 
 
 @router.get("/{checkout_id}/settlement")
@@ -175,7 +204,12 @@ async def read_checkout_details(
             for leg in legs
         ],
         "totals": [
-            {"amount": line["amount"], "currency": line["currencyCode"]}
+            {
+                "amount": str(int(Decimal(line["amount"])) - int(row.erp_payload["salesCoupon"]["discount"]))
+                if row.erp_payload.get("salesCoupon") and line["currencyCode"] == "IRR"
+                else line["amount"],
+                "currency": line["currencyCode"],
+            }
             for line in (row.erp_payload or {}).get("priceComponents", [])
         ],
         "passengers": [

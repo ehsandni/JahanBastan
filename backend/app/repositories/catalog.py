@@ -1,14 +1,22 @@
 """Efficient read repositories for the public travel catalogue."""
 
 import re
-from datetime import date, time
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import and_, func, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import contains_eager, joinedload, load_only, selectinload
+from sqlalchemy.orm import (
+    InstrumentedAttribute,
+    contains_eager,
+    joinedload,
+    load_only,
+    selectinload,
+)
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.public_slugs import ProfileKind, profile_slug, profile_storage_slug
+from app.core.travel_dates import travel_now
 from app.models import (
     FAQ,
     Article,
@@ -18,6 +26,7 @@ from app.models import (
     PublicationStatus,
     SiteSetting,
     Tour,
+    TourCombinedDeparturePrice,
     TourCombinedPackage,
     TourCombinedPackageHotel,
     TourDeparture,
@@ -26,6 +35,58 @@ from app.models import (
     TourTravelLeg,
     TravelService,
 )
+
+
+def unexpired_legs(
+    now: datetime,
+    *legs: tuple[
+        InstrumentedAttribute[date | None], InstrumentedAttribute[time | None]
+    ],
+) -> ColumnElement[bool]:
+    today = now.date()
+    return and_(
+        *(
+            or_(
+                day.is_(None),
+                day > today,
+                and_(day == today, or_(clock.is_(None), clock > now.time())),
+            )
+            for day, clock in legs
+        )
+    )
+
+
+def current_tour_departures(now: datetime) -> ColumnElement[bool]:
+    return unexpired_legs(
+        now,
+        (TourDeparture.departure_date, TourDeparture.outbound_departure_time),
+        (TourDeparture.return_date, TourDeparture.return_departure_time),
+    )
+
+
+def _current_tour_scope(now: datetime) -> ColumnElement[bool]:
+    return or_(
+        Tour.departures.any(current_tour_departures(now)),
+        and_(
+            ~Tour.departures.any(),
+            unexpired_legs(
+                now,
+                (Tour.departure_date, Tour.departure_time),
+                (Tour.return_date, Tour.return_departure_time),
+            ),
+        ),
+    )
+
+
+def current_flight_scope(now: datetime) -> ColumnElement[bool]:
+    return or_(
+        TravelService.service_type != "flight",
+        unexpired_legs(
+            now,
+            (TravelService.departure_date, TravelService.departure_time),
+            (TravelService.return_date, TravelService.return_time),
+        ),
+    )
 
 
 def _catalog_search_variants(value: str) -> set[str]:
@@ -107,15 +168,22 @@ def _transportation_filter(value: str):
     return or_(*(Tour.transportation.ilike(f"%{alias}%") for alias in aliases))
 
 
+def _public_slug_filter(
+    column: InstrumentedAttribute[str], value: str, kind: ProfileKind
+) -> ColumnElement[bool]:
+    stored = profile_storage_slug(kind, value)
+    return column == value if stored == value else column.in_((value, stored))
+
+
 def _destination_tour_filter(destination_slug: str):
     """Match a tour when the destination is its main or package stay city."""
     destination_ids = select(Destination.id).where(
-        Destination.slug == destination_slug,
+        _public_slug_filter(Destination.slug, destination_slug, "city"),
         Destination.status == PublicationStatus.PUBLISHED,
     )
     hotel_destination = Hotel.destination_id.in_(destination_ids)
     return or_(
-        Destination.slug == destination_slug,
+        _public_slug_filter(Destination.slug, destination_slug, "city"),
         Tour.hotel_packages.any(TourHotelPackage.hotel.has(hotel_destination)),
         Tour.combined_packages.any(
             TourCombinedPackage.hotels.any(
@@ -201,11 +269,16 @@ class DestinationRepository:
     async def get_published_by_slug(self, slug: str) -> Destination | None:
         return await self.session.scalar(
             select(Destination)
-            .options(selectinload(Destination.gallery))
+            .options(
+                selectinload(Destination.gallery),
+                selectinload(Destination.avina_gallery),
+            )
             .where(
-                Destination.slug == slug,
+                _public_slug_filter(Destination.slug, slug, "city"),
                 Destination.status == PublicationStatus.PUBLISHED,
             )
+            .order_by((Destination.slug == slug).desc())
+            .limit(1)
         )
 
 
@@ -345,9 +418,11 @@ class TourRepository:
         passenger_count: int | None = None,
         home_recommended: bool | None = None,
     ) -> tuple[list[Tour], int]:
+        now = travel_now()
         filters = [
             Tour.availability_status == "available",
             Tour.status == PublicationStatus.PUBLISHED,
+            _current_tour_scope(now),
         ]
         if destination_slug:
             filters.append(_destination_tour_filter(destination_slug))
@@ -394,8 +469,8 @@ class TourRepository:
         if max_price is not None:
             filters.append(Tour.price_amount <= max_price)
         if departure_from is not None or departure_to is not None:
-            legacy_dates = []
-            child_dates = []
+            legacy_dates = [~Tour.departures.any()]
+            child_dates = [current_tour_departures(now)]
             if departure_from is not None:
                 legacy_dates.append(Tour.departure_date >= departure_from)
                 child_dates.append(TourDeparture.departure_date >= departure_from)
@@ -452,20 +527,35 @@ class TourRepository:
         )
         return list(result.unique()), total or 0
 
+    async def next_departure_dates(self, tour_ids: list[int]) -> dict[int, date]:
+        if not tour_ids:
+            return {}
+        rows = await self.session.execute(
+            select(TourDeparture.tour_id, func.min(TourDeparture.departure_date))
+            .where(
+                TourDeparture.tour_id.in_(tour_ids),
+                TourDeparture.departure_date.is_not(None),
+                current_tour_departures(travel_now()),
+            )
+            .group_by(TourDeparture.tour_id)
+        )
+        return dict(rows.tuples().all())
+
     async def filter_options(self) -> dict[str, list[tuple[str, str]]]:
         """Return distinct values from the same published, available scope."""
         filters = [
             Tour.availability_status == "available",
             Tour.status == PublicationStatus.PUBLISHED,
+            _current_tour_scope(travel_now()),
         ]
         primary_destinations = (
-            select(Destination.slug, Destination.title)
+            select(Destination.slug, Destination.title, Destination.city)
             .select_from(Tour)
             .join(Destination, Tour.destination_id == Destination.id)
             .where(*filters, Destination.status == PublicationStatus.PUBLISHED)
         )
         hotel_package_destinations = (
-            select(Destination.slug, Destination.title)
+            select(Destination.slug, Destination.title, Destination.city)
             .select_from(Tour)
             .join(TourHotelPackage, TourHotelPackage.tour_id == Tour.id)
             .join(Hotel, TourHotelPackage.hotel_id == Hotel.id)
@@ -473,7 +563,7 @@ class TourRepository:
             .where(*filters, Destination.status == PublicationStatus.PUBLISHED)
         )
         combined_package_destinations = (
-            select(Destination.slug, Destination.title)
+            select(Destination.slug, Destination.title, Destination.city)
             .select_from(Tour)
             .join(TourCombinedPackage, TourCombinedPackage.tour_id == Tour.id)
             .join(
@@ -490,7 +580,11 @@ class TourRepository:
             combined_package_destinations,
         ).subquery()
         destinations = await self.session.execute(
-            select(destination_rows.c.slug, destination_rows.c.title)
+            select(
+                destination_rows.c.slug,
+                destination_rows.c.title,
+                destination_rows.c.city,
+            )
             .order_by(destination_rows.c.title)
             .limit(100)
         )
@@ -514,7 +608,10 @@ class TourRepository:
             .limit(5)
         )
         return {
-            "destinations": list(destinations.tuples()),
+            "destinations": [
+                (profile_slug("city", slug, city or title), title)
+                for slug, title, city in destinations.tuples()
+            ],
             "origins": await distinct_values(Tour.origin),
             "tour_types": await distinct_values(Tour.tour_type),
             "transportations": await distinct_values(Tour.transportation),
@@ -525,6 +622,8 @@ class TourRepository:
         }
 
     async def get_available_by_slug(self, slug: str) -> Tour | None:
+        now = travel_now()
+        active_departures = current_tour_departures(now)
         return await self.session.scalar(
             select(Tour)
             .options(
@@ -537,7 +636,7 @@ class TourRepository:
                 selectinload(Tour.gallery),
                 selectinload(Tour.itinerary_days),
                 selectinload(Tour.travel_legs),
-                selectinload(Tour.departures)
+                selectinload(Tour.departures.and_(active_departures))
                 .selectinload(TourDeparture.hotel_prices)
                 .selectinload(TourDepartureHotelPrice.hotel)
                 .selectinload(Hotel.gallery),
@@ -549,13 +648,18 @@ class TourRepository:
                 .selectinload(TourCombinedPackageHotel.hotel)
                 .selectinload(Hotel.gallery),
                 selectinload(Tour.combined_packages).selectinload(
-                    TourCombinedPackage.departure_prices
+                    TourCombinedPackage.departure_prices.and_(
+                        TourCombinedDeparturePrice.departure_id.in_(
+                            select(TourDeparture.id).where(active_departures)
+                        )
+                    )
                 ),
             )
             .where(
                 Tour.slug == slug,
                 Tour.availability_status == "available",
                 Tour.status == PublicationStatus.PUBLISHED,
+                _current_tour_scope(now),
             )
         )
 
@@ -603,25 +707,17 @@ class HotelRepository:
         ]
         if query and (term := query.strip()):
             normalized = term.replace("ي", "ی").replace("ك", "ک")
-            fields = (
-                Hotel.name,
-                Hotel.region,
-                Destination.title,
-                Destination.country,
-                Hotel.avina_profile["englishName"].as_string(),
-            )
-            filters.append(
-                or_(
-                    *(
-                        func.replace(func.replace(field, "ي", "ی"), "ك", "ک").icontains(
-                            normalized, autoescape=True
-                        )
-                        for field in fields
-                    )
-                )
-            )
+            fields = (Hotel.name, Hotel.region, Destination.title, Destination.country,
+                      Hotel.avina_profile["englishName"].as_string())
+            filters.append(or_(*(
+                func.replace(func.replace(field, "ي", "ی"), "ك", "ک")
+                .icontains(normalized, autoescape=True)
+                for field in fields
+            )))
         if destination_slug:
-            filters.append(Destination.slug == destination_slug)
+            filters.append(
+                _public_slug_filter(Destination.slug, destination_slug, "city")
+            )
         if min_stars is not None:
             filters.append(Hotel.star_rating >= min_stars)
         if featured is not None:
@@ -643,6 +739,8 @@ class HotelRepository:
                     Hotel.destination_id,
                     Hotel.name,
                     Hotel.slug,
+                    Hotel.avina_identification_code,
+                    Hotel.avina_profile,
                     Hotel.star_rating,
                     Hotel.region,
                     Hotel.image_id,
@@ -655,6 +753,7 @@ class HotelRepository:
                 contains_eager(Hotel.destination).load_only(
                     Destination.slug,
                     Destination.title,
+                    Destination.city,
                     Destination.country,
                     raiseload=True,
                 ),
@@ -730,11 +829,13 @@ class HotelRepository:
                 selectinload(Hotel.price_periods),
             )
             .where(
-                Hotel.slug == slug,
+                _public_slug_filter(Hotel.slug, slug, "hotel"),
                 Hotel.status == PublicationStatus.PUBLISHED,
                 Destination.status == PublicationStatus.PUBLISHED,
             )
             .join(Hotel.destination)
+            .order_by((Hotel.slug == slug).desc())
+            .limit(1)
         )
 
 
@@ -830,7 +931,10 @@ class TravelServiceRepository:
         featured: bool | None = None,
         sort: str = "recommended",
     ) -> tuple[list[TravelService], int]:
-        filters = [TravelService.status == PublicationStatus.PUBLISHED]
+        filters = [
+            TravelService.status == PublicationStatus.PUBLISHED,
+            current_flight_scope(travel_now()),
+        ]
         if service_type:
             filters.append(TravelService.service_type == service_type)
         if visa_type:
@@ -965,9 +1069,12 @@ class TravelServiceRepository:
             select(TravelService)
             .options(selectinload(TravelService.gallery))
             .where(
-                TravelService.slug == slug,
+                _public_slug_filter(TravelService.slug, slug, "visa"),
                 TravelService.status == PublicationStatus.PUBLISHED,
+                current_flight_scope(travel_now()),
             )
+            .order_by((TravelService.slug == slug).desc())
+            .limit(1)
         )
 
 
@@ -986,9 +1093,21 @@ class CountryRepository:
     async def list_published(self) -> list[Country]:
         rows = await self.session.scalars(
             select(Country)
-            .options(selectinload(Country.gallery))
+            .options(selectinload(Country.gallery), selectinload(Country.avina_gallery))
             .where(Country.status == PublicationStatus.PUBLISHED)
             .order_by(Country.display_order, Country.name)
             .limit(100)
         )
         return list(rows)
+
+    async def get_published_by_slug(self, slug: str) -> Country | None:
+        return await self.session.scalar(
+            select(Country)
+            .options(selectinload(Country.gallery), selectinload(Country.avina_gallery))
+            .where(
+                _public_slug_filter(Country.slug, slug, "country"),
+                Country.status == PublicationStatus.PUBLISHED,
+            )
+            .order_by((Country.slug == slug).desc())
+            .limit(1)
+        )

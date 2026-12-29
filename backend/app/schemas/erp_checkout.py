@@ -19,7 +19,14 @@ class ErpFlightCapacityCheck(ErpCheckoutSchema):
     birth_dates: list[date] = Field(min_length=1, max_length=30)
 
 
+class CouponInput(ErpCheckoutSchema):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    code: str = Field(min_length=1, max_length=64, pattern=r"^\S+$")
+    discount: str | None = Field(default=None, pattern=r"^[0-9]{1,24}$")
+
+
 class ErpFlightCheckoutCreate(ErpCheckoutSchema):
+    coupon: CouponInput | None = None
     product_ids: list[str] = Field(min_length=1, max_length=2)
     passenger_ids: list[int] = Field(min_length=1, max_length=30)
     quote_version: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
@@ -34,6 +41,7 @@ class ErpFlightQuoteLine(ErpCheckoutSchema):
 
 
 class ErpFlightQuoteReview(ErpCheckoutSchema):
+    coupon: dict[str, str] | None = None
     quote_version: str
     totals: list[ErpFlightQuoteLine]
     fares: list[ErpFlightQuoteLine]

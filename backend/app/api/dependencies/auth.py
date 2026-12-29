@@ -107,6 +107,10 @@ async def get_current_customer(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="authentication required",
         )
+    request.state.verified_phone = (
+        customer_session.verified_phone
+        if customer_session.verified_phone == customer_session.user.phone else None
+    )
     return customer_session.user
 
 

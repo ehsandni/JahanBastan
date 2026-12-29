@@ -5,11 +5,41 @@ import hmac
 import re
 from base64 import b64decode
 from binascii import Error as Base64Error
-from datetime import UTC, date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_serializer
+
+from app.core.public_slugs import slug_label
+from app.core.travel_dates import TEHRAN
+
+
+def departure_has_passed(
+    departure_at: datetime | str | None,
+    *,
+    now: datetime,
+    departure_on: date | str | None = None,
+) -> bool | None:
+    """Use an explicit UTC offset first or the issuer's local departure day."""
+    if isinstance(departure_at, str):
+        try:
+            departure_at = datetime.fromisoformat(departure_at)
+        except ValueError:
+            departure_at = None
+    if isinstance(departure_at, datetime) and departure_at.utcoffset() is not None:
+        return departure_at <= now
+
+    if isinstance(departure_on, str):
+        try:
+            departure_on = date.fromisoformat(departure_on)
+        except ValueError:
+            departure_on = None
+    if not isinstance(departure_on, date) and isinstance(departure_at, datetime):
+        departure_on = departure_at.date()
+    if isinstance(departure_on, date):
+        return departure_on < now.astimezone(TEHRAN).date()
+    return None
 
 
 class Catalog(BaseModel):
@@ -43,6 +73,7 @@ class FlightLeg(BaseModel):
     origin_airport: FlightAirport | None = None
     destination_airport: FlightAirport | None = None
     remaining_capacity: int | None = None
+    international: bool | None = None
     baggage_kg: str | None = None
     departure: datetime
     arrival: datetime
@@ -159,7 +190,8 @@ def public_flights(
             if (
                 flight["status"] != "ACTIVE"
                 or flight["remainingCapacity"] <= 0
-                or departure <= now
+                or departure.utcoffset() is None
+                or departure_has_passed(departure, now=now)
             ):
                 continue
             logo_url = flight.get("carrierLogoUrl")
@@ -185,6 +217,7 @@ def public_flights(
                 origin_airport=_public_airport(flight.get("originAirport")),
                 destination_airport=_public_airport(flight.get("destinationAirport")),
                 remaining_capacity=flight["remainingCapacity"],
+                international=flight.get("international"),
                 baggage_kg=(
                     baggage
                     if isinstance(baggage, str)
@@ -215,7 +248,6 @@ def public_flights(
             continue
 
     flights = []
-    tehran = timezone(timedelta(hours=3, minutes=30))
     for leg, flight, consumed in legs.values():
         fares = [(flight.get("standaloneSalePrice"), False)]
         fares.extend((fare, True) for fare in flight.get("roundTripSalePrices") or [])
@@ -228,8 +260,8 @@ def public_flights(
                 if paired:
                     returning, reverse, reverse_used = legs[fare["returnOfferId"]]
                     days = (
-                        returning.departure.astimezone(tehran).date()
-                        - leg.departure.astimezone(tehran).date()
+                        returning.departure.astimezone(TEHRAN).date()
+                        - leg.departure.astimezone(TEHRAN).date()
                     ).days
                     if (
                         returning.departure <= leg.departure
@@ -275,7 +307,6 @@ def filter_public_flights(
     trip_type: Literal["one_way", "round_trip"] | None = None,
 ) -> list[PublicFlight]:
     """Apply site-search filters using Tehran calendar dates."""
-    tehran = timezone(timedelta(hours=3, minutes=30))
     normalized_origin = origin.strip().casefold() if origin else None
     normalized_destination = destination.strip().casefold() if destination else None
     result: list[PublicFlight] = []
@@ -289,7 +320,7 @@ def filter_public_flights(
             continue
         if (
             departure_date
-            and flight.departure.astimezone(tehran).date() != departure_date
+            and flight.departure.astimezone(TEHRAN).date() != departure_date
         ):
             continue
         if trip_type == "one_way" and flight.return_leg is not None:
@@ -300,7 +331,7 @@ def filter_public_flights(
             trip_type == "round_trip"
             and return_date
             and flight.return_leg
-            and flight.return_leg.departure.astimezone(tehran).date() != return_date
+            and flight.return_leg.departure.astimezone(TEHRAN).date() != return_date
         ):
             continue
         result.append(flight)
@@ -356,9 +387,10 @@ class CatalogHotel(BaseModel):
 
 
 class CatalogTourFlight(BaseModel):
+    carrierLogoUrl: str | None = None
     originName: str
     destinationName: str
-    departureAt: datetime
+    departureAt: datetime | None = None
     arrivalAt: datetime | None = None
     carrierName: str
     serviceNumber: str
@@ -387,6 +419,11 @@ class PublicTourHotel(CatalogHotel):
     profileImageIds: list[int] = Field(default_factory=list)
 
 
+class CatalogTourMonths(BaseModel):
+    calendar: Literal["PERSIAN", "GREGORIAN"]
+    months: list[int]
+
+
 class PublicDatedTour(BaseModel):
     resourceId: str
     kind: Literal["tour", "floating-tour"] = "tour"
@@ -395,8 +432,11 @@ class PublicDatedTour(BaseModel):
     id: str
     title: str
     description: str | None = None
-    startsOn: date
-    endsOn: date
+    startsOn: date | None
+    endsOn: date | None
+    nights: int | None = None
+    monthly: CatalogTourMonths | None = None
+    periodKey: str | None = None
     remainingCapacity: int | None
     outbound: CatalogTourFlight
     returning: CatalogTourFlight | None = None
@@ -404,3 +444,13 @@ class PublicDatedTour(BaseModel):
     rates: list[CatalogPassengerRate]
     previewOnly: bool
     salesStopped: bool
+    bookingPublicationId: str | None = None
+
+    @computed_field
+    @property
+    def publicSlug(self) -> str:
+        label = slug_label(self.title) or slug_label(self.outbound.destinationName)
+        if not label:
+            return self.id
+        dated_label = f"{label}-{self.startsOn.isoformat()}" if self.startsOn else label
+        return f"{dated_label}--{hashlib.sha256(self.id.encode()).hexdigest()[:16]}"

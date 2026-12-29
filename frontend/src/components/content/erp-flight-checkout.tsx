@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckoutCoupon, couponRequest, type Coupon } from "@/components/checkout/checkout-coupon";
 import { MobileInquiryAction } from "@/components/mobile-inquiry-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -88,6 +89,8 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  const [checking, setChecking] = useState(false);
   const [review, setReview] = useState<QuoteReview | null>(null);
   const [initialPassengers, setInitialPassengers] = useState<PassengerCheckoutData[]>();
   const [reviewPassengers, setReviewPassengers] = useState<PassengerCheckoutData[]>([]);
@@ -179,6 +182,7 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
       }
       key.current = pending.key;
       savedPassengerIds.current = pending.passengerIds;
+      setCoupon(pending.coupon ? { ...pending.coupon, gross: "", net: "" } : null);
       quoteVersion.current = pending.quoteVersion;
       setPhase("resume");
       return;
@@ -255,6 +259,7 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
       setReviewPassengers(passengers);
       setInitialPassengers(passengers);
       setConfirmed(false);
+      setCoupon(null);
       setReview(data as QuoteReview);
       setPhase("review");
     } catch (error) {
@@ -265,7 +270,7 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
   }
 
   async function checkout() {
-    if (busy) return;
+    if (busy || checking) return;
     key.current ??= crypto.randomUUID();
     if (!savedPassengerIds.current.length) {
       setNotice("اطلاعات مسافران برای بازیابی این درخواست در دسترس نیست.");
@@ -282,6 +287,7 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
         key: key.current,
         productIds: flight.product_ids,
         passengerIds: savedPassengerIds.current,
+        ...couponRequest(coupon),
         quoteVersion: quoteVersion.current,
       });
       const response = await fetch(
@@ -298,7 +304,8 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
           body: JSON.stringify({
             productIds: flight.product_ids,
             passengerIds: savedPassengerIds.current,
-            quoteVersion: quoteVersion.current,
+            ...couponRequest(coupon),
+        quoteVersion: quoteVersion.current,
           }),
         },
       );
@@ -387,7 +394,7 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
         <section aria-labelledby="flight-review-heading" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="flight-review-heading" className="text-xl font-black text-brand">تأیید اطلاعات سفر</h2>
-            <button type="button" disabled={busy} onClick={() => { setPhase("passengers"); setConfirmed(false); }} className="rounded-lg border border-border px-3 py-2 text-sm font-bold text-brand">ویرایش اطلاعات مسافران</button>
+            <button type="button" disabled={busy || checking} onClick={() => { setPhase("passengers"); setConfirmed(false); }} className="rounded-lg border border-border px-3 py-2 text-sm font-bold text-brand">ویرایش اطلاعات مسافران</button>
           </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="grid min-w-0 gap-4 rounded-2xl bg-white p-4">
@@ -431,9 +438,14 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
           ) : null}
         </div>
         <aside className="grid gap-4 rounded-2xl border border-border bg-white p-5 lg:sticky lg:top-5">
-          <div><p className="text-sm text-muted">مبلغ کل مسافران</p><strong className="mt-1 block text-xl text-brand">{review.totals.map((total) => formatCurrency(total.amount, total.currencyCode)).join(" + ")}</strong></div>
+          <CheckoutCoupon totals={review.totals}
+            summary={review.totals.map(total => formatCurrency(total.amount, total.currencyCode)).join(" + ")}
+            endpoint={PUBLIC_API_BASE_URL + "/account/erp-flight-checkouts"}
+            selection={{ productIds: flight.product_ids, passengerIds: savedPassengerIds.current, quoteVersion: review.quoteVersion }}
+            applied={coupon} disabled={busy} onPending={setChecking}
+            onApply={value => { setConfirmed(false); setCoupon(value); }} />
           <label className="flex items-start gap-2 rounded-xl bg-brand/5 p-3 text-sm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-1 size-4 accent-brand" />اطلاعات پرواز و مسافران را بررسی و تأیید می‌کنم.</label>
-          <MobileInquiryAction label="تماس برای استعلام پرواز"><button type="button" disabled={!confirmed || busy} onClick={() => void checkout()} className="min-h-11 rounded-xl bg-brand px-4 font-bold text-white disabled:opacity-50">{busy ? "در حال ثبت…" : "تأیید اطلاعات و ثبت درخواست"}</button></MobileInquiryAction>
+          <MobileInquiryAction label="تماس برای استعلام پرواز"><button type="button" disabled={!confirmed || busy || checking} onClick={() => void checkout()} className="min-h-11 rounded-xl bg-brand px-4 font-bold text-white disabled:opacity-50">{busy ? "در حال ثبت…" : "تأیید اطلاعات و ثبت درخواست"}</button></MobileInquiryAction>
         </aside>
       </div>
         </section>
@@ -441,7 +453,7 @@ export function ErpFlightCheckout({ flight, passengerCounts, resultsHref }: {
       {phase === "resume" && (
         <div className="rounded-xl border border-border bg-surface p-4">
           <h2 className="font-bold text-brand">ادامهٔ درخواست پرواز</h2>
-          <MobileInquiryAction label="تماس برای استعلام پرواز"><button type="button" disabled={busy} onClick={() => void checkout()} className="mt-2 min-h-10 rounded-lg bg-brand px-4 text-sm font-bold text-white disabled:opacity-50">
+          <MobileInquiryAction label="تماس برای استعلام پرواز"><button type="button" disabled={busy || checking} onClick={() => void checkout()} className="mt-2 min-h-10 rounded-lg bg-brand px-4 text-sm font-bold text-white disabled:opacity-50">
             {busy ? "در حال پیگیری…" : "ادامه ثبت درخواست"}
           </button></MobileInquiryAction>
         </div>

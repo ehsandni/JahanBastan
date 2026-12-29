@@ -1,7 +1,37 @@
 """Small, centralised helpers for converting catalog amounts to Toman."""
 
+import asyncio
 from collections.abc import Mapping
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
+
+from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.integrations.avina import AvinaError, avina_client
+from app.schemas.avina_exchange_rates import AvinaExchangeRates
+
+
+async def avina_rates_toman(session: AsyncSession) -> dict[str, Decimal]:
+    if "avina_rates_toman" not in session.info:
+        try:
+            # Site settings also serve the public layout, whose fetch times out at 4s.
+            async with asyncio.timeout(3):
+                payload = await avina_client.request("GET", "exchange-rates")
+            rows = AvinaExchangeRates.model_validate(payload).data
+        except (AvinaError, TimeoutError, ValidationError):
+            rows = []
+        session.info["avina_rates_toman"] = {
+            row.currencyCode: row.rate / 10 for row in rows
+        }
+    return session.info["avina_rates_toman"]
+
+
+async def effective_exchange_rates(
+    session: AsyncSession, links: Mapping[str, object] | None
+) -> dict[str, Decimal]:
+    if avina_client.configured:
+        return await avina_rates_toman(session)
+    return exchange_rates_from_links(links)
 
 
 def exchange_rates_from_links(links: Mapping[str, object] | None) -> dict[str, Decimal]:
@@ -51,12 +81,9 @@ def to_toman(
         # Catalog imports commonly keep hotel add-ons in Rial while checkout
         # totals are stored in Toman. Ten Rial equals one Toman.
         return (value / Decimal("10")).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-    if code == "USD":
-        rate = rates.get("USD", Decimal("0"))
-    elif code == "EUR":
-        rate = rates.get("EUR", Decimal("0"))
-    else:
+    if code not in {"USD", "EUR", "TRY"}:
         return None
+    rate = rates.get(code, Decimal("0"))
     if rate <= 0:
         return None
     rounded_value = round_foreign_currency_up(value, code)

@@ -3,7 +3,7 @@
 import asyncio
 import hashlib
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -12,8 +12,18 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.buyer_name import BUYER_NAME_REQUIRED, valid_buyer_name
-from app.integrations.avina import AvinaClient, AvinaError, avina_client
+from app.core.travel_dates import TEHRAN
+from app.integrations.avina import (
+    AvinaClient,
+    AvinaError,
+    avina_client,
+    contract_identifier,
+    contract_receipt,
+    linked_contract_number,
+    person_payload,
+)
 from app.models import CustomerUser, ErpFlightCheckout
+from app.services.site_coupon import confirmed_coupon
 from app.repositories.erp_checkout import ErpCheckoutRepository
 from app.schemas.erp_checkout import (
     ErpFlightCheckoutRead,
@@ -21,47 +31,38 @@ from app.schemas.erp_checkout import (
     ErpFlightQuoteReview,
     ErpFlightSettlement,
 )
-from app.services.rubi_catalog import PublicFlight
+from app.services.rubi_catalog import PublicFlight, departure_has_passed
 
-TEHRAN = timezone(timedelta(hours=3, minutes=30))
+_EXPIRED_FLIGHT_MESSAGE = "زمان حرکت این پرواز گذشته است. پرواز دیگری انتخاب کنید."
+
+
+def _has_departed(
+    outbound: datetime | str | None, returning: datetime | str | None
+) -> bool:
+    now = datetime.now(UTC)
+    return any(departure_has_passed(leg, now=now) for leg in (outbound, returning))
+
+
+def _ensure_current_offer(flight: PublicFlight) -> None:
+    if _has_departed(
+        flight.departure, flight.return_leg.departure if flight.return_leg else None
+    ):
+        raise HTTPException(409, _EXPIRED_FLIGHT_MESSAGE)
+
+
+def _ensure_current_snapshot(request: dict[str, Any]) -> None:
+    flight = request.get("flight") or {}
+    if _has_departed(
+        flight.get("departure"), (flight.get("return_leg") or {}).get("departure")
+    ):
+        raise AvinaError(
+            "offer_expired", _EXPIRED_FLIGHT_MESSAGE, retryable=False, status=409
+        )
 
 
 def _fingerprint(value: Any) -> str:
     raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode()).hexdigest()
-
-
-def _person_payload(
-    *,
-    first_name: str,
-    last_name: str,
-    birth_date: str | None,
-    national_id: str | None = None,
-    passport_number: str | None = None,
-    passport_expiry: str | None = None,
-    passport_first: str | None = None,
-    passport_last: str | None = None,
-    gender: str | None = None,
-    role: str,
-) -> dict[str, Any]:
-    value: dict[str, Any] = {
-        "kind": "person",
-        "firstName": first_name,
-        "lastName": last_name,
-        "displayName": f"{first_name} {last_name}".strip(),
-        "roles": [role],
-    }
-    optional = {
-        "birthDate": birth_date,
-        "nationalId": national_id,
-        "passportNumber": passport_number,
-        "passportExpiryDate": passport_expiry,
-        "passportFirstName": passport_first,
-        "passportLastName": passport_last,
-        "gender": {"male": "M", "female": "F"}.get(gender or ""),
-    }
-    value.update({key: item for key, item in optional.items() if item})
-    return value
 
 
 def _age_category(birth: date, departure: date) -> str:
@@ -71,6 +72,12 @@ def _age_category(birth: date, departure: date) -> str:
         - ((departure.month, departure.day) < (birth.month, birth.day))
     )
     return "ADT" if years >= 12 else "CHD" if years >= 2 else "INF"
+
+
+def _domestic_flight(flight: PublicFlight) -> bool:
+    return flight.international is False and (
+        flight.return_leg is None or flight.return_leg.international is False
+    )
 
 
 def _quote_review(
@@ -141,6 +148,8 @@ class ErpFlightCheckoutService:
         flight: PublicFlight | None,
         quote_version: str | None = None,
         require_review: bool = False,
+        coupon: dict[str, Any] | None = None,
+        verified_phone: str | None = None,
     ) -> ErpFlightCheckoutRead:
         customer_id = customer.id
         customer_data = {
@@ -157,6 +166,11 @@ class ErpFlightCheckoutService:
             "productIds": product_ids,
             "passengerIds": passenger_ids,
         }
+        if coupon:
+            if not verified_phone or not quote_version:
+                raise HTTPException(403, "برای استفاده از تخفیف با پیامک وارد حساب شوید.")
+            identity["coupon"] = coupon
+            customer_data["verifiedPhone"] = verified_phone
         fingerprint = _fingerprint(identity)
         existing = await self.repository.get(key)
         if existing is not None:
@@ -167,6 +181,7 @@ class ErpFlightCheckoutService:
             raise HTTPException(409, "ابتدا مبلغ و اطلاعات مسافران را بررسی کنید.")
         if flight is None or flight.product_ids != product_ids:
             raise HTTPException(409, "selected ERP flight is no longer available")
+        _ensure_current_offer(flight)
 
         passengers = await self.repository.passengers(customer_id, passenger_ids)
         by_id = {row.id: row for row in passengers}
@@ -175,24 +190,27 @@ class ErpFlightCheckoutService:
         ordered = [by_id[item] for item in passenger_ids]
         if any(row.birth_date is None for row in ordered):
             raise HTTPException(422, "passenger birth date is required")
+        include_passport = not _domestic_flight(flight)
         request_payload = {
             "version": 1,
             "productIds": product_ids,
             "quoteVersion": quote_version,
+            **({"coupon": coupon} if coupon else {}),
             "flight": flight.model_dump(mode="json"),
             "passengers": [
                 {
                     "id": row.id,
                     "firstName": row.first_name,
                     "lastName": row.last_name,
-                    "firstNameEn": row.first_name_en,
-                    "lastNameEn": row.last_name_en,
+                    "firstNameEn": row.first_name_en if include_passport else None,
+                    "lastNameEn": row.last_name_en if include_passport else None,
                     "nationalCode": row.national_code,
-                    "passportNumber": row.passport_number,
+                    "passportNumber": row.passport_number if include_passport else None,
                     "passportExpiryDate": row.passport_expiry_date.isoformat()
-                    if row.passport_expiry_date
+                    if include_passport and row.passport_expiry_date
                     else None,
                     "gender": row.gender,
+                    "nationality": row.nationality,
                     "birthDate": row.birth_date.isoformat() if row.birth_date else None,
                 }
                 for row in ordered
@@ -212,6 +230,7 @@ class ErpFlightCheckoutService:
     async def review(
         self, customer_id: int, flight: PublicFlight, passenger_ids: list[int]
     ) -> ErpFlightQuoteReview:
+        _ensure_current_offer(flight)
         if len(set(passenger_ids)) != len(passenger_ids):
             raise HTTPException(422, "مسافر تکراری است.")
         rows = await self.repository.passengers(customer_id, passenger_ids)
@@ -219,30 +238,39 @@ class ErpFlightCheckoutService:
         dates = []
         identities = []
         departure = flight.departure.astimezone(TEHRAN).date()
+        last_departure = (
+            (flight.return_leg or flight).departure.astimezone(TEHRAN).date()
+        )
+        include_passport = not _domestic_flight(flight)
         for index, passenger_id in enumerate(passenger_ids, start=1):
             row = owned.get(passenger_id)
             if row is None:
                 raise HTTPException(404, f"مسافر {index} پیدا نشد.")
             if row.birth_date is None or row.birth_date > departure:
                 raise HTTPException(422, f"تاریخ تولد مسافر {index} معتبر نیست.")
-            if row.passport_expiry_date and row.passport_expiry_date < departure:
+            if (
+                include_passport
+                and row.passport_expiry_date
+                and row.passport_expiry_date < last_departure
+            ):
                 raise HTTPException(
                     422, f"گذرنامهٔ مسافر {index} در تاریخ پرواز معتبر نیست."
                 )
             dates.append(row.birth_date.isoformat())
             identities.append(
-                _person_payload(
+                person_payload(
                     first_name=row.first_name or "مسافر",
                     last_name=row.last_name or "جهان باستان",
                     birth_date=dates[-1],
                     national_id=row.national_code,
-                    passport_number=row.passport_number,
+                    passport_number=row.passport_number if include_passport else None,
                     passport_expiry=row.passport_expiry_date.isoformat()
-                    if row.passport_expiry_date
+                    if include_passport and row.passport_expiry_date
                     else None,
-                    passport_first=row.first_name_en,
-                    passport_last=row.last_name_en,
+                    passport_first=row.first_name_en if include_passport else None,
+                    passport_last=row.last_name_en if include_passport else None,
                     gender=row.gender,
+                    nationality=row.nationality,
                     role="passenger",
                 )
             )
@@ -257,10 +285,10 @@ class ErpFlightCheckoutService:
                 if invalid:
                     raise HTTPException(
                         422,
-                        "لطفاً اطلاعات مسافر را با مدرک شناسایی تطبیق دهید "
-                        "و دوباره تلاش کنید. "
-                        "شمارهٔ مسافر در فرم: " + ", ".join(invalid),
+                        "لطفاً اطلاعات مسافر را با مدرک شناسایی تطبیق دهید و دوباره تلاش کنید. شمارهٔ مسافر در فرم: "
+                        + ", ".join(invalid),
                     )
+            _ensure_current_offer(flight)
             quote = await self.erp.quote(flight.product_ids, dates)
         except AvinaError as error:
             raise HTTPException(503 if error.retryable else 409, str(error)) from error
@@ -277,6 +305,8 @@ class ErpFlightCheckoutService:
     ) -> ErpFlightCheckoutRead:
         if row.customer_id != customer_id:
             raise HTTPException(404, "checkout not found")
+        if row.request_payload.get("checkoutKind", "flight") != "flight":
+            raise HTTPException(409, "idempotency key was used by a different checkout")
         if row.request_fingerprint != fingerprint:
             raise HTTPException(
                 409, "idempotency key was used with different checkout data"
@@ -301,20 +331,49 @@ class ErpFlightCheckoutService:
         cancelled = await self.repository.cancelled(rows)
         return [self._read(row, row.external_id in cancelled) for row in rows]
 
+    async def retry_receipt(
+        self, checkout_id: UUID, customer_id: int
+    ) -> ErpFlightCheckoutRead:
+        row = await self.repository.owned(checkout_id, customer_id)
+        if row is None:
+            raise HTTPException(404, "checkout not found")
+        if row.state == "draft" and not linked_contract_number(
+            row.erp_contract_id, row.erp_contract_number, row.erp_status
+        ):
+            try:
+                data = contract_receipt(
+                    await self.erp.status(row.external_id), row.external_id
+                )
+            except AvinaError:
+                return self._read(row)
+            prior_id = contract_identifier(row.erp_contract_id)
+            if prior_id and prior_id != data["contractId"]:
+                return self._read(row)
+            await self.repository.save_verified_receipt(row, data)
+        return await self.read(checkout_id, customer_id)
+
     async def settlement(
         self, checkout_id: UUID, customer_id: int
     ) -> ErpFlightSettlement:
         row = await self.repository.owned(checkout_id, customer_id)
-        if row is None or not row.erp_contract_id:
+        if row is None or row.state != "draft":
             raise HTTPException(404, "قرارداد پیدا نشد.")
+        number = linked_contract_number(
+            row.erp_contract_id, row.erp_contract_number, row.erp_status
+        )
+        if number is None:
+            raise HTTPException(404, "قرارداد هنوز تأیید نشده است.")
         try:
             result = await self.erp.status(row.external_id)
         except AvinaError as error:
             raise HTTPException(503, "وضعیت مالی آوینا در دسترس نیست.") from error
-        status = result.get("data")
+        try:
+            status = contract_receipt(result, row.external_id)
+        except AvinaError as error:
+            raise HTTPException(502, "پاسخ قرارداد آوینا معتبر نیست.") from error
         if (
-            not isinstance(status, dict)
-            or status.get("contractId") != row.erp_contract_id
+            status["contractId"] != contract_identifier(row.erp_contract_id)
+            or status["contractNumber"] != number
         ):
             raise HTTPException(502, "پاسخ قرارداد آوینا معتبر نیست.")
         if status.get("status") == "CANCELLED":
@@ -333,8 +392,14 @@ class ErpFlightCheckoutService:
             row = await self.repository.get(checkout_id)
             if row is None:
                 raise HTTPException(404, "checkout not found")
+            if row.request_payload.get("checkoutKind", "flight") != "flight":
+                raise HTTPException(404, "checkout not found")
             if row.state == "draft":
-                return await self.read(row.id, customer_id)
+                if linked_contract_number(
+                    row.erp_contract_id, row.erp_contract_number, row.erp_status
+                ):
+                    return await self.read(row.id, customer_id)
+                return await self.retry_receipt(row.id, customer_id)
             if row.state == "failed" and not row.error_retryable:
                 return self._read(row)
             if row.erp_payload is None:
@@ -343,8 +408,9 @@ class ErpFlightCheckoutService:
                 )
                 if token:
                     try:
+                        _ensure_current_snapshot(row.request_payload)
                         payload = await self._prepare(
-                            row.request_payload, row.external_id, customer_data
+                            row.request_payload, row.customer_id, customer_data
                         )
                     except AvinaError as error:
                         await self.repository.fail(
@@ -368,16 +434,18 @@ class ErpFlightCheckoutService:
                 if token:
                     try:
                         result: dict[str, Any] | None = None
-                        if previous_state == "uncertain":
+                        if previous_state in {"uncertain", "dispatching"}:
                             try:
                                 result = await self.erp.status(row.external_id)
                             except AvinaError as error:
                                 if error.status != 404:
                                     raise
                         if result is None:
+                            _ensure_current_snapshot(row.request_payload)
                             result = await self.erp.draft(
                                 row.external_id, row.erp_payload
                             )
+                        result = {"data": contract_receipt(result, row.external_id)}
                     except AvinaError as error:
                         await self.repository.fail(
                             row.id,
@@ -399,7 +467,7 @@ class ErpFlightCheckoutService:
     async def _prepare(
         self,
         request: dict[str, Any],
-        external_id: str,
+        customer_id: int,
         customer: dict[str, Any],
     ) -> dict[str, Any]:
         sources = request["passengers"]
@@ -416,21 +484,31 @@ class ErpFlightCheckoutService:
                     retryable=False,
                     status=409,
                 )
+        sales_coupon = None
+        if request.get("coupon"):
+            try:
+                sales_coupon = await confirmed_coupon(
+                    self.erp, request["coupon"], customer.get("verifiedPhone"),
+                    review.totals, "FLIGHT",
+                )
+            except HTTPException as error:
+                raise AvinaError(
+                    "coupon_changed", str(error.detail), retryable=False, status=409
+                ) from error
         names = customer["fullName"].split(maxsplit=1)
         buyer = await self.erp.buyer(
-            f"{external_id}-buyer",
-            _person_payload(
+            customer_id,
+            person_payload(
                 first_name=names[0],
                 last_name=names[1],
-                birth_date=customer["birthDate"],
-                national_id=customer["nationalCode"],
+                birth_date=None,
                 role="customer",
             ),
         )
         people = []
         for item in sources:
             result = await self.erp.person(
-                _person_payload(
+                person_payload(
                     first_name=item["firstName"] or "مسافر",
                     last_name=item["lastName"] or "جهان باستان",
                     birth_date=item["birthDate"],
@@ -439,6 +517,7 @@ class ErpFlightCheckoutService:
                     passport_expiry=item["passportExpiryDate"],
                     passport_first=item["firstNameEn"],
                     passport_last=item["lastNameEn"],
+                    nationality=item.get("nationality"),
                     gender=item["gender"],
                     role="passenger",
                 )
@@ -449,7 +528,17 @@ class ErpFlightCheckoutService:
             raise AvinaError(
                 "erp_invalid_customer", "شناسه مسافر ERP معتبر نبود.", retryable=True
             )
-        return self._order_payload(request, quote, buyer_data, people)
+        if len({person["id"] for person in people}) != len(people):
+            raise AvinaError(
+                "duplicate_passenger",
+                "مسافر تکراری مجاز نیست.",
+                retryable=False,
+                status=422,
+            )
+        order = self._order_payload(request, quote, buyer_data, people)
+        if sales_coupon:
+            order["salesCoupon"] = sales_coupon
+        return order
 
     def _order_payload(
         self,
@@ -547,10 +636,25 @@ class ErpFlightCheckoutService:
         route = " به ".join(
             part for part in (flight.get("origin"), flight.get("destination")) if part
         )
+        number = linked_contract_number(
+            row.erp_contract_id, row.erp_contract_number, row.erp_status
+        )
+        cancelled = cancelled or bool(number and row.erp_status == "CANCELLED")
+        if row.state == "draft" and not number and not cancelled:
+            return ErpFlightCheckoutRead(
+                id=row.id,
+                state="uncertain",
+                route_label=route or None,
+                retryable=True,
+                message="تأیید شمارهٔ قرارداد پرواز هنوز کامل نشده است.",
+                error_code="legacy_receipt_pending",
+                created_at=row.created_at,
+                updated_at=row.updated_at,
+            )
         return ErpFlightCheckoutRead(
             id=row.id,
             state="cancelled" if cancelled else row.state,
-            contract_number=row.erp_contract_number,
+            contract_number=number,
             erp_status="CANCELLED" if cancelled else row.erp_status,
             route_label=route or None,
             retryable=not cancelled
