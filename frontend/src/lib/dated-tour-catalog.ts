@@ -1,4 +1,5 @@
 import { normalizeCountryName } from "@/lib/country-name";
+import { toToman } from "@/lib/currency-conversion";
 import { formatCurrency } from "@/lib/currency";
 import { hasDetail } from "@/lib/has-detail";
 
@@ -195,7 +196,15 @@ export function validPrice(parts: Price[]) {
     && Number(p.amount) >= 0 && /^[a-z]{3,5}$/i.test(p.currencyCode));
 }
 
-export const priceText = (prices: Price[]) => prices.map(p => formatCurrency(p.amount, p.currencyCode)).join(" + ");
+function formatTourAmount(amount: string, currency: string) {
+  if (currency.toUpperCase() === "IRR") {
+    const toman = toToman(amount, currency, {});
+    if (toman !== null) return formatCurrency(toman, "IRT");
+  }
+  return formatCurrency(amount, currency);
+}
+
+export const priceText = (prices: Price[]) => prices.map(p => formatTourAmount(p.amount, p.currencyCode)).join(" + ");
 
 // A package can be a sum of currencies. Never choose a cheap component of
 // another room or order incomparable currencies as though they were the same.
@@ -207,7 +216,7 @@ export function startingPrice(departures: Departure[]) {
   const currency = offers[0]?.[0]?.currencyCode;
   if (currency && offers.every(parts => parts.length === 1 && parts[0].currencyCode === currency)) {
     const priceAmount = String(offers.reduce((lowest, parts) => Math.min(lowest, Number(parts[0].amount)), Infinity));
-    return { priceAmount, currency, displayPrice: formatCurrency(priceAmount, currency) };
+    return { priceAmount, currency, displayPrice: formatTourAmount(priceAmount, currency) };
   }
   const texts = new Set(offers.map(priceText));
   return { priceAmount: null, currency: null, displayPrice: texts.size === 1 ? priceText(offers[0]) : null };
